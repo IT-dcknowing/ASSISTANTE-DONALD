@@ -12,7 +12,7 @@
                 @foreach($service['champs'] as $cleChamp => $champ)
                     <div>
                         <x-core::champ :nom="$champ['nom']" :libelle="$champ['libelle']" :type="$champ['secret'] ? 'password' : 'text'" :valeur="$champ['valeur']"
-                            :placeholder="$champ['secret'] && $champ['source'] ? '•••••••• (configuré)' : ''" autocomplete="off" />
+                            :placeholder="$champ['secret'] && $champ['source'] ? '•••••••• (configuré)' : ''" autocomplete="new-password" readonly data-sans-autofill />
                         <div class="flex items-center justify-between mt-1 text-xs">
                             <span class="muted">
                                 @switch($champ['source'])
@@ -27,7 +27,14 @@
                         </div>
                     </div>
                 @endforeach
-                <div class="flex justify-end"><button class="btn btn-noir btn-sm"><x-core::icone nom="cadenas" /> Enregistrer</button></div>
+                <div class="flex items-center justify-between gap-2">
+                    @if($cle === 'boite_mail' && Route::has('courriels.boites.index'))
+                        <a href="{{ route('courriels.boites.index') }}" class="btn btn-or btn-sm">Gérer les 4 boîtes (DCK / Google) →</a>
+                    @else
+                        <span></span>
+                    @endif
+                    <button class="btn btn-noir btn-sm"><x-core::icone nom="cadenas" /> Enregistrer</button>
+                </div>
             </form>
         @endforeach
     </div>

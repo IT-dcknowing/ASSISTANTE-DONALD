@@ -67,9 +67,12 @@ export default ({ urlEnvoyer, urlVoix, conversation = null, messages = [] }) => 
         async envoyer(texte = null) {
             const message = (texte ?? this.saisie).trim();
             if (!message || this.envoiEnCours) return;
-            // Envoi manuel pendant une dictée : le micro se ferme (rien n'est envoyé sans votre clic).
-            if (texte === null && this.ecoute && !this.mainsLibres) this.arreterMicro();
-            if (texte === null) this.saisie = '';
+            // Envoi manuel : on vide le champ, mais le micro reste ouvert jusqu'au clic sur Arrêter.
+            if (texte === null) {
+                clearTimeout(minuteurSilence);
+                phrase = '';
+                this.saisie = '';
+            }
             this.messages.push({ role: 'user', contenu: message });
             this.envoiEnCours = true;
             this.$nextTick(() => this.defiler());
@@ -116,6 +119,28 @@ export default ({ urlEnvoyer, urlVoix, conversation = null, messages = [] }) => 
         },
 
         /**
+         * Callbacks partagés pour écrire la dictée directement dans le champ de saisie.
+         */
+        callbacksSaisie({ surFinal = null, surProvisoire = null } = {}) {
+            let avantProvisoire = null;
+            const joindre = (debut, suite) => [debut, suite].filter((t) => t && t.trim()).join(debut && /\s$/.test(debut) ? '' : ' ');
+
+            return {
+                surFinal: (texte) => {
+                    this.saisie = joindre(avantProvisoire ?? this.saisie, texte);
+                    avantProvisoire = null;
+                    surFinal?.(texte);
+                },
+                surProvisoire: (provisoire) => {
+                    if (avantProvisoire === null) avantProvisoire = this.saisie;
+                    this.saisie = provisoire ? joindre(avantProvisoire, provisoire) : avantProvisoire;
+                    if (!provisoire) avantProvisoire = null;
+                    surProvisoire?.(provisoire);
+                },
+            };
+        },
+
+        /**
          * Bouton micro : ouvre le micro, ou l'arrête s'il est ouvert. Le texte
          * provisoire puis définitif s'écrit dans la zone de saisie.
          */
@@ -124,19 +149,7 @@ export default ({ urlEnvoyer, urlVoix, conversation = null, messages = [] }) => 
                 this.arreterMicro();
                 return;
             }
-            let avantProvisoire = null;
-            const joindre = (debut, suite) => [debut, suite].filter((t) => t && t.trim()).join(debut && /\s$/.test(debut) ? '' : ' ');
-            this.ouvrirMicro({
-                surFinal: (texte) => {
-                    this.saisie = joindre(avantProvisoire ?? this.saisie, texte);
-                    avantProvisoire = null;
-                },
-                surProvisoire: (provisoire) => {
-                    if (avantProvisoire === null) avantProvisoire = this.saisie;
-                    this.saisie = provisoire ? joindre(avantProvisoire, provisoire) : avantProvisoire;
-                    if (!provisoire) avantProvisoire = null;
-                },
-            });
+            this.ouvrirMicro(this.callbacksSaisie());
         },
 
         basculerMainsLibres() {
@@ -147,18 +160,16 @@ export default ({ urlEnvoyer, urlVoix, conversation = null, messages = [] }) => 
             this.arreterMicro();
             this.mainsLibres = true;
             this.voixActive = true;
-            this.ouvrirMicro({
+            this.ouvrirMicro(this.callbacksSaisie({
                 surFinal: (texte) => {
                     phrase = `${phrase} ${texte}`.trim();
-                    this.transcription = phrase;
                     this.programmerEnvoi();
                 },
                 surProvisoire: (provisoire) => {
-                    this.transcription = `${phrase} ${provisoire}`.trim();
                     if (provisoire) clearTimeout(minuteurSilence);
                     else this.programmerEnvoi();
                 },
-            });
+            }));
         },
 
         programmerEnvoi() {
@@ -171,7 +182,7 @@ export default ({ urlEnvoyer, urlVoix, conversation = null, messages = [] }) => 
                 }
                 const texte = phrase;
                 phrase = '';
-                this.transcription = '';
+                this.saisie = '';
                 await this.envoyer(texte);
             }, SILENCE_ENVOI);
         },

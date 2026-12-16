@@ -47,7 +47,12 @@ class TranscrireMorceau implements ShouldQueue
             );
         }
 
-        $disque->delete($this->chemin);
+        $archive = "reunions/{$this->reunionId}/enregistrements/".basename($this->chemin);
+        if (! $disque->exists($archive)) {
+            $disque->move($this->chemin, $archive);
+        } else {
+            $disque->delete($this->chemin);
+        }
     }
 
     /**
@@ -56,6 +61,12 @@ class TranscrireMorceau implements ShouldQueue
     public function failed(?Throwable $exception): void
     {
         Log::warning('Donald : morceau de réunion non transcrit', ['reunion' => $this->reunionId, 'sequence' => $this->sequence, 'message' => $exception?->getMessage()]);
-        Storage::disk('local')->delete($this->chemin);
+        $disque = Storage::disk('local');
+        $archive = "reunions/{$this->reunionId}/enregistrements/".basename($this->chemin);
+        if ($disque->exists($this->chemin) && ! $disque->exists($archive)) {
+            $disque->move($this->chemin, $archive);
+        } else {
+            $disque->delete($this->chemin);
+        }
     }
 }

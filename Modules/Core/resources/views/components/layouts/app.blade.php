@@ -33,11 +33,17 @@
             @endforeach
         </nav>
         <div class="border-t border-trait p-3 flex items-center gap-3">
-            <span class="avatar-carre" aria-hidden="true">{{ str($utilisateur?->name ?? 'D')->substr(0, 1)->upper() }}</span>
-            <div class="min-w-0 flex-1">
-                <p class="text-sm font-bold truncate m-0">{{ $utilisateur?->name }}</p>
-                <p class="text-xs muted truncate m-0">{{ $utilisateur?->libelleRole() }}</p>
-            </div>
+            <a href="{{ route('core.profil') }}" class="flex items-center gap-3 min-w-0 flex-1 no-underline text-black hover:opacity-80">
+                @if($utilisateur?->avatar_chemin)
+                    <img src="{{ route('core.profil.photo', 'utilisateur') }}?v={{ $utilisateur->updated_at?->timestamp }}" alt="Profil" class="w-9 h-9 rounded-full object-cover border border-black flex-none">
+                @else
+                    <span class="avatar-carre rounded-full bg-or border border-black" aria-hidden="true">{{ str($utilisateur?->name ?? 'D')->substr(0, 1)->upper() }}</span>
+                @endif
+                <div class="min-w-0 flex-1">
+                    <p class="text-sm font-bold truncate m-0">{{ $utilisateur?->name }}</p>
+                    <p class="text-xs muted truncate m-0">{{ $utilisateur?->libelleRole() }}</p>
+                </div>
+            </a>
             <form method="POST" action="{{ route('core.deconnexion') }}" data-navigation="complete">
                 @csrf
                 <button class="btn btn-texte btn-icone btn-sm" aria-label="Se déconnecter" title="Se déconnecter"><x-core::icone nom="sortir" /></button>
@@ -64,6 +70,13 @@
                 @if(! $console && Route::has('assistant.index'))
                     <a href="{{ route('assistant.index') }}" class="btn btn-or btn-sm hidden md:inline-flex whitespace-nowrap"><x-core::icone nom="micro" /> Parler à Donald</a>
                 @endif
+                <a href="{{ route('core.profil') }}" class="w-9 h-9 rounded-full border border-black bg-or grid place-items-center overflow-hidden flex-none no-underline text-black font-extrabold text-sm" aria-label="Mon profil" title="Profil">
+                    @if($utilisateur?->avatar_chemin)
+                        <img src="{{ route('core.profil.photo', 'utilisateur') }}?v={{ $utilisateur->updated_at?->timestamp }}" alt="Profil" class="w-full h-full object-cover">
+                    @else
+                        {{ str($utilisateur?->name ?? 'D')->substr(0, 1)->upper() }}
+                    @endif
+                </a>
                 <button type="button" class="btn btn-texte btn-icone lg:hidden" @click="menu = true" aria-label="Ouvrir le menu"><x-core::icone nom="menu" /></button>
             </div>
         </div>

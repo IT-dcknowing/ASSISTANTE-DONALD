@@ -1,5 +1,9 @@
 *.log
 .DS_Store
+/mobile/.gradle/
+/mobile/build/
+/mobile/app/build/
+/mobile/local.properties
 .env
 .env.backup
 .env.production

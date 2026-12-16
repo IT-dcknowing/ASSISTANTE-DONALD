@@ -201,7 +201,7 @@
     .texte-riche blockquote { border-left: 3px solid #FFD700; padding-left: 12px; color: #525252; }
 
     /* Pages en plein écran (discussion avec Donald) : toute la hauteur sous la barre du haut. */
-    .plein-ecran { height: calc(100dvh - 64px - env(safe-area-inset-top) - 96px); min-height: 420px; }
+    .plein-ecran { height: calc(100dvh - 64px - env(safe-area-inset-top) - 68px - env(safe-area-inset-bottom)); min-height: 420px; }
     @media (min-width: 768px) { .plein-ecran { height: calc(100dvh - 64px - env(safe-area-inset-top)); } }
     .plein-ecran ~ footer { display: none !important; }
 
@@ -234,7 +234,7 @@
         /* Téléphone : la pastille prend sa place sous la barre du haut et décale le contenu (rien n'est caché). */
         .pastille-reunion { left: 8px; right: 8px; transform: none; max-width: none; justify-content: space-between; }
         .avec-pastille [data-zone="main"] { margin-top: 56px; }
-        .avec-pastille .plein-ecran { height: calc(100dvh - 64px - env(safe-area-inset-top) - 96px - 56px); }
+        .avec-pastille .plein-ecran { height: calc(100dvh - 64px - env(safe-area-inset-top) - 68px - env(safe-area-inset-bottom) - 56px); }
     }
     @media (min-width: 768px) { .pastille-reunion { top: calc(12px + env(safe-area-inset-top)); } }
     @media (min-width: 1024px) { .pastille-reunion { left: calc(50% + 136px); } }

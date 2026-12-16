@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Modules\Assistant\Contracts\Transcription;
@@ -21,6 +22,8 @@ use Modules\Reunions\Jobs\TranscrireMorceau;
 use Modules\Reunions\Models\Reunion;
 use Modules\Reunions\Models\SegmentReunion;
 use Modules\Taches\Models\Tache;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class ReunionsController extends Controller
@@ -152,10 +155,10 @@ class ReunionsController extends Controller
     {
         if (! $reunion->estEnCours()) {
             $reunion->update(['statut' => StatutReunion::Redaction]);
-            GenererRapport::dispatch($reunion->id);
+            GenererRapport::dispatchSync($reunion->id);
         }
 
-        return redirect()->route('reunions.show', $reunion)->with('succes', 'Donald rédige à nouveau le compte rendu.');
+        return redirect()->route('reunions.show', $reunion)->with('succes', 'Compte rendu mis à jour.');
     }
 
     public function etat(Reunion $reunion): JsonResponse
@@ -169,6 +172,86 @@ class ReunionsController extends Controller
             'reunion' => $reunion,
             'segments' => $reunion->segments()->orderBy('debut_seconde')->orderBy('id')->paginate(300),
         ]);
+    }
+
+    /**
+     * Télécharge la transcription (et le compte rendu s'il existe) au format texte (.txt).
+     */
+    public function telechargerTexte(Reunion $reunion): StreamedResponse
+    {
+        $lignes = [
+            "RÉUNION : {$reunion->titre}",
+            'DATE    : '.$reunion->debut_at->format('d/m/Y H\hi').' ('.$reunion->duree().')',
+            'PÔLE    : '.$reunion->pole->libelle(),
+            'PARTICIPANTS : '.($reunion->participants ?: 'Non précisés'),
+            str_repeat('=', 60),
+        ];
+
+        if ($reunion->rapport !== null) {
+            $lignes[] = 'COMPTE RENDU';
+            if (filled($reunion->rapport['contexte'] ?? null)) {
+                $lignes[] = "\nContexte :\n".$reunion->rapport['contexte'];
+            }
+            foreach (['points' => 'Points abordés', 'decisions' => 'Décisions', 'suspens' => 'Points en suspens'] as $cle => $titre) {
+                if (! empty($reunion->rapport[$cle])) {
+                    $lignes[] = "\n{$titre} :";
+                    foreach ($reunion->rapport[$cle] as $item) {
+                        $lignes[] = "- {$item}";
+                    }
+                }
+            }
+            if ($reunion->actions() !== []) {
+                $lignes[] = "\nActions :";
+                foreach ($reunion->actions() as $a) {
+                    $lignes[] = '- ['.($a['qui'] ?? 'À attribuer').'] '.$a['quoi'].(filled($a['echeance'] ?? null) ? " ({$a['echeance']})" : '');
+                }
+            }
+            $lignes[] = str_repeat('-', 60);
+        }
+
+        $lignes[] = 'TRANSCRIPTION';
+        $texte = $reunion->texteTranscription();
+        $lignes[] = $texte !== '' ? $texte : 'Aucune transcription enregistrée.';
+
+        $nom = Str::slug($reunion->titre) ?: 'reunion-'.$reunion->id;
+
+        return response()->streamDownload(function () use ($lignes): void {
+            echo implode("\n", $lignes)."\n";
+        }, "{$nom}.txt", ['Content-Type' => 'text/plain; charset=UTF-8']);
+    }
+
+    /**
+     * Télécharge l'enregistrement audio conservé de la réunion (fichier unique ou archive .zip).
+     */
+    public function telechargerAudio(Reunion $reunion): BinaryFileResponse|RedirectResponse
+    {
+        $fichiers = $reunion->fichiersAudio();
+        if ($fichiers === []) {
+            return back()->with('alerte', 'Aucun fichier audio serveur n’est disponible pour cette réunion.');
+        }
+
+        $disque = Storage::disk('local');
+        $nomBase = Str::slug($reunion->titre) ?: 'reunion-'.$reunion->id;
+
+        if (count($fichiers) === 1) {
+            $ext = pathinfo($fichiers[0], PATHINFO_EXTENSION) ?: 'webm';
+
+            return response()->download($disque->path($fichiers[0]), "{$nomBase}.{$ext}");
+        }
+
+        $zipChemin = storage_path("app/reunion-{$reunion->id}-audio.zip");
+        $zip = new \ZipArchive;
+        if ($zip->open($zipChemin, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+            return back()->with('alerte', 'Impossible de préparer l’archive audio.');
+        }
+
+        foreach ($fichiers as $index => $chemin) {
+            $ext = pathinfo($chemin, PATHINFO_EXTENSION) ?: 'webm';
+            $zip->addFile($disque->path($chemin), sprintf('%s-%03d.%s', $nomBase, $index + 1, $ext));
+        }
+        $zip->close();
+
+        return response()->download($zipChemin, "{$nomBase}-audio.zip")->deleteFileAfterSend(true);
     }
 
     /**

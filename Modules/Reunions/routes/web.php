@@ -9,6 +9,8 @@ Route::middleware(['auth'])->prefix('reunions')->name('reunions.')->group(functi
     Route::get('/{reunion}', [ReunionsController::class, 'show'])->name('show');
     Route::get('/{reunion}/etat', [ReunionsController::class, 'etat'])->name('etat');
     Route::get('/{reunion}/transcription', [ReunionsController::class, 'transcription'])->name('transcription');
+    Route::get('/{reunion}/telecharger-texte', [ReunionsController::class, 'telechargerTexte'])->name('telecharger-texte');
+    Route::get('/{reunion}/telecharger-audio', [ReunionsController::class, 'telechargerAudio'])->name('telecharger-audio');
     Route::post('/{reunion}/segments', [ReunionsController::class, 'segments'])->middleware('throttle:120,1')->name('segments');
     Route::post('/{reunion}/audio', [ReunionsController::class, 'audio'])->middleware('throttle:30,1')->name('audio');
     Route::post('/{reunion}/terminer', [ReunionsController::class, 'terminer'])->name('terminer');

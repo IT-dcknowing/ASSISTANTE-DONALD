@@ -10,6 +10,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Modules\Courriels\Contracts\BoiteMail;
 use Modules\Courriels\Contracts\Resumeur;
+use Modules\Courriels\Models\BoiteMailConfig;
 use Modules\Courriels\Models\Courriel;
 use Modules\Courriels\Services\Releve;
 use Throwable;
@@ -35,7 +36,7 @@ class CourrielsController extends Controller
             'periode' => $periode,
             'expediteurs' => $expediteurs,
             'total' => $expediteurs->sum(fn (Collection $messages): int => $messages->count()),
-            'configuree' => $boite->estConfiguree(),
+            'configuree' => $boite->estConfiguree() || BoiteMailConfig::query()->where('actif', true)->exists(),
             'moteur' => $resumeur->estDisponible(),
             'derniere' => Courriel::query()->max('created_at'),
         ]);
@@ -43,12 +44,13 @@ class CourrielsController extends Controller
 
     public function relever(Request $request, Releve $releve, BoiteMail $boite): RedirectResponse
     {
-        if (! $boite->estConfiguree()) {
-            return back()->with('alerte', 'La boîte mail n’est pas encore branchée : le super administrateur la renseigne dans la console.');
+        $multi = BoiteMailConfig::query()->where('actif', true)->exists();
+        if (! $boite->estConfiguree() && ! $multi) {
+            return back()->with('alerte', 'Aucune boîte mail configurée : ajoutez vos boîtes (Mail DCK / Mail Google) ou renseignez la console.');
         }
 
         try {
-            $nouveaux = $releve->executer();
+            $nouveaux = $releve->releverTout();
             $releve->resumerEnAttente(10);
         } catch (Throwable $exception) {
             report($exception);

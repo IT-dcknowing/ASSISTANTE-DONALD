@@ -25,6 +25,8 @@ class SeparerLesEspaces
         'mobile.versions.*',
         'mobile.telecharger*',
         'integrations.connexions',
+        'courriels.boites.*',
+        'core.profil*',
         'core.securite*',
         'core.confirmation*',
         'core.double-auth*',

@@ -64,6 +64,21 @@
         @endforelse
     </div>
 
+    @if(Route::has('integrations.sms.envoyer'))
+        <section class="carte p-5 mb-6">
+            <h2 class="text-lg mb-1">Envoyer un SMS (Infobip)</h2>
+            <p class="aide mb-4">Envoi manuel direct vers un numéro au format international (ex. 2250700000000).</p>
+            <form method="POST" action="{{ route('integrations.sms.envoyer') }}" class="grid sm:grid-cols-3 gap-3 items-end" data-confirmer="Envoyer ce SMS maintenant ?">
+                @csrf
+                <x-core::champ nom="destinataire" libelle="Numéro destinataire" placeholder="2250700000000" requis />
+                <div class="sm:col-span-2 flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
+                    <div class="flex-1"><x-core::champ nom="message" libelle="Message SMS" placeholder="Votre message…" requis /></div>
+                    <button class="btn btn-noir btn-sm"><x-core::icone nom="envoyer" taille="15" /> Envoyer le SMS</button>
+                </div>
+            </form>
+        </section>
+    @endif
+
     <section class="carte">
         <header class="p-5 border-b border-trait">
             <h2 class="text-lg">Activité de Donald</h2>

@@ -56,7 +56,12 @@
         <section class="flex-1 min-w-0 flex flex-col">
             <header class="flex items-center gap-2 px-3 md:px-5 py-2 border-b border-trait bg-white/70">
                 <button type="button" class="btn btn-texte btn-icone lg:hidden" @click="listeOuverte = true" aria-label="Voir les discussions"><x-core::icone nom="menu" /></button>
-                <span class="avatar !w-9 !h-9 lingot flex-none"><x-core::icone nom="donalde" taille="16" /></span>
+                @php($photoDonald = \Modules\Core\Models\Setting::lire('donald.avatar_chemin'))
+                @if($photoDonald)
+                    <img src="{{ route('core.profil.photo', 'donald') }}?v={{ md5((string) $photoDonald) }}" alt="Donald" class="w-9 h-9 rounded-full object-cover border border-or flex-none">
+                @else
+                    <span class="avatar !w-9 !h-9 lingot flex-none"><x-core::icone nom="donalde" taille="16" /></span>
+                @endif
                 <div class="flex-1 min-w-0">
                     <p class="font-display font-extrabold leading-tight truncate m-0">{{ $conversation?->titre ?? 'Donald' }}</p>
                     <p class="aide flex items-center gap-1.5 m-0">
@@ -108,7 +113,6 @@
                     </template>
 
                     <div x-show="envoiEnCours" class="bulle bulle-donalde inline-flex items-center gap-2 self-start"><span class="onde text-or-brun"><i></i><i></i><i></i><i></i></span> Donald réfléchit…</div>
-                    <div x-cloak x-show="ecoute && mainsLibres" class="bulle bulle-moi opacity-70" x-text="transcription || 'Je vous écoute…'"></div>
                 </div>
             </div>
 
@@ -119,7 +123,7 @@
                     <form class="composeur" :class="ecoute && 'ecoute'" @submit.prevent="envoyer()">
                         <label for="saisie-donald" class="sr-only">Message à Donald</label>
                         <textarea id="saisie-donald" x-model="saisie" rows="2" class="composeur-saisie" maxlength="4000"
-                                  :placeholder="ecoute && !mainsLibres ? 'Parlez : le texte s’écrit ici…' : 'Écrivez ou dictez à Donald…'"
+                                  :placeholder="ecoute ? (mainsLibres ? 'Mains libres actif : parlez, le message part après 2s de silence…' : 'Parlez : le texte s’écrit ici…') : 'Écrivez ou dictez à Donald…'"
                                   x-effect="saisie; $nextTick(() => ajuster($el))"
                                   @keydown.enter="toucheEntree($event)"></textarea>
                         <div class="flex items-center gap-2">
@@ -131,18 +135,27 @@
                                     <span x-cloak x-show="ecoute && !mainsLibres"><x-core::icone nom="stop" /></span>
                                 </button>
                             </template>
-                            <template x-if="micro">
-                                <button type="button" class="seg !min-h-[36px] text-xs" :class="mainsLibres && 'actif'" @click="basculerMainsLibres()" :aria-pressed="mainsLibres"
-                                        title="Mode conversation : chaque phrase est envoyée automatiquement à Donald après une pause de 2 secondes, et elle répond à voix haute.">
-                                    <x-core::icone nom="telephone" taille="14" />
-                                    <span class="hidden sm:inline" x-text="mainsLibres ? 'Mains libres activé · cliquez pour arrêter' : 'Conversation mains libres (envoi automatique)'"></span>
-                                    <span class="sm:hidden" x-text="mainsLibres ? 'Arrêter' : 'Mains libres'"></span>
-                                </button>
-                            </template>
-                            <span class="aide hidden md:inline ml-1">Elle propose, vous validez.</span>
                             <button class="btn btn-or btn-icone !w-11 !h-11 ml-auto flex-none" :disabled="envoiEnCours || !saisie.trim()" aria-label="Envoyer"><x-core::icone nom="envoyer" /></button>
                         </div>
                     </form>
+                    <div class="flex flex-wrap items-center justify-between gap-2 px-2 mt-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <template x-if="micro">
+                                <button type="button" class="seg !min-h-[32px] text-xs" :class="mainsLibres && 'actif'" @click="basculerMainsLibres()" :aria-pressed="mainsLibres"
+                                        title="Mode conversation : chaque phrase s’écrit dans le champ et part automatiquement après 2 secondes de silence.">
+                                    <x-core::icone nom="telephone" taille="14" />
+                                    <span class="hidden sm:inline" x-text="mainsLibres ? 'Mains libres activé · cliquez pour arrêter' : 'Conversation mains libres'"></span>
+                                    <span class="sm:hidden" x-text="mainsLibres ? 'Arrêter' : 'Mains libres'"></span>
+                                </button>
+                            </template>
+                            <button type="button" class="seg !min-h-[32px] text-xs" :class="voixActive && 'actif'" @click="voixActive = !voixActive" :aria-pressed="voixActive"
+                                    title="Activer ou couper la lecture vocale des réponses de Donald">
+                                <x-core::icone nom="son" taille="14" />
+                                <span x-text="voixActive ? 'Voix activée' : 'Voix muette'"></span>
+                            </button>
+                        </div>
+                        <span class="aide hidden sm:inline">Elle propose, vous validez.</span>
+                    </div>
                 </div>
             </div>
         </section>

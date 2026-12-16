@@ -67,6 +67,7 @@ export class EcouteContinue {
         this.suspendu = false;
         this.reco = null;
         this.relance = null;
+        this.chienDeGarde = null;
         this.echecsRapides = 0;
     }
 
@@ -89,6 +90,13 @@ export class EcouteContinue {
         this.suspendu = false;
         this.echecsRapides = 0;
         this.lancer();
+        clearInterval(this.chienDeGarde);
+        // Surveillance continue : même après 10 ou 20 minutes, le micro ne s'arrête jamais tant que l'utilisateur ne clique pas sur Arrêter.
+        this.chienDeGarde = setInterval(() => {
+            if (this.actif && !this.suspendu && !this.reco && !this.relance) {
+                this.lancer();
+            }
+        }, 10000);
         this.surEtat('ecoute');
         return true;
     }
@@ -107,7 +115,10 @@ export class EcouteContinue {
     terminer() {
         this.actif = false;
         this.suspendu = false;
+        clearInterval(this.chienDeGarde);
+        this.chienDeGarde = null;
         clearTimeout(this.relance);
+        this.relance = null;
         this.couper();
         if (ecouteActive === this) ecouteActive = null;
         this.surProvisoire('');
@@ -128,6 +139,13 @@ export class EcouteContinue {
         this.suspendu = false;
         this.echecsRapides = 0;
         this.lancer();
+        clearInterval(this.chienDeGarde);
+        // Surveillance continue : même après 10 ou 20 minutes, le micro ne s'arrête jamais tant que l'utilisateur ne clique pas sur Arrêter.
+        this.chienDeGarde = setInterval(() => {
+            if (this.actif && !this.suspendu && !this.reco && !this.relance) {
+                this.lancer();
+            }
+        }, 10000);
         this.surEtat('ecoute');
     }
 
@@ -178,10 +196,13 @@ export class EcouteContinue {
             if (this.reco !== reco) return;
             this.reco = null;
             if (!this.actif || this.suspendu) return;
-            // Relance rapide ; seulement si les coupures s'enchaînent (réseau), on espace un peu.
+            // Relance rapide ; même après de longues minutes, on ne coupe jamais : seul le bouton Arrêter met fin à l'écoute.
             this.echecsRapides = Date.now() - debut < 3000 ? this.echecsRapides + 1 : 0;
-            const delai = this.echecsRapides > 2 ? Math.min(500 * this.echecsRapides, 5000) : 250;
-            this.relance = setTimeout(() => this.actif && !this.suspendu && this.lancer(), delai);
+            const delai = this.echecsRapides > 2 ? Math.min(500 * this.echecsRapides, 2000) : 200;
+            this.relance = setTimeout(() => {
+                this.relance = null;
+                if (this.actif && !this.suspendu) this.lancer();
+            }, delai);
         };
 
         this.reco = reco;

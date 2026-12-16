@@ -4,6 +4,7 @@ import donaldeDiscussion from './discussion';
 import { enregistreurReunion, reunionDirecte, reunionAttente } from './reunion';
 import { travailSuivi } from './travail';
 import { demarrerNavigation, fermetureAutomatique } from './navigation';
+import { demanderConfirmation } from './confirmation';
 
 window.Alpine = Alpine;
 Alpine.store('reunion', enregistreurReunion());
@@ -13,17 +14,32 @@ Alpine.data('reunionAttente', reunionAttente);
 Alpine.data('travailSuivi', travailSuivi);
 Alpine.start();
 
-// Confirmation avant suppression et envoi automatique des filtres (sans gestionnaire en ligne : compatible CSP).
+// Confirmation intégrée avant suppression et envoi automatique des filtres (sans gestionnaire en ligne : compatible CSP).
 // Enregistrée avant la navigation sans rechargement : un « Annuler » bloque aussi l'envoi en arrière-plan.
-document.addEventListener('submit', (evenement) => {
-    const message = evenement.target.dataset?.confirmer;
-    if (message && !window.confirm(message)) {
-        evenement.preventDefault();
+document.addEventListener('submit', async (evenement) => {
+    const formulaire = evenement.target;
+    const message = formulaire.dataset?.confirmer;
+    if (!message || formulaire.dataset.confirme === 'oui') {
+        if (formulaire.dataset?.confirme === 'oui') delete formulaire.dataset.confirme;
+        return;
+    }
+    evenement.preventDefault();
+    evenement.stopImmediatePropagation();
+    if (await demanderConfirmation(message)) {
+        formulaire.dataset.confirme = 'oui';
+        formulaire.requestSubmit();
     }
 });
 document.addEventListener('change', (evenement) => {
     if (evenement.target.matches('[data-soumission-auto]')) {
         evenement.target.form?.requestSubmit();
+    }
+});
+
+// Empêche le remplissage automatique du navigateur sur les écrans de clés/connexions.
+document.addEventListener('focusin', (evenement) => {
+    if (evenement.target.matches?.('[data-sans-autofill][readonly]')) {
+        evenement.target.removeAttribute('readonly');
     }
 });
 

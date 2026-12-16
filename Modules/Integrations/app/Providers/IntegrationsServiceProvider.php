@@ -7,7 +7,13 @@ use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
 use Modules\Integrations\Contracts\TaskFlow;
 use Modules\Integrations\Notifications\CanalWhatsApp;
+use Modules\Integrations\Outils\AgirApplicationFlow;
 use Modules\Integrations\Outils\ConsulterTaskFlow;
+use Modules\Integrations\Outils\CreerTacheTaskFlow;
+use Modules\Integrations\Outils\EnvoyerSms;
+use Modules\Integrations\Outils\EnvoyerWhatsAppTiers;
+use Modules\Integrations\Outils\ModifierTacheTaskFlow;
+use Modules\Integrations\Outils\SupprimerTacheTaskFlow;
 use Modules\Integrations\Services\TaskFlowHttp;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
@@ -40,6 +46,14 @@ class IntegrationsServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         $this->app->make(Navigation::class)->ajouter('connexions', 'État des services', 'integrations.connexions', 'applications', 25, groupe: 'plateforme', autorisation: 'administrer', espace: Navigation::ESPACE_ADMINISTRATION);
-        $this->app->make(Outils::class)->enregistrer(ConsulterTaskFlow::class);
+        $this->app->make(Outils::class)->enregistrer(
+            ConsulterTaskFlow::class,
+            CreerTacheTaskFlow::class,
+            ModifierTacheTaskFlow::class,
+            SupprimerTacheTaskFlow::class,
+            AgirApplicationFlow::class,
+            EnvoyerSms::class,
+            EnvoyerWhatsAppTiers::class,
+        );
     }
 }

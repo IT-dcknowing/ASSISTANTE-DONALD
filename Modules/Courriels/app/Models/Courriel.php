@@ -35,7 +35,7 @@ class Courriel extends Model
     public const PERIODES = ['jour' => 0, 'semaine' => 7, 'mois' => 30];
 
     protected $fillable = [
-        'dossier', 'uid', 'message_id', 'expediteur_nom', 'expediteur_email', 'destinataires',
+        'boite_mail_id', 'dossier', 'uid', 'message_id', 'expediteur_nom', 'expediteur_email', 'destinataires',
         'sujet', 'recu_le', 'extrait', 'corps', 'resume',
     ];
 

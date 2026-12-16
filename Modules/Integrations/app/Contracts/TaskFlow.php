@@ -3,14 +3,37 @@
 namespace Modules\Integrations\Contracts;
 
 /**
- * Connecteur TaskFlow (gestion des dossiers du cabinet), en lecture seule.
+ * Connecteur TASKFLOW (gestion complète des tâches et dossiers du cabinet,
+ * hors espace super administrateur).
  */
 interface TaskFlow
 {
     public function estConfigure(): bool;
 
     /**
-     * @return list<array{titre: string, echeance: ?string, statut: ?string, client: ?string}>
+     * @return list<array<string, mixed>>
      */
-    public function tachesOuvertes(): array;
+    public function tachesOuvertes(?string $recherche = null): array;
+
+    /**
+     * @param  array<string, mixed>  $donnees
+     * @return array<string, mixed>
+     */
+    public function creerTache(array $donnees): array;
+
+    /**
+     * @param  array<string, mixed>  $donnees
+     * @return array<string, mixed>
+     */
+    public function modifierTache(int|string $id, array $donnees): array;
+
+    public function supprimerTache(int|string $id): bool;
+
+    /**
+     * Appel générique sur l'API TASKFLOW (dossiers, clients, commentaires, etc.).
+     *
+     * @param  array<string, mixed>  $donnees
+     * @return array<string, mixed>
+     */
+    public function requete(string $methode, string $chemin, array $donnees = []): array;
 }

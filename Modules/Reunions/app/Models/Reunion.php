@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Modules\Core\Enums\Pole;
 use Modules\Reunions\Database\Factories\ReunionFactory;
 use Modules\Reunions\Enums\StatutReunion;
@@ -102,6 +103,23 @@ class Reunion extends Model
     public function dossierAudio(): string
     {
         return 'reunions/'.$this->id;
+    }
+
+    /**
+     * Fichiers audio conservés pour cette réunion (archivés + en cours).
+     *
+     * @return list<string>
+     */
+    public function fichiersAudio(): array
+    {
+        $disque = Storage::disk('local');
+        $fichiers = array_merge(
+            $disque->files($this->dossierAudio().'/enregistrements'),
+            $disque->files($this->dossierAudio()),
+        );
+        natsort($fichiers);
+
+        return array_values($fichiers);
     }
 
     /**

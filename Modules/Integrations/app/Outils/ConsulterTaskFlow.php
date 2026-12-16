@@ -16,22 +16,27 @@ class ConsulterTaskFlow implements OutilDonalde
 
     public function description(): string
     {
-        return 'Liste les tâches ouvertes du cabinet dans TaskFlow (lecture seule) : dossiers clients, échéances. À utiliser pour le pôle Cabinet.';
+        return 'Liste les tâches ouvertes du cabinet dans TASKFLOW (identifiants, dossiers clients, échéances, assignations). À utiliser pour consulter TASKFLOW ou retrouver l’identifiant d’une tâche avant de la modifier ou supprimer.';
     }
 
     public function schema(): array
     {
-        return ['type' => 'object', 'properties' => new \stdClass];
+        return [
+            'type' => 'object',
+            'properties' => [
+                'recherche' => ['type' => 'string', 'description' => 'Mot-clé de filtre (titre, client, dossier), facultatif.'],
+            ],
+        ];
     }
 
     public function executer(array $arguments): array
     {
         if (! $this->taskFlow->estConfigure()) {
-            return ['ok' => false, 'resume' => "TaskFlow n'est pas encore connecté : l'administrateur doit renseigner son adresse et son jeton."];
+            return ['ok' => false, 'resume' => "TASKFLOW n'est pas encore connecté : l'administrateur doit renseigner son adresse et son jeton."];
         }
 
-        $taches = $this->taskFlow->tachesOuvertes();
+        $taches = $this->taskFlow->tachesOuvertes(isset($arguments['recherche']) ? (string) $arguments['recherche'] : null);
 
-        return ['ok' => true, 'resume' => count($taches).' tâche(s) ouverte(s) dans TaskFlow', 'taches' => $taches];
+        return ['ok' => true, 'resume' => count($taches).' tâche(s) ouverte(s) dans TASKFLOW', 'taches' => $taches];
     }
 }

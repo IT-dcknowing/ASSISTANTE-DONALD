@@ -6,6 +6,8 @@ use Modules\Administration\Http\Controllers\ConnexionsController;
 use Modules\Administration\Http\Controllers\FonctionnalitesController;
 use Modules\Administration\Http\Controllers\JournalController;
 use Modules\Administration\Http\Controllers\JournalTechniqueController;
+use Modules\Administration\Http\Controllers\MaintenanceController;
+use Modules\Administration\Http\Controllers\MemoireController;
 use Modules\Administration\Http\Controllers\PerformancesController;
 use Modules\Administration\Http\Controllers\TableauDeBordController;
 use Modules\Administration\Http\Controllers\UtilisateursController;
@@ -26,6 +28,15 @@ Route::middleware(['reserve-admin', 'confirmation:30'])
         Route::post('/coffre', [CoffreController::class, 'store'])->middleware('throttle:20,1')->name('coffre.store');
         Route::delete('/coffre/{cle}', [CoffreController::class, 'destroy'])->name('coffre.destroy');
 
+        Route::get('/memoire', [MemoireController::class, 'index'])->name('memoire.index');
+        Route::post('/memoire', [MemoireController::class, 'storeCategorie'])->name('memoire.categories.store');
+        Route::get('/memoire/{categorie}', [MemoireController::class, 'show'])->name('memoire.show');
+        Route::delete('/memoire/{categorie}', [MemoireController::class, 'destroyCategorie'])->name('memoire.categories.destroy');
+        Route::post('/memoire/{categorie}/entrees', [MemoireController::class, 'storeEntree'])->name('memoire.entrees.store');
+        Route::put('/memoire/{categorie}/entrees/{entree}', [MemoireController::class, 'updateEntree'])->name('memoire.entrees.update');
+        Route::get('/memoire/{categorie}/entrees/{entree}/telecharger', [MemoireController::class, 'telechargerEntree'])->name('memoire.entrees.telecharger');
+        Route::delete('/memoire/{categorie}/entrees/{entree}', [MemoireController::class, 'destroyEntree'])->name('memoire.entrees.destroy');
+
         Route::get('/utilisateurs', [UtilisateursController::class, 'index'])->name('utilisateurs.index');
         Route::post('/utilisateurs', [UtilisateursController::class, 'store'])->name('utilisateurs.store');
         Route::put('/utilisateurs/{utilisateur}', [UtilisateursController::class, 'update'])->name('utilisateurs.update');
@@ -39,4 +50,23 @@ Route::middleware(['reserve-admin', 'confirmation:30'])
 
         Route::get('/journal', [JournalController::class, 'index'])->name('journal.index');
         Route::post('/journal/verifier', [JournalController::class, 'verifier'])->name('journal.verifier');
+
+        Route::get('/maintenance', [MaintenanceController::class, 'index'])->name('maintenance.index');
+        Route::post('/maintenance/vider', [MaintenanceController::class, 'vider'])->middleware('throttle:5,1')->name('maintenance.vider');
+    });
+
+/*
+| Accès Mémoire IA également ouvert au Propriétaire (« Administrateur »)
+| dans l'espace principal de l'application.
+*/
+Route::middleware(['auth', 'can:gerer-memoire'])
+    ->prefix('memoire')->name('memoire.')->group(function () {
+        Route::get('/', [MemoireController::class, 'index'])->name('index');
+        Route::post('/', [MemoireController::class, 'storeCategorie'])->name('categories.store');
+        Route::get('/{categorie}', [MemoireController::class, 'show'])->name('show');
+        Route::delete('/{categorie}', [MemoireController::class, 'destroyCategorie'])->name('categories.destroy');
+        Route::post('/{categorie}/entrees', [MemoireController::class, 'storeEntree'])->name('entrees.store');
+        Route::put('/{categorie}/entrees/{entree}', [MemoireController::class, 'updateEntree'])->name('entrees.update');
+        Route::get('/{categorie}/entrees/{entree}/telecharger', [MemoireController::class, 'telechargerEntree'])->name('entrees.telecharger');
+        Route::delete('/{categorie}/entrees/{entree}', [MemoireController::class, 'destroyEntree'])->name('entrees.destroy');
     });

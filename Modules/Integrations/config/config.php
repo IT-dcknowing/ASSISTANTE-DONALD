@@ -25,9 +25,11 @@ return [
     | URL et jeton se règlent dans .env ou dans Administration › Connexions.
     */
     'applications' => [
-        'taskflow' => ['nom' => 'TaskFlow', 'role' => 'Tâches et dossiers du cabinet', 'disponible' => true, 'url' => env('TASKFLOW_URL'), 'jeton' => env('TASKFLOW_TOKEN')],
-        'cellflow' => ['nom' => 'CellFlow', 'role' => 'Ventes et suivi commercial', 'disponible' => false, 'url' => env('CELLFLOW_URL'), 'jeton' => env('CELLFLOW_TOKEN')],
-        'rhflow' => ['nom' => 'RHFlow', 'role' => 'Ressources humaines', 'disponible' => false, 'url' => env('RHFLOW_URL'), 'jeton' => env('RHFLOW_TOKEN')],
-        'contaflow' => ['nom' => 'ContaFlow', 'role' => 'Comptabilité', 'disponible' => false, 'url' => env('CONTAFLOW_URL'), 'jeton' => env('CONTAFLOW_TOKEN')],
+        'taskflow' => ['nom' => 'TASKFLOW', 'role' => 'Tâches et dossiers du cabinet', 'disponible' => true, 'url' => env('TASKFLOW_URL'), 'jeton' => env('TASKFLOW_TOKEN')],
+        'cellflow' => ['nom' => 'SELFLOW', 'role' => 'Ventes et suivi commercial', 'disponible' => false, 'url' => env('SELFLOW_URL', env('CELLFLOW_URL')), 'jeton' => env('SELFLOW_TOKEN', env('CELLFLOW_TOKEN'))],
+        'contaflow' => ['nom' => 'COMPTAFLOW', 'role' => 'Comptabilité', 'disponible' => false, 'url' => env('COMPTAFLOW_URL', env('CONTAFLOW_URL')), 'jeton' => env('COMPTAFLOW_TOKEN', env('CONTAFLOW_TOKEN'))],
+        'legalflow' => ['nom' => 'LEGALFLOW', 'role' => 'Suivi juridique et conformité', 'disponible' => false, 'url' => env('LEGALFLOW_URL'), 'jeton' => env('LEGALFLOW_TOKEN')],
+        'rhflow' => ['nom' => 'RH-FLOW', 'role' => 'Ressources humaines', 'disponible' => false, 'url' => env('RHFLOW_URL'), 'jeton' => env('RHFLOW_TOKEN')],
+        'gpflow' => ['nom' => 'GP-FLOW', 'role' => 'Gestion de la paie', 'disponible' => false, 'url' => env('GPFLOW_URL'), 'jeton' => env('GPFLOW_TOKEN')],
     ],
 ];

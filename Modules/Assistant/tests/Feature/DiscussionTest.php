@@ -19,6 +19,7 @@ class DiscussionTest extends TestCase
 
     public function test_sans_cle_api_donalde_explique_quoi_configurer(): void
     {
+        config(['assistant.claude.cle_api' => null]);
         $this->actingAs(User::factory()->create());
 
         $this->postJson(route('assistant.envoyer'), ['message' => 'Bonjour'])

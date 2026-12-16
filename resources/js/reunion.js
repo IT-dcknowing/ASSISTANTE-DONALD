@@ -1,4 +1,5 @@
 import { EcouteContinue, garderEcranAllume, messageErreurMicro, reconnaissanceDisponible } from './voix';
+import { demanderConfirmation } from './confirmation';
 
 /** Envoi des phrases au serveur toutes les 20 secondes. */
 const INTERVALLE_ENVOI = 20000;
@@ -286,7 +287,7 @@ export function enregistreurReunion() {
         /** Termine : arrête l'écoute, envoie tout ce qui reste, puis demande le compte rendu. */
         async terminer() {
             if (!this.reunion || this.etat === 'fin') return;
-            if (!window.confirm('Terminer la réunion ? Donald rédigera le compte rendu.')) return;
+            if (!(await demanderConfirmation('Terminer la réunion ? Donald rédigera le compte rendu.'))) return;
             const urlTerminer = this.reunion.urlTerminer;
             this.etat = 'fin';
             clearInterval(minuteurEnvoi);

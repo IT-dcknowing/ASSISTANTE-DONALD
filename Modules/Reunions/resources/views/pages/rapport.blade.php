@@ -6,9 +6,17 @@
                    :sous="$reunion->pole->libelle().' · '.$reunion->duree().($reunion->participants ? ' · '.$reunion->participants : '')">
         <x-slot:actions>
             <a href="{{ route('reunions.transcription', $reunion) }}" class="btn btn-blanc btn-sm print:hidden"><x-core::icone nom="journal" taille="15" /> Transcription</a>
+            <a href="{{ route('reunions.telecharger-texte', $reunion) }}" class="btn btn-blanc btn-sm print:hidden" data-navigation="complete">Télécharger (.txt)</a>
+            @if($reunion->fichiersAudio() !== [])
+                <a href="{{ route('reunions.telecharger-audio', $reunion) }}" class="btn btn-blanc btn-sm print:hidden" data-navigation="complete">Télécharger audio</a>
+            @endif
             @if($statut === \Modules\Reunions\Enums\StatutReunion::Terminee)
                 <button type="button" class="btn btn-blanc btn-sm print:hidden" x-data @click="window.print()"><x-core::icone nom="rapports" taille="15" /> Imprimer</button>
             @endif
+            <form method="POST" action="{{ route('reunions.destroy', $reunion) }}" class="print:hidden" data-confirmer="Supprimer cette réunion, sa transcription et son compte rendu ?">
+                @csrf @method('DELETE')
+                <button class="btn btn-texte btn-sm text-alerte"><x-core::icone nom="poubelle" taille="15" /> Supprimer</button>
+            </form>
         </x-slot:actions>
     </x-core::titre>
 
@@ -27,9 +35,19 @@
     </form>
 
     @if($statut === \Modules\Reunions\Enums\StatutReunion::Redaction)
-        <div class="carte p-6 flex items-center gap-3" x-data="reunionAttente({ urlEtat: @js(route('reunions.etat', $reunion)), statut: @js($statut->value) })">
+        <div class="carte p-6 flex flex-wrap items-center gap-4" x-data="reunionAttente({ urlEtat: @js(route('reunions.etat', $reunion)), statut: @js($statut->value) })">
             <span class="onde text-or-brun"><i></i><i></i><i></i><i></i></span>
-            <p>Donald rédige le compte rendu. Pour une longue réunion, cela peut prendre quelques minutes : cette page se met à jour toute seule.</p>
+            <div class="flex-1 min-w-[220px]">
+                <p class="font-bold m-0">Rédaction en cours…</p>
+                <p class="aide m-0 mt-0.5">Si cela dure trop longtemps (file d’attente inactive), cliquez sur « Relancer maintenant » ou supprimez cette réunion.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <form method="POST" action="{{ route('reunions.regenerer', $reunion) }}">@csrf<button class="btn btn-or btn-sm"><x-core::icone nom="report" taille="15" /> Relancer maintenant</button></form>
+                <form method="POST" action="{{ route('reunions.destroy', $reunion) }}" data-confirmer="Supprimer cette réunion et sa transcription ?">
+                    @csrf @method('DELETE')
+                    <button class="btn btn-blanc btn-sm text-alerte"><x-core::icone nom="poubelle" taille="15" /> Supprimer</button>
+                </form>
+            </div>
         </div>
     @elseif($statut === \Modules\Reunions\Enums\StatutReunion::EnAttenteMoteur)
         <div class="carte p-6 flex flex-wrap items-center gap-3">

@@ -5,6 +5,7 @@ namespace Modules\Courriels\Console;
 use Illuminate\Console\Command;
 use Modules\Core\Models\Mesure;
 use Modules\Courriels\Contracts\BoiteMail;
+use Modules\Courriels\Models\BoiteMailConfig;
 use Modules\Courriels\Services\Releve;
 use Throwable;
 
@@ -20,15 +21,15 @@ class ReleverCourriels extends Command
 
     public function handle(BoiteMail $boite, Releve $releve): int
     {
-        if (! $boite->estConfiguree()) {
-            $this->warn('Boîte mail non configurée : renseignez « Boîte mail » dans la console d’administration.');
+        if (! $boite->estConfiguree() && ! BoiteMailConfig::query()->where('actif', true)->exists()) {
+            $this->warn('Boîte mail non configurée : renseignez « Boîte mail » dans la console d’administration ou dans Mail > Boîtes.');
 
             return self::SUCCESS;
         }
 
         $debut = microtime(true);
         try {
-            $nouveaux = $releve->executer();
+            $nouveaux = $releve->releverTout();
             Mesure::noter('courriels', 'Relève IMAP', $debut);
         } catch (Throwable $exception) {
             Mesure::noter('courriels', 'Relève IMAP', $debut, false);

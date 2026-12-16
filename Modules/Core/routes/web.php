@@ -7,6 +7,7 @@ use Modules\Core\Http\Controllers\ConfirmationController;
 use Modules\Core\Http\Controllers\DoubleAuthController;
 use Modules\Core\Http\Controllers\MotDePasseController;
 use Modules\Core\Http\Controllers\NotificationsController;
+use Modules\Core\Http\Controllers\ProfilController;
 use Modules\Core\Http\Controllers\ReglagesController;
 use Modules\Core\Http\Controllers\SecuriteController;
 
@@ -30,6 +31,11 @@ Route::middleware('auth')->group(function () {
     Route::put('/reglages', [ReglagesController::class, 'update'])->name('core.reglages.update');
     Route::get('/notifications', [NotificationsController::class, 'index'])->name('core.notifications');
     Route::post('/notifications/lues', [NotificationsController::class, 'toutLu'])->name('core.notifications.lues');
+
+    Route::get('/profil', [ProfilController::class, 'index'])->name('core.profil');
+    Route::put('/profil/utilisateur', [ProfilController::class, 'updateUtilisateur'])->name('core.profil.utilisateur');
+    Route::put('/profil/donald', [ProfilController::class, 'updateDonald'])->name('core.profil.donald');
+    Route::get('/profil/photo/{qui}', [ProfilController::class, 'photo'])->name('core.profil.photo');
 
     Route::get('/confirmation', [ConfirmationController::class, 'formulaire'])->name('core.confirmation');
     Route::post('/confirmation', [ConfirmationController::class, 'confirmer'])->middleware('throttle:6,1')->name('core.confirmation.confirmer');

@@ -77,9 +77,9 @@ class CoffreTest extends TestCase
         $this->post(route('admin.coffre.store'), ['nom' => 'x', 'valeur' => 'y'])->assertNotFound();
     }
 
-    public function test_les_paiements_mobiles_sont_au_catalogue_des_connexions(): void
+    public function test_les_connecteurs_attendus_sont_au_catalogue_des_connexions(): void
     {
         $this->connecterSuperAdmin()->get(route('admin.connexions.index'))->assertOk()
-            ->assertSee('Orange Money')->assertSee('MTN MoMo')->assertSee('Wave')->assertSee('Firebase');
+            ->assertSee('SMS (Infobip)')->assertSee('Google Drive')->assertSee('Firebase');
     }
 }

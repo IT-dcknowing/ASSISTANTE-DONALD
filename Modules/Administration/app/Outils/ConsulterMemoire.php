@@ -1,0 +1,71 @@
+<?php
+
+namespace Modules\Administration\Outils;
+
+use Illuminate\Support\Str;
+use Modules\Administration\Models\MemoireCategorie;
+use Modules\Administration\Services\DepotMemoire;
+use Modules\Core\Contracts\OutilDonalde;
+
+/**
+ * Permet à Donald de consulter la mémoire injectée dans la console Super Admin
+ * (comptes WhatsApp, clients, église, sorties, etc.) sans mélanger les sources.
+ */
+class ConsulterMemoire implements OutilDonalde
+{
+    public function __construct(private DepotMemoire $depot) {}
+
+    public function nom(): string
+    {
+        return 'consulter_memoire';
+    }
+
+    public function description(): string
+    {
+        return 'Recherche dans la base de mémoire injectée (WhatsApp par compte, fiches clients, église, sorties, etc.). Utilise cet outil dès que l’utilisateur évoque un client, un compte WhatsApp, une conversation passée ou une information personnalisée enregistrée en mémoire.';
+    }
+
+    public function schema(): array
+    {
+        return [
+            'type' => 'object',
+            'properties' => [
+                'requete' => ['type' => 'string', 'description' => 'Mot-clé, nom de client, compte WhatsApp ou identifiant (ex. MEM-WHATSAPP-0001).'],
+                'categorie' => ['type' => 'string', 'description' => 'Nom ou slug de la mémoire (ex. whatsapp, eglise, clients).'],
+                'source' => ['type' => 'string', 'description' => 'Nom exact ou partiel du compte ou du client pour ne pas mélanger les sources.'],
+            ],
+        ];
+    }
+
+    public function executer(array $parametres): array
+    {
+        $requete = isset($parametres['requete']) ? trim((string) $parametres['requete']) : null;
+        $categorie = isset($parametres['categorie']) ? trim((string) $parametres['categorie']) : null;
+        $source = isset($parametres['source']) ? trim((string) $parametres['source']) : null;
+
+        $entrees = $this->depot->rechercher($requete ?: null, $categorie ?: null, $source ?: null, limite: 8);
+
+        if ($entrees->isEmpty()) {
+            $categories = MemoireCategorie::query()->orderBy('nom')->pluck('nom')->all();
+
+            return [
+                'ok' => true,
+                'resume' => 'Aucune entrée trouvée en mémoire pour cette recherche.',
+                'categories_disponibles' => $categories,
+                'resultats' => [],
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'resume' => $entrees->count().' entrée(s) trouvée(s) en mémoire.',
+            'resultats' => $entrees->map(fn ($e): array => [
+                'identifiant' => $e->identifiant,
+                'categorie' => $e->categorie?->nom,
+                'source' => $e->source ?? 'Générale',
+                'titre' => $e->titre,
+                'contenu' => Str::limit($e->contenu, 3500),
+            ])->all(),
+        ];
+    }
+}

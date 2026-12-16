@@ -147,7 +147,7 @@ class ReunionsTest extends TestCase
         $this->postJson(route('reunions.segments', $reunion), $lot)->assertStatus(409);
     }
 
-    public function test_l_audio_est_transcrit_par_le_serveur_puis_supprime(): void
+    public function test_l_audio_est_transcrit_par_le_serveur_puis_archive(): void
     {
         Storage::fake('local');
         $this->transcriptionServeur();
@@ -162,7 +162,8 @@ class ReunionsTest extends TestCase
         $segment = $reunion->segments()->sole();
         $this->assertSame(SegmentReunion::SERVEUR, $segment->source);
         $this->assertSame('Texte transcrit par le serveur.', $segment->texte);
-        $this->assertSame([], Storage::disk('local')->allFiles($reunion->dossierAudio()));
+        $this->assertSame([], Storage::disk('local')->files($reunion->dossierAudio()));
+        $this->assertCount(1, $reunion->fichiersAudio());
     }
 
     public function test_l_audio_est_refuse_sans_transcription_serveur_ou_si_ce_n_est_pas_de_l_audio(): void

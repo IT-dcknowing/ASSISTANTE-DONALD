@@ -1,16 +1,20 @@
 <x-core::layouts.app titre="Mail">
-    <x-core::titre surtitre="Boîte mail" titre="Vos courriels" sous="Donald lit votre boîte mail toutes les 10 minutes, sans rien envoyer, déplacer ni supprimer, et résume chaque message. Synthèse par expéditeur sur demande.">
-        @if($configuree)
-            <x-slot:actions>
+    <x-core::titre surtitre="Boîte mail" titre="Vos courriels" sous="Donald lit vos boîtes mail toutes les 10 minutes, sans rien envoyer, déplacer ni supprimer, et résume chaque message. Synthèse par expéditeur sur demande.">
+        <x-slot:actions>
+            <a href="{{ route('courriels.boites.index') }}" class="btn btn-blanc btn-sm"><x-core::icone nom="mail" taille="15" /> Boîtes mail</a>
+            @if($configuree)
                 <form method="POST" action="{{ route('courriels.relever') }}">@csrf<button class="btn btn-or btn-sm"><x-core::icone nom="report" taille="15" /> Relever maintenant</button></form>
-            </x-slot:actions>
-        @endif
+            @endif
+        </x-slot:actions>
     </x-core::titre>
 
     @unless($configuree)
-        <div class="carte p-5 mb-6 flex items-start gap-3">
-            <span class="badge b-attention">À brancher</span>
-            <p class="text-sm">La boîte mail n’est pas encore reliée. Le super administrateur la renseigne dans la console d’administration (rubrique « Boîte mail ») : serveur IMAP, adresse et mot de passe d’application.</p>
+        <div class="carte p-5 mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-start gap-3">
+                <span class="badge b-attention">À brancher</span>
+                <p class="text-sm m-0">Aucune boîte mail n’est encore reliée. Ajoutez vos boîtes (Mail DCK ou Mail Google) directement ici.</p>
+            </div>
+            <a href="{{ route('courriels.boites.index') }}" class="btn btn-or btn-sm">Configurer mes boîtes (DCK / Google)</a>
         </div>
     @endunless
 
