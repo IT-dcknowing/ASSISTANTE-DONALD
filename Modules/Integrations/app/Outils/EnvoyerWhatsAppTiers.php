@@ -5,6 +5,7 @@ namespace Modules\Integrations\Outils;
 use Illuminate\Http\Client\RequestException;
 use Modules\Core\Contracts\OutilDonalde;
 use Modules\Core\Models\AuditLog;
+use Modules\Integrations\Models\MessageWhatsApp;
 use Modules\Integrations\Services\WhatsApp;
 
 /**
@@ -64,6 +65,13 @@ class EnvoyerWhatsAppTiers implements OutilDonalde
 
         try {
             $this->whatsApp->envoyerTexte($numero, $message);
+            MessageWhatsApp::query()->create([
+                'direction' => 'sortant',
+                'numero' => $numero,
+                'type' => 'text',
+                'contenu' => $message,
+                'recu_le' => now(),
+            ]);
             AuditLog::noter('whatsapp.tiers_envoye', details: ['destinataire' => $numero, 'mode' => 'texte'], acteur: 'donalde');
 
             return ['ok' => true, 'resume' => "Message WhatsApp envoyé à {$numero}."];
@@ -71,6 +79,13 @@ class EnvoyerWhatsAppTiers implements OutilDonalde
             if ($modele !== '') {
                 try {
                     $this->whatsApp->envoyerModele($numero, $modele, ['Donald', $message]);
+                    MessageWhatsApp::query()->create([
+                        'direction' => 'sortant',
+                        'numero' => $numero,
+                        'type' => 'template',
+                        'contenu' => $message,
+                        'recu_le' => now(),
+                    ]);
                     AuditLog::noter('whatsapp.tiers_envoye', details: ['destinataire' => $numero, 'mode' => 'modele', 'modele' => $modele], acteur: 'donalde');
 
                     return ['ok' => true, 'resume' => "Message WhatsApp envoyé à {$numero} via le modèle « {$modele} »."];

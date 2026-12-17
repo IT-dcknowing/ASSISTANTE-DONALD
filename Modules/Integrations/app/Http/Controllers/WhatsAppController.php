@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
 use Modules\Integrations\Jobs\TraiterMessageWhatsApp;
+use Modules\Integrations\Models\MessageWhatsApp;
 use Modules\Integrations\Services\WhatsApp;
 
 class WhatsAppController extends Controller
@@ -33,9 +34,34 @@ class WhatsAppController extends Controller
 
         foreach ($request->input('entry', []) as $entree) {
             foreach ($entree['changes'] ?? [] as $changement) {
+                $noms = collect($changement['value']['contacts'] ?? [])
+                    ->mapWithKeys(fn (array $c): array => [(string) ($c['wa_id'] ?? '') => $c['profile']['name'] ?? null]);
+
                 foreach ($changement['value']['messages'] ?? [] as $message) {
-                    if (! $whatsApp->estLeProprietaire((string) ($message['from'] ?? ''))) {
-                        Log::info('WhatsApp : message ignoré (expéditeur non autorisé).');
+                    $expediteur = (string) ($message['from'] ?? '');
+                    $estProprietaire = $whatsApp->estLeProprietaire($expediteur);
+                    $type = (string) ($message['type'] ?? 'text');
+                    $contenu = match ($type) {
+                        'text' => (string) ($message['text']['body'] ?? ''),
+                        'audio', 'voice' => '[Note vocale]',
+                        'image' => '[Image] '.($message['image']['caption'] ?? ''),
+                        'document' => '[Document] '.($message['document']['filename'] ?? ''),
+                        default => "[{$type}]",
+                    };
+
+                    MessageWhatsApp::query()->create([
+                        'direction' => 'entrant',
+                        'numero' => preg_replace('/\D/', '', $expediteur),
+                        'nom_contact' => $noms->get($expediteur),
+                        'message_id' => $message['id'] ?? null,
+                        'type' => $type,
+                        'contenu' => trim($contenu) ?: "[{$type}]",
+                        'est_proprietaire' => $estProprietaire,
+                        'recu_le' => isset($message['timestamp']) ? now()->setTimestamp((int) $message['timestamp']) : now(),
+                    ]);
+
+                    if (! $estProprietaire) {
+                        Log::info('WhatsApp : message tiers enregistré en lecture.');
 
                         continue;
                     }

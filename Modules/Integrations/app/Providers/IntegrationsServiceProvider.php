@@ -12,6 +12,7 @@ use Modules\Integrations\Outils\ConsulterTaskFlow;
 use Modules\Integrations\Outils\CreerTacheTaskFlow;
 use Modules\Integrations\Outils\EnvoyerSms;
 use Modules\Integrations\Outils\EnvoyerWhatsAppTiers;
+use Modules\Integrations\Outils\LireWhatsApp;
 use Modules\Integrations\Outils\ModifierTacheTaskFlow;
 use Modules\Integrations\Outils\SupprimerTacheTaskFlow;
 use Modules\Integrations\Services\TaskFlowHttp;
@@ -54,6 +55,7 @@ class IntegrationsServiceProvider extends ModuleServiceProvider
             AgirApplicationFlow::class,
             EnvoyerSms::class,
             EnvoyerWhatsAppTiers::class,
+            LireWhatsApp::class,
         );
     }
 }

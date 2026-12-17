@@ -82,6 +82,7 @@ return [
                 'integrations.whatsapp.jeton_verification' => ['libelle' => 'Jeton de vérification du webhook', 'secret' => true],
                 'integrations.whatsapp.proprietaire' => ['libelle' => 'Numéro WhatsApp du propriétaire (international, ex. 2250700000000)', 'secret' => false],
                 'integrations.whatsapp.modele_rituel' => ['libelle' => 'Modèle approuvé pour les rituels (nom)', 'secret' => false],
+                'integrations.whatsapp.langue_modele' => ['libelle' => 'Code langue du modèle (ex. fr ou fr_CI)', 'secret' => false],
             ],
         ],
         'taskflow' => [

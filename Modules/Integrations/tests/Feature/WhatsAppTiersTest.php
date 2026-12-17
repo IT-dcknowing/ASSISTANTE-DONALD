@@ -5,6 +5,7 @@ namespace Modules\Integrations\Tests\Feature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Modules\Integrations\Outils\EnvoyerWhatsAppTiers;
+use Modules\Integrations\Outils\LireWhatsApp;
 use Tests\TestCase;
 
 class WhatsAppTiersTest extends TestCase
@@ -40,5 +41,10 @@ class WhatsAppTiersTest extends TestCase
         ]);
         $this->assertTrue($envoye['ok']);
         Http::assertSentCount(1);
+
+        $lus = app(LireWhatsApp::class)->executer(['numero' => '2250700000000']);
+        $this->assertTrue($lus['ok']);
+        $this->assertCount(1, $lus['messages']);
+        $this->assertSame('sortant', $lus['messages'][0]['direction']);
     }
 }
