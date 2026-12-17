@@ -38,7 +38,7 @@ class SyntheseElevenLabs implements SyntheseVocale
             ->post("https://api.elevenlabs.io/v1/text-to-speech/{$this->config['voix_id']}?output_format=mp3_44100_128", [
                 'text' => $texte,
                 'model_id' => $this->config['modele'],
-                'voice_settings' => ['stability' => 0.5, 'similarity_boost' => 0.85, 'style' => 0.15, 'use_speaker_boost' => true],
+                'voice_settings' => ['stability' => 0.60, 'similarity_boost' => 0.95, 'style' => 0.05, 'use_speaker_boost' => true],
             ])
             ->throw()
             ->body();

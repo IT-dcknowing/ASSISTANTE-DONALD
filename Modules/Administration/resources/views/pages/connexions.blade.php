@@ -30,6 +30,8 @@
                 <div class="flex items-center justify-between gap-2">
                     @if($cle === 'boite_mail' && Route::has('courriels.boites.index'))
                         <a href="{{ route('courriels.boites.index') }}" class="btn btn-or btn-sm">Gérer les 4 boîtes (DCK / Google) →</a>
+                    @elseif($cle === 'drive' && Route::has('admin.drives.index'))
+                        <a href="{{ route('admin.drives.index') }}" class="btn btn-or btn-sm">Gérer mes Google Drives →</a>
                     @else
                         <span></span>
                     @endif

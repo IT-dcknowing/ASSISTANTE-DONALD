@@ -42,6 +42,7 @@ class AdministrationServiceProvider extends ModuleServiceProvider
         $ecrans = [
             ['administration', 'Vue d’ensemble', 'admin.index', 'serveur', 10, 'plateforme'],
             ['admin-connexions', 'Clés et connexions', 'admin.connexions.index', 'cle', 20, 'plateforme'],
+            ['admin-drives', 'Google Drive', 'admin.drives.index', 'dossier', 23, 'plateforme'],
             ['admin-memoire', 'Mémoire IA', 'admin.memoire.index', 'dossier', 25, 'plateforme'],
             ['admin-coffre', 'Coffre de clés', 'admin.coffre.index', 'cadenas', 30, 'plateforme'],
             ['admin-fonctionnalites', 'Fonctionnalités', 'admin.fonctionnalites.index', 'reglages', 40, 'plateforme'],

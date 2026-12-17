@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Administration\Http\Controllers\CoffreController;
 use Modules\Administration\Http\Controllers\ConnexionsController;
+use Modules\Administration\Http\Controllers\DrivesController;
 use Modules\Administration\Http\Controllers\FonctionnalitesController;
 use Modules\Administration\Http\Controllers\JournalController;
 use Modules\Administration\Http\Controllers\JournalTechniqueController;
@@ -23,6 +24,11 @@ Route::middleware(['reserve-admin', 'confirmation:30'])
 
         Route::get('/connexions', [ConnexionsController::class, 'index'])->name('connexions.index');
         Route::put('/connexions/{service}', [ConnexionsController::class, 'update'])->middleware('throttle:20,1')->name('connexions.update');
+
+        Route::get('/drives', [DrivesController::class, 'index'])->name('drives.index');
+        Route::post('/drives', [DrivesController::class, 'store'])->name('drives.store');
+        Route::post('/drives/{drive}/basculer', [DrivesController::class, 'basculer'])->name('drives.basculer');
+        Route::delete('/drives/{drive}', [DrivesController::class, 'destroy'])->name('drives.destroy');
 
         Route::get('/coffre', [CoffreController::class, 'index'])->name('coffre.index');
         Route::post('/coffre', [CoffreController::class, 'store'])->middleware('throttle:20,1')->name('coffre.store');
