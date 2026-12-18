@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\Administration\Services\Connexions;
 use Modules\Core\Models\AuditLog;
+use Modules\Courriels\Models\BoiteMailConfig;
 
 /**
  * Gestion des connexions (clés API, jetons, adresses) : chiffrées en base,
@@ -28,7 +29,9 @@ class ConnexionsController extends Controller
             ])->all(),
         ]);
 
-        return view('administration::pages.connexions', compact('services'));
+        $boitesMail = BoiteMailConfig::query()->orderBy('fournisseur')->orderBy('id')->get();
+
+        return view('administration::pages.connexions', compact('services', 'boitesMail'));
     }
 
     public function update(Request $request, Connexions $connexions, string $service): RedirectResponse
@@ -52,7 +55,12 @@ class ConnexionsController extends Controller
 
         $connexions->enregistrer($service, $valeurs, $effacer, $request->user()->id);
 
-        return redirect()->route('admin.connexions.index')->with('succes', 'Connexion « '.$connexions->catalogue()[$service]['libelle'].' » enregistrée.');
+        $parametres = array_filter([
+            'section' => $request->input('_section'),
+            'sous' => $request->input('_sous'),
+        ]);
+
+        return redirect()->route('admin.connexions.index', $parametres)->with('succes', 'Connexion « '.$connexions->catalogue()[$service]['libelle'].' » enregistrée.');
     }
 
     public function reveler(Request $request, Connexions $connexions): JsonResponse

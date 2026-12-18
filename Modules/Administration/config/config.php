@@ -174,8 +174,8 @@ return [
             ],
         ],
         'boite_mail' => [
-            'libelle' => 'Boîte mail du propriétaire (IMAP)',
-            'description' => 'Donald relève les courriels toutes les 10 minutes et les résume. Gmail ou Outlook : activer IMAP et saisir un « mot de passe d’application », pas le mot de passe habituel.',
+            'libelle' => 'Boîte mail du propriétaire (IMAP · .env)',
+            'description' => 'Ancien réglage mono-boîte basé sur le fichier .env du serveur (secours). Pour gérer toutes vos boîtes DCK et Google, utilisez l’onglet « Boîtes mail (DCK / Google) ».',
             'icone' => 'mail',
             'champs' => [
                 'courriels.imap.serveur' => ['libelle' => 'Serveur IMAP', 'secret' => false, 'placeholder' => 'imap.gmail.com ou mail.dc-knowing.com'],

@@ -54,6 +54,10 @@ class BoitesMailController extends Controller
 
         AuditLog::noter('courriels.boite_ajoutee', $boite, ['fournisseur' => $boite->fournisseur, 'identifiant' => $boite->identifiant]);
 
+        if ($request->input('_retour') === 'connexions') {
+            return redirect()->route('admin.connexions.index', ['section' => 'mail', 'sous' => 'boites'])->with('succes', "Boîte « {$boite->libelle} » ajoutée.");
+        }
+
         return redirect()->route('courriels.boites.index')->with('succes', "Boîte « {$boite->libelle} » ajoutée.");
     }
 
@@ -64,11 +68,15 @@ class BoitesMailController extends Controller
         return back()->with('succes', $boite->actif ? "Boîte « {$boite->libelle} » activée." : "Boîte « {$boite->libelle} » mise en pause.");
     }
 
-    public function destroy(BoiteMailConfig $boite): RedirectResponse
+    public function destroy(Request $request, BoiteMailConfig $boite): RedirectResponse
     {
         $nom = $boite->libelle;
         AuditLog::noter('courriels.boite_supprimee', $boite, ['identifiant' => $boite->identifiant]);
         $boite->delete();
+
+        if ($request->input('_retour') === 'connexions') {
+            return redirect()->route('admin.connexions.index', ['section' => 'mail', 'sous' => 'boites'])->with('succes', "Boîte « {$nom} » supprimée.");
+        }
 
         return redirect()->route('courriels.boites.index')->with('succes', "Boîte « {$nom} » supprimée.");
     }
