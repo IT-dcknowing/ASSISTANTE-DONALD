@@ -48,6 +48,7 @@ class IntegrationsServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         $this->app->make(Navigation::class)->ajouter('connexions', 'État des services', 'integrations.connexions', 'applications', 25, groupe: 'plateforme', autorisation: 'administrer', espace: Navigation::ESPACE_ADMINISTRATION);
+        $this->app->make(Navigation::class)->ajouter('whatsapp', 'WhatsApp', 'integrations.whatsapp.index', 'telephone', 20, groupe: 'pilotage', autorisation: 'lire-courriels');
         $this->app->make(Outils::class)->enregistrer(
             ConsulterTaskFlow::class,
             CreerTacheTaskFlow::class,

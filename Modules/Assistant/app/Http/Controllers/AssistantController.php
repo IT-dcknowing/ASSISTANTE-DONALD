@@ -52,7 +52,12 @@ class AssistantController extends Controller
             $ext = strtolower((string) $fichier->getClientOriginalExtension());
             $extrait = '';
             if (in_array($ext, ['txt', 'csv', 'json', 'md', 'log', 'xml'], true) && $fichier->getSize() <= 200_000) {
-                $extrait = "\nContenu de « {$nom} » :\n".mb_substr((string) file_get_contents($fichier->getRealPath()), 0, 8000);
+                $extrait = "\nContenu de « {$nom} » :\n".mb_substr((string) file_get_contents($fichier->getRealPath()), 0, 15000);
+            } elseif (in_array($ext, ['xlsx', 'docx'], true) && class_exists(\ZipArchive::class)) {
+                $extraitDoc = $this->extraireTexteOffice($fichier->getRealPath(), $ext);
+                if ($extraitDoc !== '') {
+                    $extrait = "\nContenu extrait de « {$nom} » :\n".mb_substr($extraitDoc, 0, 15000);
+                }
             }
             $descriptions[] = "- {$nom} ({$mime}, {$tailleKo} Ko, enregistré dans {$chemin}){$extrait}";
         }
@@ -118,6 +123,66 @@ class AssistantController extends Controller
             Log::warning('Donald : synthèse vocale indisponible', ['message' => $exception->getMessage()]);
 
             return response()->noContent();
+        }
+    }
+
+    private function extraireTexteOffice(string $chemin, string $ext): string
+    {
+        $zip = new \ZipArchive;
+        if ($zip->open($chemin) !== true) {
+            return '';
+        }
+
+        try {
+            if ($ext === 'docx') {
+                $xml = $zip->getFromName('word/document.xml');
+
+                return $xml ? trim(preg_replace('/\s+/', ' ', strip_tags(str_replace('</w:p>', "\n", $xml)))) : '';
+            }
+
+            // .xlsx : lecture des chaînes partagées puis des feuilles de calcul.
+            $chaines = [];
+            if (($shared = $zip->getFromName('xl/sharedStrings.xml')) !== false) {
+                preg_match_all('/<t[^>]*>(.*?)<\/t>/s', $shared, $m);
+                $chaines = array_map('html_entity_decode', $m[1] ?? []);
+            }
+
+            $lignes = [];
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $nomFichier = (string) $zip->getNameIndex($i);
+                if (! preg_match('/^xl\/worksheets\/sheet\d+\.xml$/', $nomFichier)) {
+                    continue;
+                }
+                $xml = $zip->getFromIndex($i);
+                if (! $xml) {
+                    continue;
+                }
+                $lignes[] = "[{$nomFichier}]";
+                preg_match_all('/<row[^>]*>(.*?)<\/row>/s', $xml, $rows);
+                foreach (array_slice($rows[1] ?? [], 0, 150) as $row) {
+                    preg_match_all('/<c([^>]*)>(?:.*?<v>(.*?)<\/v>)?(?:.*?<t[^>]*>(.*?)<\/t>)?.*?<\/c>/s', $row, $cells, PREG_SET_ORDER);
+                    $valeurs = [];
+                    foreach ($cells as $c) {
+                        $attrs = $c[1] ?? '';
+                        $v = $c[2] ?? '';
+                        $tInline = $c[3] ?? '';
+                        if ($tInline !== '') {
+                            $valeurs[] = html_entity_decode($tInline);
+                        } elseif (str_contains($attrs, 't="s"') && is_numeric($v)) {
+                            $valeurs[] = $chaines[(int) $v] ?? $v;
+                        } elseif ($v !== '') {
+                            $valeurs[] = $v;
+                        }
+                    }
+                    if ($valeurs !== []) {
+                        $lignes[] = implode(' | ', $valeurs);
+                    }
+                }
+            }
+
+            return implode("\n", $lignes);
+        } finally {
+            $zip->close();
         }
     }
 }

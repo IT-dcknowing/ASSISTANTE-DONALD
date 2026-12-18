@@ -60,7 +60,6 @@ class CourrielsServiceProvider extends ModuleServiceProvider
         Gate::define('gerer-boites-mail', fn (User $utilisateur): bool => in_array($utilisateur->role, [Role::Proprietaire, Role::SuperAdmin], true) && $utilisateur->actif);
 
         $this->app->make(Navigation::class)->ajouter('courriels', 'Mail', 'courriels.index', 'mail', 19, groupe: 'pilotage', autorisation: 'lire-courriels');
-        $this->app->make(Navigation::class)->ajouter('courriels-boites', 'Boîtes mail (4)', 'courriels.boites.index', 'mail', 22, groupe: 'plateforme', autorisation: 'gerer-boites-mail', espace: Navigation::ESPACE_ADMINISTRATION);
         $this->app->make(Outils::class)->enregistrer(LireCourriels::class);
 
         $this->app->make(Rubriques::class)->ajouter('courriels', ['briefing'], function (string $rituel, Carbon $jour): ?array {

@@ -40,9 +40,9 @@ class SyntheseElevenLabs implements SyntheseVocale
                 'text' => $texte,
                 'model_id' => $this->config['modele'],
                 'voice_settings' => [
-                    'stability' => 0.60,
-                    'similarity_boost' => 0.95,
-                    'style' => 0.05,
+                    'stability' => 0.50,
+                    'similarity_boost' => 0.82,
+                    'style' => 0.0,
                     'use_speaker_boost' => true,
                     'speed' => $vitesse,
                 ],

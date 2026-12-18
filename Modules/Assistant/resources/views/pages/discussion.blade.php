@@ -134,6 +134,7 @@
                         <textarea id="saisie-donald" x-model="saisie" rows="2" class="composeur-saisie" maxlength="4000"
                                   :placeholder="ecoute ? (mainsLibres ? 'Mains libres actif : parlez, le message part après 2s de silence…' : 'Parlez : le texte s’écrit ici…') : 'Écrivez ou dictez à Donald…'"
                                   x-effect="saisie; $nextTick(() => ajuster($el))"
+                                  @paste="coller($event)"
                                   @keydown.enter="toucheEntree($event)"></textarea>
                         <div class="flex items-center gap-2">
                             <button type="button" class="btn btn-blanc btn-icone !w-11 !h-11 flex-none" @click="$refs.fichiers.click()" aria-label="Joindre des fichiers" title="Joindre des fichiers (images, vidéos, audio, PDF, Excel, *.*)">

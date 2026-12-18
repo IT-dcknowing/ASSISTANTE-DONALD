@@ -73,6 +73,21 @@ export default ({ urlEnvoyer, urlVoix, conversation = null, messages = [] }) => 
             evenement.target.value = '';
         },
 
+        coller(evenement) {
+            const items = Array.from(evenement.clipboardData?.items || []);
+            const ajouts = [];
+            for (const item of items) {
+                if (item.kind === 'file') {
+                    const fichier = item.getAsFile();
+                    if (fichier) ajouts.push(fichier);
+                }
+            }
+            if (ajouts.length > 0) {
+                evenement.preventDefault();
+                this.fichiers = [...this.fichiers, ...ajouts].slice(0, 10);
+            }
+        },
+
         retirerFichier(index) {
             this.fichiers.splice(index, 1);
         },
