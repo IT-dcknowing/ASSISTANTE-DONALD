@@ -14,7 +14,7 @@ use Modules\Core\Models\Mesure;
 class SyntheseElevenLabs implements SyntheseVocale
 {
     /**
-     * @param  array{cle_api: ?string, voix_id: ?string, modele: string}  $config
+     * @param  array{cle_api: ?string, voix_id: ?string, modele: string, vitesse?: float|int|string|null}  $config
      */
     public function __construct(private array $config) {}
 
@@ -25,7 +25,8 @@ class SyntheseElevenLabs implements SyntheseVocale
 
     public function synthetiser(string $texte): string
     {
-        $chemin = 'voix-cache/'.sha1($this->config['voix_id'].'|'.$texte).'.mp3';
+        $vitesse = $this->vitesseNormale();
+        $chemin = 'voix-cache/'.sha1($this->config['voix_id'].'|'.$vitesse.'|'.$texte).'.mp3';
         $disque = Storage::disk('local');
 
         if ($disque->exists($chemin)) {
@@ -38,7 +39,13 @@ class SyntheseElevenLabs implements SyntheseVocale
             ->post("https://api.elevenlabs.io/v1/text-to-speech/{$this->config['voix_id']}?output_format=mp3_44100_128", [
                 'text' => $texte,
                 'model_id' => $this->config['modele'],
-                'voice_settings' => ['stability' => 0.60, 'similarity_boost' => 0.95, 'style' => 0.05, 'use_speaker_boost' => true],
+                'voice_settings' => [
+                    'stability' => 0.60,
+                    'similarity_boost' => 0.95,
+                    'style' => 0.05,
+                    'use_speaker_boost' => true,
+                    'speed' => $vitesse,
+                ],
             ])
             ->throw()
             ->body();
@@ -47,5 +54,16 @@ class SyntheseElevenLabs implements SyntheseVocale
         $disque->put($chemin, $audio);
 
         return $audio;
+    }
+
+    private function vitesseNormale(): float
+    {
+        $brute = $this->config['vitesse'] ?? 0.90;
+        if (is_string($brute)) {
+            $brute = str_replace(',', '.', trim($brute));
+        }
+        $valeur = is_numeric($brute) ? (float) $brute : 0.90;
+
+        return round(max(0.7, min(1.2, $valeur)), 2);
     }
 }

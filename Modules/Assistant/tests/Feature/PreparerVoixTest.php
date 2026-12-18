@@ -29,4 +29,19 @@ class PreparerVoixTest extends TestCase
         Http::fake(['api.elevenlabs.io/*' => Http::response('', 503)]);
         $this->assertSame('audio-clone', app(SyntheseVocale::class)->synthetiser(Phrases::MOTEUR_INJOIGNABLE));
     }
+
+    public function test_la_vitesse_de_la_voix_est_transmise_et_bornee_dans_les_reglages(): void
+    {
+        Storage::fake('local');
+        config([
+            'assistant.voix.cle_api' => 'cle-de-test',
+            'assistant.voix.voix_id' => 'voix-de-test',
+            'assistant.voix.vitesse' => '0,85',
+        ]);
+        Http::fake(['api.elevenlabs.io/*' => Http::response('audio-85', 200, ['Content-Type' => 'audio/mpeg'])]);
+
+        $this->assertSame('audio-85', app(SyntheseVocale::class)->synthetiser('Bonjour Constant.'));
+
+        Http::assertSent(fn ($requete) => ($requete['voice_settings']['speed'] ?? null) === 0.85);
+    }
 }

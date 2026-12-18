@@ -45,6 +45,7 @@ return [
             'champs' => [
                 'assistant.voix.cle_api' => ['libelle' => 'Clé API', 'secret' => true],
                 'assistant.voix.voix_id' => ['libelle' => 'Identifiant de la voix', 'secret' => false],
+                'assistant.voix.vitesse' => ['libelle' => 'Vitesse de la voix (0.7 lent à 1.2 rapide — défaut 0.90)', 'secret' => false],
             ],
         ],
         'google' => [
