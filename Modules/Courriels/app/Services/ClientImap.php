@@ -3,6 +3,7 @@
 namespace Modules\Courriels\Services;
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
 use Modules\Courriels\Contracts\BoiteMail;
 use RuntimeException;
 
@@ -25,12 +26,59 @@ class ClientImap implements BoiteMail
 
     public function estConfiguree(): bool
     {
-        return filled($this->config['serveur']) && filled($this->config['identifiant']) && filled($this->config['mot_de_passe']);
+        return filled($this->config['serveur'])
+            && filled($this->config['identifiant'])
+            && (filled($this->config['mot_de_passe'] ?? null) || filled($this->config['oauth_refresh_token'] ?? null));
     }
 
     public function dossier(): string
     {
         return (string) ($this->config['dossier'] ?: 'INBOX');
+    }
+
+    /**
+     * Liste tous les dossiers IMAP disponibles en ligne sur le serveur (INBOX, Sent, Trash…).
+     *
+     * @return list<string>
+     */
+    public function listerDossiers(): array
+    {
+        if (! $this->estConfiguree()) {
+            throw new RuntimeException('Boîte mail non configurée.');
+        }
+
+        $this->ouvrir();
+
+        try {
+            $this->authentifier();
+            $resultat = $this->commande('LIST "" "*"');
+            $dossiers = [];
+
+            foreach ($resultat['lignes'] as $ligne) {
+                if (preg_match('/^\*\s+LIST\s+\([^)]*\)\s+(?:"[^"]*"|NIL)\s+(?:"([^"]+)"|(\S+))/i', $ligne, $m)) {
+                    $nom = $m[1] !== '' ? $m[1] : ($m[2] ?? '');
+                    if ($nom !== '') {
+                        $dossiers[] = $nom;
+                    }
+                }
+            }
+
+            $dossiers = array_values(array_unique($dossiers));
+            usort($dossiers, function (string $a, string $b): int {
+                if (strcasecmp($a, 'INBOX') === 0) {
+                    return -1;
+                }
+                if (strcasecmp($b, 'INBOX') === 0) {
+                    return 1;
+                }
+
+                return strcasecmp($a, $b);
+            });
+
+            return $dossiers;
+        } finally {
+            $this->fermer();
+        }
     }
 
     public function relever(?int $dernierUid, Carbon $depuis, int $maximum): array
@@ -42,7 +90,7 @@ class ClientImap implements BoiteMail
         $this->ouvrir();
 
         try {
-            $this->commande('LOGIN '.$this->chaine((string) $this->config['identifiant']).' '.$this->chaine((string) $this->config['mot_de_passe']));
+            $this->authentifier();
             $this->commande('EXAMINE '.$this->chaine($this->dossier()));
 
             $critere = $dernierUid !== null ? 'UID '.($dernierUid + 1).':*' : 'SINCE '.$depuis->format('d-M-Y');
@@ -67,6 +115,31 @@ class ClientImap implements BoiteMail
         } finally {
             $this->fermer();
         }
+    }
+
+    private function authentifier(): void
+    {
+        $refresh = (string) ($this->config['oauth_refresh_token'] ?? '');
+        if ($refresh !== '') {
+            $reponse = Http::asForm()->timeout(20)->post('https://oauth2.googleapis.com/token', [
+                'client_id' => config('agenda.google.client_id'),
+                'client_secret' => config('agenda.google.client_secret'),
+                'refresh_token' => $refresh,
+                'grant_type' => 'refresh_token',
+            ]);
+
+            $jeton = (string) ($reponse->json('access_token') ?? '');
+            if ($reponse->failed() || $jeton === '') {
+                throw new RuntimeException('Impossible d’actualiser le jeton OAuth Google Mail.');
+            }
+
+            $xoauth2 = base64_encode("user={$this->config['identifiant']}\x01auth=Bearer {$jeton}\x01\x01");
+            $this->commande("AUTHENTICATE XOAUTH2 {$xoauth2}");
+
+            return;
+        }
+
+        $this->commande('LOGIN '.$this->chaine((string) $this->config['identifiant']).' '.$this->chaine((string) $this->config['mot_de_passe']));
     }
 
     private function ouvrir(): void

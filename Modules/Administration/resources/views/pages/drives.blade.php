@@ -7,30 +7,41 @@
 
     <div class="grid lg:grid-cols-2 gap-6 items-start">
         {{-- Ajouter un Google Drive --}}
-        <form method="POST" action="{{ route('admin.drives.store') }}" class="carte p-6 flex flex-col gap-4" autocomplete="off">
-            @csrf
-            <h2 class="text-lg m-0">Ajouter un Google Drive</h2>
-
-            <div class="grid sm:grid-cols-2 gap-3">
-                <div>
-                    <label class="micro block mb-1.5" for="type">Type</label>
-                    <select id="type" name="type" class="saisie">
-                        <option value="cabinet">Drive Cabinet</option>
-                        <option value="personnel">Drive Personnel</option>
-                        <option value="autre">Autre Drive</option>
-                    </select>
-                </div>
-                <x-core::champ nom="libelle" libelle="Nom affiché" placeholder="Ex. Drive Cabinet DCK" requis />
+        <div class="carte p-6 flex flex-col gap-5">
+            <div>
+                <h2 class="text-lg m-0 mb-1">Connecter un Google Drive</h2>
+                <p class="aide m-0 mb-3">Choisissez votre compte Google (Cabinet ou Personnel) en un clic : aucun ID ou jeton à copier.</p>
+                <a href="{{ route('google.oauth.rediriger', 'drive') }}" class="btn btn-or w-full">
+                    <x-core::icone nom="dossier" /> Connecter avec Google (1 clic)
+                </a>
             </div>
 
-            <x-core::champ nom="email" libelle="Compte Google associé (facultatif)" type="email" autocomplete="new-password" readonly data-sans-autofill />
-            <x-core::champ nom="client_id" libelle="Client ID Google" autocomplete="new-password" readonly data-sans-autofill requis />
-            <x-core::champ nom="client_secret" libelle="Client secret Google" type="password" autocomplete="new-password" readonly data-sans-autofill requis />
-            <x-core::champ nom="refresh_token" libelle="Refresh token (scope Drive)" type="password" autocomplete="new-password" readonly data-sans-autofill requis />
-            <x-core::champ nom="dossier_id" libelle="ID du dossier racine (facultatif)" autocomplete="new-password" readonly data-sans-autofill />
+            <details class="border-t border-trait pt-4">
+                <summary class="cursor-pointer text-sm font-medium text-gris">Configuration manuelle avancée (ID & Refresh token)</summary>
+                <form method="POST" action="{{ route('admin.drives.store') }}" class="flex flex-col gap-4 mt-4" autocomplete="off">
+                    @csrf
+                    <div class="grid sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="micro block mb-1.5" for="type">Type</label>
+                            <select id="type" name="type" class="saisie">
+                                <option value="cabinet">Drive Cabinet</option>
+                                <option value="personnel">Drive Personnel</option>
+                                <option value="autre">Autre Drive</option>
+                            </select>
+                        </div>
+                        <x-core::champ nom="libelle" libelle="Nom affiché" placeholder="Ex. Drive Cabinet DCK" requis />
+                    </div>
 
-            <button class="btn btn-or w-full"><x-core::icone nom="plus" /> Enregistrer ce Google Drive</button>
-        </form>
+                    <x-core::champ nom="email" libelle="Compte Google associé (facultatif)" type="email" autocomplete="new-password" readonly data-sans-autofill />
+                    <x-core::champ nom="client_id" libelle="Client ID Google" autocomplete="new-password" readonly data-sans-autofill requis />
+                    <x-core::champ nom="client_secret" libelle="Client secret Google" type="password" autocomplete="new-password" readonly data-sans-autofill requis />
+                    <x-core::champ nom="refresh_token" libelle="Refresh token (scope Drive)" type="password" autocomplete="new-password" readonly data-sans-autofill requis />
+                    <x-core::champ nom="dossier_id" libelle="ID du dossier racine (facultatif)" autocomplete="new-password" readonly data-sans-autofill />
+
+                    <button class="btn btn-noir w-full"><x-core::icone nom="plus" /> Enregistrer manuellement</button>
+                </form>
+            </details>
+        </div>
 
         {{-- Liste des Google Drives enregistrés --}}
         <div class="carte p-6 flex flex-col gap-4">

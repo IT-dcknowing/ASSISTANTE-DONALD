@@ -1,0 +1,152 @@
+<?php
+
+namespace Modules\Core\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Modules\Administration\Models\DriveGoogle;
+use Modules\Core\Models\AuditLog;
+use Modules\Courriels\Models\BoiteMailConfig;
+
+/**
+ * Connexion Google OAuth2 en un clic pour Google Drive et Gmail (sans copier de jetons à la main).
+ */
+class GoogleOAuthController extends Controller
+{
+    public function rediriger(Request $request, string $cible): RedirectResponse
+    {
+        abort_unless(in_array($cible, ['drive', 'mail'], true), 404);
+        $this->verifierAcces($cible);
+
+        $clientId = (string) config('agenda.google.client_id');
+        $clientSecret = (string) config('agenda.google.client_secret');
+        if ($clientId === '' || $clientSecret === '') {
+            $routeRetour = $cible === 'drive' ? 'admin.drives.index' : 'courriels.boites.index';
+
+            return redirect()->route($routeRetour)->with('alerte', 'Renseignez d’abord le Client ID et le Client secret Google dans Console Super Admin › Connexions › Google Agenda.');
+        }
+
+        $etat = Str::random(40);
+        $request->session()->put([
+            'google_oauth_cible' => $cible,
+            'google_oauth_state' => $etat,
+        ]);
+
+        $scope = $cible === 'drive'
+            ? 'openid email profile https://www.googleapis.com/auth/drive'
+            : 'openid email profile https://mail.google.com/';
+
+        $parametres = http_build_query([
+            'client_id' => $clientId,
+            'redirect_uri' => route('google.oauth.callback'),
+            'response_type' => 'code',
+            'scope' => $scope,
+            'access_type' => 'offline',
+            'prompt' => 'consent select_account',
+            'include_granted_scopes' => 'true',
+            'state' => $etat,
+        ]);
+
+        return redirect()->away('https://accounts.google.com/o/oauth2/v2/auth?'.$parametres);
+    }
+
+    public function callback(Request $request): RedirectResponse
+    {
+        $cible = (string) $request->session()->pull('google_oauth_cible', 'drive');
+        $etatAttendu = (string) $request->session()->pull('google_oauth_state', '');
+        $routeRetour = $cible === 'mail' ? 'courriels.boites.index' : 'admin.drives.index';
+
+        if ($request->filled('error')) {
+            return redirect()->route($routeRetour)->with('alerte', 'Connexion Google annulée : '.$request->string('error'));
+        }
+
+        if ($etatAttendu === '' || ! hash_equals($etatAttendu, (string) $request->string('state')) || ! $request->filled('code')) {
+            return redirect()->route($routeRetour)->with('alerte', 'Session OAuth Google expirée ou invalide. Réessayez.');
+        }
+
+        $clientId = (string) config('agenda.google.client_id');
+        $clientSecret = (string) config('agenda.google.client_secret');
+
+        $jeton = Http::asForm()->timeout(20)->post('https://oauth2.googleapis.com/token', [
+            'code' => (string) $request->string('code'),
+            'client_id' => $clientId,
+            'client_secret' => $clientSecret,
+            'redirect_uri' => route('google.oauth.callback'),
+            'grant_type' => 'authorization_code',
+        ]);
+
+        if ($jeton->failed() || ! $jeton->json('access_token')) {
+            return redirect()->route($routeRetour)->with('alerte', 'Google n’a pas retourné de jeton d’accès. Vérifiez l’URI de redirection dans Google Cloud.');
+        }
+
+        $accessToken = (string) $jeton->json('access_token');
+        $refreshToken = (string) ($jeton->json('refresh_token') ?? '');
+
+        $profil = Http::withToken($accessToken)->timeout(15)->get('https://www.googleapis.com/oauth2/v2/userinfo')->json();
+        $email = trim((string) ($profil['email'] ?? ''));
+        $nom = trim((string) ($profil['name'] ?? ''));
+
+        if ($email === '') {
+            return redirect()->route($routeRetour)->with('alerte', 'Impossible de récupérer l’adresse e-mail du compte Google.');
+        }
+
+        if ($cible === 'mail') {
+            $existante = BoiteMailConfig::query()->where('fournisseur', 'google')->where('identifiant', $email)->first();
+            $tokenFinal = $refreshToken !== '' ? $refreshToken : ($existante?->oauth_refresh_token ?? '');
+            if ($tokenFinal === '') {
+                return redirect()->route($routeRetour)->with('alerte', 'Google n’a pas renvoyé de refresh token. Réessayez en acceptant toutes les permissions.');
+            }
+
+            $boite = BoiteMailConfig::query()->updateOrCreate(
+                ['fournisseur' => 'google', 'identifiant' => $email],
+                [
+                    'libelle' => $nom !== '' ? "Google · {$nom}" : "Google · {$email}",
+                    'serveur' => 'imap.gmail.com',
+                    'port' => 993,
+                    'oauth_refresh_token' => $tokenFinal,
+                    'dossier' => $existante?->dossier ?: 'INBOX',
+                    'actif' => true,
+                ],
+            );
+
+            AuditLog::noter('courriels.boite_google_oauth', $boite, ['email' => $email]);
+
+            return redirect()->route('courriels.boites.index')->with('succes', "Compte Google « {$email} » connecté.");
+        }
+
+        $existant = DriveGoogle::query()->where('email', $email)->first();
+        $tokenFinal = $refreshToken !== '' ? $refreshToken : ($existant?->refresh_token ?? '');
+        if ($tokenFinal === '') {
+            return redirect()->route($routeRetour)->with('alerte', 'Google n’a pas renvoyé de refresh token pour Drive. Réessayez.');
+        }
+
+        $drive = DriveGoogle::query()->updateOrCreate(
+            ['email' => $email],
+            [
+                'type' => 'google',
+                'libelle' => $nom !== '' ? "Drive · {$nom}" : "Drive · {$email}",
+                'client_id' => $clientId,
+                'client_secret' => $clientSecret,
+                'refresh_token' => $tokenFinal,
+                'actif' => true,
+            ],
+        );
+
+        AuditLog::noter('admin.drive_google_oauth', $drive, ['email' => $email]);
+
+        return redirect()->route('admin.drives.index')->with('succes', "Google Drive « {$email} » connecté.");
+    }
+
+    private function verifierAcces(string $cible): void
+    {
+        if ($cible === 'mail') {
+            abort_unless(Gate::allows('gerer-boites-mail'), 403);
+        } else {
+            abort_unless(Gate::allows('administrer'), 403);
+        }
+    }
+}

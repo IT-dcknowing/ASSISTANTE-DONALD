@@ -26,6 +26,7 @@ class SeparerLesEspaces
         'mobile.telecharger*',
         'integrations.connexions',
         'courriels.boites.*',
+        'google.oauth.*',
         'core.profil*',
         'core.securite*',
         'core.confirmation*',

@@ -3,11 +3,14 @@
 namespace Modules\Courriels\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\Core\Models\AuditLog;
 use Modules\Courriels\Models\BoiteMailConfig;
+use Modules\Courriels\Services\ClientImap;
+use Throwable;
 
 /**
  * Gestion des boîtes mail IMAP (jusqu'à 4 boîtes : Mail DCK et Mail Google).
@@ -68,5 +71,37 @@ class BoitesMailController extends Controller
         $boite->delete();
 
         return redirect()->route('courriels.boites.index')->with('succes', "Boîte « {$nom} » supprimée.");
+    }
+
+    public function dossiers(Request $request): JsonResponse
+    {
+        if ($request->filled('boite_id')) {
+            $boite = BoiteMailConfig::query()->findOrFail((int) $request->input('boite_id'));
+            $config = $boite->versConfigImap();
+        } else {
+            $donnees = $request->validate([
+                'serveur' => ['required', 'string', 'max:150'],
+                'port' => ['required', 'integer', 'min:1', 'max:65535'],
+                'identifiant' => ['required', 'email', 'max:180'],
+                'mot_de_passe' => ['required', 'string', 'max:500'],
+            ]);
+            $config = [
+                'serveur' => trim($donnees['serveur']),
+                'port' => (int) $donnees['port'],
+                'identifiant' => trim($donnees['identifiant']),
+                'mot_de_passe' => $donnees['mot_de_passe'],
+                'oauth_refresh_token' => null,
+                'dossier' => 'INBOX',
+                'delai' => 15,
+            ];
+        }
+
+        try {
+            $dossiers = (new ClientImap($config))->listerDossiers();
+
+            return response()->json(['ok' => true, 'dossiers' => $dossiers]);
+        } catch (Throwable $e) {
+            return response()->json(['ok' => false, 'erreur' => $e->getMessage()], 422);
+        }
     }
 }

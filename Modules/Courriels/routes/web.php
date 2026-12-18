@@ -13,6 +13,7 @@ Route::middleware(['auth', 'can:lire-courriels'])->prefix('courriels')->name('co
 Route::middleware(['auth', 'can:gerer-boites-mail'])->prefix('courriels/boites')->name('courriels.boites.')->group(function () {
     Route::get('/', [BoitesMailController::class, 'index'])->name('index');
     Route::post('/', [BoitesMailController::class, 'store'])->name('store');
+    Route::post('/dossiers', [BoitesMailController::class, 'dossiers'])->middleware('throttle:20,1')->name('dossiers');
     Route::post('/{boite}/basculer', [BoitesMailController::class, 'basculer'])->name('basculer');
     Route::delete('/{boite}', [BoitesMailController::class, 'destroy'])->name('destroy');
 });

@@ -5,6 +5,7 @@ use Modules\Core\Http\Controllers\AujourdhuiController;
 use Modules\Core\Http\Controllers\AuthController;
 use Modules\Core\Http\Controllers\ConfirmationController;
 use Modules\Core\Http\Controllers\DoubleAuthController;
+use Modules\Core\Http\Controllers\GoogleOAuthController;
 use Modules\Core\Http\Controllers\MotDePasseController;
 use Modules\Core\Http\Controllers\NotificationsController;
 use Modules\Core\Http\Controllers\ProfilController;
@@ -25,6 +26,8 @@ Route::middleware('guest')->group(function () {
 Route::view('/hors-ligne', 'core::pages.hors-ligne')->name('core.hors-ligne');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/google/oauth/rediriger/{cible}', [GoogleOAuthController::class, 'rediriger'])->name('google.oauth.rediriger');
+    Route::get('/google/oauth/callback', [GoogleOAuthController::class, 'callback'])->name('google.oauth.callback');
     Route::get('/', AujourdhuiController::class)->name('core.aujourdhui');
     Route::post('/deconnexion', [AuthController::class, 'deconnexion'])->name('core.deconnexion');
     Route::get('/reglages', [ReglagesController::class, 'index'])->name('core.reglages');

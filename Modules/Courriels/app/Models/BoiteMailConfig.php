@@ -8,10 +8,10 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Configuration d'une boîte mail IMAP (Mail DCK ou Mail Google).
  */
-#[Hidden(['mot_de_passe'])]
+#[Hidden(['mot_de_passe', 'oauth_refresh_token'])]
 class BoiteMailConfig extends Model
 {
-    public const LIMITE = 4;
+    public const LIMITE = 50;
 
     protected $table = 'boites_mail';
 
@@ -22,6 +22,7 @@ class BoiteMailConfig extends Model
         'port',
         'identifiant',
         'mot_de_passe',
+        'oauth_refresh_token',
         'dossier',
         'actif',
         'derniere_releve_at',
@@ -31,6 +32,7 @@ class BoiteMailConfig extends Model
     {
         return [
             'mot_de_passe' => 'encrypted',
+            'oauth_refresh_token' => 'encrypted',
             'actif' => 'boolean',
             'port' => 'integer',
             'derniere_releve_at' => 'datetime',
@@ -43,7 +45,7 @@ class BoiteMailConfig extends Model
     }
 
     /**
-     * @return array{serveur: string, port: int, identifiant: string, mot_de_passe: string, dossier: string, delai: int}
+     * @return array{serveur: string, port: int, identifiant: string, mot_de_passe: ?string, oauth_refresh_token: ?string, dossier: string, delai: int}
      */
     public function versConfigImap(): array
     {
@@ -51,7 +53,8 @@ class BoiteMailConfig extends Model
             'serveur' => $this->serveur,
             'port' => $this->port ?: 993,
             'identifiant' => $this->identifiant,
-            'mot_de_passe' => (string) $this->mot_de_passe,
+            'mot_de_passe' => $this->mot_de_passe,
+            'oauth_refresh_token' => $this->oauth_refresh_token,
             'dossier' => $this->dossier ?: 'INBOX',
             'delai' => 15,
         ];
