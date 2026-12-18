@@ -24,6 +24,6 @@ return [
         'cle_api' => env('ELEVENLABS_API_KEY'),
         'voix_id' => env('ELEVENLABS_VOICE_ID'),
         'modele' => env('ELEVENLABS_MODEL', 'eleven_multilingual_v2'),
-        'vitesse' => (float) env('ELEVENLABS_SPEED', 0.90),
+        'vitesse' => (float) env('ELEVENLABS_SPEED', 1.00),
     ],
 ];

@@ -121,12 +121,24 @@
                 <div class="max-w-3xl mx-auto">
                     <p x-cloak x-show="erreurMicro" x-text="erreurMicro" class="text-sm text-alerte mb-2 px-1" role="alert"></p>
                     <form class="composeur" :class="ecoute && 'ecoute'" @submit.prevent="envoyer()">
+                        <input type="file" multiple accept="*/*" class="hidden" x-ref="fichiers" @change="ajouterFichiers($event)">
+                        <div x-show="fichiers.length > 0" x-cloak class="flex flex-wrap gap-1.5 pb-1">
+                            <template x-for="(fichier, index) in fichiers" :key="index">
+                                <span class="badge b-neutre inline-flex items-center gap-1.5 py-1 px-2.5">
+                                    <span class="truncate max-w-[180px]" x-text="fichier.name"></span>
+                                    <button type="button" class="hover:text-black font-bold" @click="retirerFichier(index)" aria-label="Retirer ce fichier">×</button>
+                                </span>
+                            </template>
+                        </div>
                         <label for="saisie-donald" class="sr-only">Message à Donald</label>
                         <textarea id="saisie-donald" x-model="saisie" rows="2" class="composeur-saisie" maxlength="4000"
                                   :placeholder="ecoute ? (mainsLibres ? 'Mains libres actif : parlez, le message part après 2s de silence…' : 'Parlez : le texte s’écrit ici…') : 'Écrivez ou dictez à Donald…'"
                                   x-effect="saisie; $nextTick(() => ajuster($el))"
                                   @keydown.enter="toucheEntree($event)"></textarea>
                         <div class="flex items-center gap-2">
+                            <button type="button" class="btn btn-blanc btn-icone !w-11 !h-11 flex-none" @click="$refs.fichiers.click()" aria-label="Joindre des fichiers" title="Joindre des fichiers (images, vidéos, audio, PDF, Excel, *.*)">
+                                <x-core::icone nom="plus" />
+                            </button>
                             <template x-if="micro">
                                 <button type="button" class="micro-btn !w-11 !h-11 flex-none" :class="ecoute && !mainsLibres && 'ecoute'" @click="dicter()"
                                         :aria-label="ecoute && !mainsLibres ? 'Arrêter la dictée' : 'Dicter un message'" :title="ecoute && !mainsLibres ? 'Arrêter la dictée' : 'Dicter : le texte s’écrit dans le message, vous l’envoyez vous-même'"
@@ -135,7 +147,7 @@
                                     <span x-cloak x-show="ecoute && !mainsLibres"><x-core::icone nom="stop" /></span>
                                 </button>
                             </template>
-                            <button class="btn btn-or btn-icone !w-11 !h-11 ml-auto flex-none" :disabled="envoiEnCours || !saisie.trim()" aria-label="Envoyer"><x-core::icone nom="envoyer" /></button>
+                            <button class="btn btn-or btn-icone !w-11 !h-11 ml-auto flex-none" :disabled="envoiEnCours || (!saisie.trim() && fichiers.length === 0)" aria-label="Envoyer"><x-core::icone nom="envoyer" /></button>
                         </div>
                     </form>
                     <div class="flex flex-wrap items-center justify-between gap-2 px-2 mt-2">

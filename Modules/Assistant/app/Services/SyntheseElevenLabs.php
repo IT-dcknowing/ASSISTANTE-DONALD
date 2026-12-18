@@ -58,11 +58,11 @@ class SyntheseElevenLabs implements SyntheseVocale
 
     private function vitesseNormale(): float
     {
-        $brute = $this->config['vitesse'] ?? 0.90;
+        $brute = $this->config['vitesse'] ?? 1.00;
         if (is_string($brute)) {
             $brute = str_replace(',', '.', trim($brute));
         }
-        $valeur = is_numeric($brute) ? (float) $brute : 0.90;
+        $valeur = is_numeric($brute) ? (float) $brute : 1.00;
 
         return round(max(0.7, min(1.2, $valeur)), 2);
     }

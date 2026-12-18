@@ -22,11 +22,14 @@ export default ({ urlEnvoyer, urlVoix, conversation = null, messages = [] }) => 
     let libererEcran = null;
     let minuteurSilence = null;
     let phrase = '';
+    let enArret = false;
+    let reinitialiserDictée = () => {};
 
     return {
         messages,
         conversation,
         saisie: '',
+        fichiers: [],
         envoiEnCours: false,
         ecoute: false,
         etatMicro: 'arret',
@@ -64,29 +67,47 @@ export default ({ urlEnvoyer, urlVoix, conversation = null, messages = [] }) => 
             this.envoyer();
         },
 
+        ajouterFichiers(evenement) {
+            const ajouts = Array.from(evenement.target.files || []);
+            this.fichiers = [...this.fichiers, ...ajouts].slice(0, 10);
+            evenement.target.value = '';
+        },
+
+        retirerFichier(index) {
+            this.fichiers.splice(index, 1);
+        },
+
         async envoyer(texte = null) {
             const message = (texte ?? this.saisie).trim();
-            if (!message || this.envoiEnCours) return;
-            // Envoi manuel : on vide le champ, mais le micro reste ouvert jusqu'au clic sur Arrêter.
+            const pieces = texte === null ? [...this.fichiers] : [];
+            if ((!message && pieces.length === 0) || this.envoiEnCours) return;
+            // Envoi manuel : on vide le champ et réinitialise la dictée sans couper le micro.
             if (texte === null) {
                 clearTimeout(minuteurSilence);
                 phrase = '';
                 this.saisie = '';
+                this.fichiers = [];
+                reinitialiserDictée();
             }
-            this.messages.push({ role: 'user', contenu: message });
+            const etiquettePieces = pieces.length > 0 ? `\n[Pièces jointes : ${pieces.map((f) => f.name).join(', ')}]` : '';
+            this.messages.push({ role: 'user', contenu: (message || 'Fichier(s) envoyé(s)') + etiquettePieces });
             this.envoiEnCours = true;
             this.$nextTick(() => this.defiler());
 
             try {
-                const reponse = await fetch(urlEnvoyer, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        Accept: 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                    },
-                    body: JSON.stringify({ message, conversation: this.conversation }),
-                });
+                const csrf = document.querySelector('meta[name="csrf-token"]').content;
+                let corps;
+                const entetes = { Accept: 'application/json', 'X-CSRF-TOKEN': csrf };
+                if (pieces.length > 0) {
+                    corps = new FormData();
+                    if (message) corps.append('message', message);
+                    if (this.conversation) corps.append('conversation', this.conversation);
+                    pieces.forEach((f) => corps.append('fichiers[]', f));
+                } else {
+                    entetes['Content-Type'] = 'application/json';
+                    corps = JSON.stringify({ message, conversation: this.conversation });
+                }
+                const reponse = await fetch(urlEnvoyer, { method: 'POST', headers: entetes, body: corps });
                 const donnees = await reponse.json();
                 if (!reponse.ok) throw new Error(donnees.message || 'Erreur');
                 const nouvelle = this.conversation !== donnees.conversation;
@@ -124,6 +145,9 @@ export default ({ urlEnvoyer, urlVoix, conversation = null, messages = [] }) => 
         callbacksSaisie({ surFinal = null, surProvisoire = null } = {}) {
             let avantProvisoire = null;
             const joindre = (debut, suite) => [debut, suite].filter((t) => t && t.trim()).join(debut && /\s$/.test(debut) ? '' : ' ');
+            reinitialiserDictée = () => {
+                avantProvisoire = null;
+            };
 
             return {
                 surFinal: (texte) => {
@@ -132,6 +156,7 @@ export default ({ urlEnvoyer, urlVoix, conversation = null, messages = [] }) => 
                     surFinal?.(texte);
                 },
                 surProvisoire: (provisoire) => {
+                    if (enArret) return;
                     if (avantProvisoire === null) avantProvisoire = this.saisie;
                     this.saisie = provisoire ? joindre(avantProvisoire, provisoire) : avantProvisoire;
                     if (!provisoire) avantProvisoire = null;
@@ -210,6 +235,7 @@ export default ({ urlEnvoyer, urlVoix, conversation = null, messages = [] }) => 
         },
 
         arreterMicro() {
+            enArret = true;
             clearTimeout(minuteurSilence);
             const ancien = ecouteur;
             ecouteur = null;
@@ -217,11 +243,13 @@ export default ({ urlEnvoyer, urlVoix, conversation = null, messages = [] }) => 
             libererEcran?.();
             libererEcran = null;
             phrase = '';
+            reinitialiserDictée();
             this.ecoute = false;
             this.mainsLibres = false;
             this.etatMicro = 'arret';
             this.transcription = '';
             this.erreurMicro = '';
+            enArret = false;
         },
 
         relire(texte) {

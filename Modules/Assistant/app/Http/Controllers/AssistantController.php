@@ -36,12 +36,34 @@ class AssistantController extends Controller
     public function envoyer(Request $request, Donald $donalde): JsonResponse|RedirectResponse
     {
         $donnees = $request->validate([
-            'message' => ['required', 'string', 'max:4000'],
+            'message' => ['required_without:fichiers', 'nullable', 'string', 'max:4000'],
             'conversation' => ['nullable', 'integer', 'exists:conversations,id'],
+            'fichiers' => ['nullable', 'array', 'max:10'],
+            'fichiers.*' => ['file', 'max:25600'],
         ]);
 
+        $texte = trim((string) ($donnees['message'] ?? ''));
+        $descriptions = [];
+        foreach ($request->file('fichiers', []) as $fichier) {
+            $chemin = $fichier->store('pieces-jointes', 'local');
+            $nom = $fichier->getClientOriginalName();
+            $mime = (string) $fichier->getMimeType();
+            $tailleKo = max(1, (int) round($fichier->getSize() / 1024));
+            $ext = strtolower((string) $fichier->getClientOriginalExtension());
+            $extrait = '';
+            if (in_array($ext, ['txt', 'csv', 'json', 'md', 'log', 'xml'], true) && $fichier->getSize() <= 200_000) {
+                $extrait = "\nContenu de « {$nom} » :\n".mb_substr((string) file_get_contents($fichier->getRealPath()), 0, 8000);
+            }
+            $descriptions[] = "- {$nom} ({$mime}, {$tailleKo} Ko, enregistré dans {$chemin}){$extrait}";
+        }
+
+        if ($descriptions !== []) {
+            $bloc = "Pièces jointes envoyées :\n".implode("\n", $descriptions);
+            $texte = $texte !== '' ? "{$texte}\n\n{$bloc}" : $bloc;
+        }
+
         $conversation = isset($donnees['conversation']) ? Conversation::query()->find($donnees['conversation']) : null;
-        $reponse = $donalde->demander($donnees['message'], $conversation);
+        $reponse = $donalde->demander($texte, $conversation);
 
         if (! $request->expectsJson()) {
             return redirect()->route('assistant.index', ['conversation' => $reponse->conversation_id]);

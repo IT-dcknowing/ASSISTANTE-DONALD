@@ -25,9 +25,13 @@ class GoogleOAuthController extends Controller
         $clientId = (string) config('agenda.google.client_id');
         $clientSecret = (string) config('agenda.google.client_secret');
         if ($clientId === '' || $clientSecret === '') {
-            $routeRetour = $cible === 'drive' ? 'admin.drives.index' : 'courriels.boites.index';
+            if (Gate::allows('administrer')) {
+                return redirect()->route('admin.connexions.index', ['section' => 'google'])
+                    ->with('alerte', 'Renseignez d’abord le Client ID et le Client secret Google ici (partagés entre Agenda, Drive et Mail).');
+            }
 
-            return redirect()->route($routeRetour)->with('alerte', 'Renseignez d’abord le Client ID et le Client secret Google dans Console Super Admin › Connexions › Google Agenda.');
+            return redirect()->route('courriels.boites.index')
+                ->with('alerte', 'Demandez au Super Admin de renseigner le Client ID et le Client secret Google dans Console Super Admin › Connexions › Google.');
         }
 
         $etat = Str::random(40);

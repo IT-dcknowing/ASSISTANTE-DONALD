@@ -45,7 +45,21 @@ return [
             'champs' => [
                 'assistant.voix.cle_api' => ['libelle' => 'Clé API', 'secret' => true],
                 'assistant.voix.voix_id' => ['libelle' => 'Identifiant de la voix', 'secret' => false],
-                'assistant.voix.vitesse' => ['libelle' => 'Vitesse de la voix (0.7 lent à 1.2 rapide — défaut 0.90)', 'secret' => false],
+                'assistant.voix.vitesse' => [
+                    'libelle' => 'Vitesse de la voix',
+                    'secret' => false,
+                    'options' => [
+                        '0.70' => '0.70 — Très lent',
+                        '0.80' => '0.80 — Lent',
+                        '0.85' => '0.85 — Posé',
+                        '0.90' => '0.90 — Doux',
+                        '0.95' => '0.95 — Naturel',
+                        '1.00' => '1.00 — Normal (par défaut)',
+                        '1.05' => '1.05 — Dynamique',
+                        '1.10' => '1.10 — Rapide',
+                        '1.20' => '1.20 — Très rapide',
+                    ],
+                ],
             ],
         ],
         'google' => [
