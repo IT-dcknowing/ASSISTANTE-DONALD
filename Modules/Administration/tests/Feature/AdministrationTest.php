@@ -81,6 +81,14 @@ class AdministrationTest extends TestCase
         $this->assertSame('base', $connexions->source('assistant.claude.cle_api'));
 
         $this->confirme()->get(route('admin.connexions.index'))->assertOk()->assertDontSee('sk-ant-secret-de-test-123');
+
+        $this->confirme()->postJson(route('admin.connexions.reveler'), [
+            'cle' => 'assistant.claude.cle_api',
+        ])->assertOk()->assertJson(['valeur' => 'sk-ant-secret-de-test-123']);
+
+        $this->confirme()->postJson(route('admin.connexions.reveler'), [
+            'cle' => 'cle.inexistante',
+        ])->assertNotFound();
     }
 
     public function test_une_adresse_d_application_doit_etre_en_https(): void

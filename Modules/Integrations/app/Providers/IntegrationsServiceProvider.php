@@ -12,6 +12,7 @@ use Modules\Integrations\Outils\ConsulterTaskFlow;
 use Modules\Integrations\Outils\CreerTacheTaskFlow;
 use Modules\Integrations\Outils\EnvoyerSms;
 use Modules\Integrations\Outils\EnvoyerWhatsAppTiers;
+use Modules\Integrations\Outils\GoogleDriveOutil;
 use Modules\Integrations\Outils\LireWhatsApp;
 use Modules\Integrations\Outils\ModifierTacheTaskFlow;
 use Modules\Integrations\Outils\SupprimerTacheTaskFlow;
@@ -56,6 +57,7 @@ class IntegrationsServiceProvider extends ModuleServiceProvider
             EnvoyerSms::class,
             EnvoyerWhatsAppTiers::class,
             LireWhatsApp::class,
+            GoogleDriveOutil::class,
         );
     }
 }

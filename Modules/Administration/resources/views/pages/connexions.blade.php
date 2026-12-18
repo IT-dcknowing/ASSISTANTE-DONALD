@@ -12,7 +12,10 @@
                 @foreach($service['champs'] as $cleChamp => $champ)
                     <div>
                         <x-core::champ :nom="$champ['nom']" :libelle="$champ['libelle']" :type="$champ['secret'] ? 'password' : 'text'" :valeur="$champ['valeur']"
-                            :placeholder="$champ['secret'] && $champ['source'] ? '•••••••• (configuré)' : ''" autocomplete="new-password" readonly data-sans-autofill />
+                            :placeholder="$champ['secret'] && $champ['source'] ? '•••••••• (configuré)' : ''"
+                            :reveler-url="$champ['secret'] && $champ['source'] ? route('admin.connexions.reveler') : null"
+                            :reveler-cle="$cleChamp"
+                            autocomplete="new-password" readonly data-sans-autofill />
                         <div class="flex items-center justify-between mt-1 text-xs">
                             <span class="muted">
                                 @switch($champ['source'])

@@ -3,10 +3,12 @@
 namespace Modules\Administration\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\Administration\Services\Connexions;
+use Modules\Core\Models\AuditLog;
 
 /**
  * Gestion des connexions (clés API, jetons, adresses) : chiffrées en base,
@@ -51,5 +53,25 @@ class ConnexionsController extends Controller
         $connexions->enregistrer($service, $valeurs, $effacer, $request->user()->id);
 
         return redirect()->route('admin.connexions.index')->with('succes', 'Connexion « '.$connexions->catalogue()[$service]['libelle'].' » enregistrée.');
+    }
+
+    public function reveler(Request $request, Connexions $connexions): JsonResponse
+    {
+        $donnees = $request->validate(['cle' => ['required', 'string', 'max:120']]);
+        $cle = $donnees['cle'];
+
+        $autorise = collect($connexions->catalogue())
+            ->flatMap(fn (array $service): array => array_keys($service['champs'] ?? []))
+            ->contains($cle);
+
+        if (! $autorise) {
+            abort(404);
+        }
+
+        AuditLog::noter('connexion.revelation', null, ['cle' => $cle]);
+
+        return response()->json([
+            'valeur' => (string) (config($cle) ?? ''),
+        ]);
     }
 }

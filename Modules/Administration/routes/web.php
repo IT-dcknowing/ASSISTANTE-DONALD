@@ -23,6 +23,7 @@ Route::middleware(['reserve-admin', 'confirmation:30'])
         Route::get('/', TableauDeBordController::class)->name('index');
 
         Route::get('/connexions', [ConnexionsController::class, 'index'])->name('connexions.index');
+        Route::post('/connexions/reveler', [ConnexionsController::class, 'reveler'])->middleware('throttle:30,1')->name('connexions.reveler');
         Route::put('/connexions/{service}', [ConnexionsController::class, 'update'])->middleware('throttle:20,1')->name('connexions.update');
 
         Route::get('/drives', [DrivesController::class, 'index'])->name('drives.index');
