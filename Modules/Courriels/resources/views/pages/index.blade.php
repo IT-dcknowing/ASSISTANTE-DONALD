@@ -39,13 +39,13 @@
                class="seg {{ $dateDebut === '' && $dateFin === '' && $periode === $cle ? 'actif' : '' }}">{{ $libelle }}</a>
         @endforeach
 
-        <form method="GET" action="{{ route('courriels.index') }}" class="flex flex-wrap items-center gap-1.5 ml-2">
+        <form method="GET" action="{{ route('courriels.index') }}" class="flex flex-wrap items-center gap-2">
             @if($boiteActive !== null)
                 <input type="hidden" name="boite" value="{{ $boiteActive }}">
             @endif
-            <input type="date" name="date_debut" value="{{ $dateDebut }}" class="saisie !py-1.5 text-xs" aria-label="Date de début">
+            <input type="date" name="date_debut" value="{{ $dateDebut }}" class="saisie !w-auto !py-1.5 text-xs" aria-label="Date de début">
             <span class="aide">→</span>
-            <input type="date" name="date_fin" value="{{ $dateFin }}" class="saisie !py-1.5 text-xs" aria-label="Date de fin">
+            <input type="date" name="date_fin" value="{{ $dateFin }}" class="saisie !w-auto !py-1.5 text-xs" aria-label="Date de fin">
             <button class="btn btn-blanc btn-sm">Filtrer</button>
         </form>
 

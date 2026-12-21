@@ -65,7 +65,9 @@ class WhatsAppInterfaceController extends Controller
         $donnees = $request->validate([
             'numero' => ['required', 'string', 'max:30'],
             'mode' => ['required', 'in:libre,modele'],
-            'texte' => ['required_if:mode,libre', 'nullable', 'string', 'max:4000'],
+            'texte' => ['nullable', 'string', 'max:4000'],
+            'fichiers' => ['nullable', 'array', 'max:5'],
+            'fichiers.*' => ['file', 'max:16384'],
             'modele' => ['required_if:mode,modele', 'nullable', 'string', 'max:120'],
             'langue' => ['nullable', 'string', 'max:16'],
             'variables' => ['nullable', 'string', 'max:1000'],
@@ -76,7 +78,20 @@ class WhatsAppInterfaceController extends Controller
             return back()->with('alerte', 'Numéro WhatsApp invalide (utilisez le format international, ex. 2250700000000).');
         }
 
+        $fichiers = $request->file('fichiers', []);
+        if ($donnees['mode'] === 'libre' && trim((string) ($donnees['texte'] ?? '')) === '' && $fichiers === []) {
+            return back()->with('alerte', 'Écrivez un message ou joignez un fichier.');
+        }
+
         try {
+            $nomsPieces = [];
+            foreach ($fichiers as $fichier) {
+                $nom = $fichier->getClientOriginalName();
+                $mime = (string) ($fichier->getMimeType() ?: 'application/octet-stream');
+                $whatsApp->envoyerFichier($numero, $fichier->getRealPath(), $nom, $mime);
+                $nomsPieces[] = $nom;
+            }
+
             if ($donnees['mode'] === 'modele') {
                 $vars = collect(explode('|', (string) ($donnees['variables'] ?? '')))
                     ->map(fn (string $v): string => trim($v))
@@ -89,10 +104,12 @@ class WhatsAppInterfaceController extends Controller
                 $contenuEnregistre = "[Modèle : {$modele}] ".($vars !== [] ? implode(' · ', $vars) : '');
                 $type = 'template';
             } else {
-                $texte = trim((string) $donnees['texte']);
-                $whatsApp->envoyerTexte($numero, $texte);
-                $contenuEnregistre = $texte;
-                $type = 'text';
+                $texte = trim((string) ($donnees['texte'] ?? ''));
+                if ($texte !== '') {
+                    $whatsApp->envoyerTexte($numero, $texte);
+                }
+                $contenuEnregistre = $texte.($nomsPieces !== [] ? "\n[Fichier(s) : ".implode(', ', $nomsPieces).']' : '');
+                $type = $nomsPieces !== [] && $texte === '' ? 'document' : 'text';
             }
 
             MessageWhatsApp::query()->create([
@@ -108,7 +125,12 @@ class WhatsAppInterfaceController extends Controller
 
             return redirect()->route('integrations.whatsapp.index', ['numero' => $numero])->with('succes', "Message WhatsApp envoyé à {$numero}.");
         } catch (Throwable $e) {
-            return back()->with('alerte', 'Erreur Meta WhatsApp : '.$e->getMessage())->withInput();
+            $msg = $e->getMessage();
+            if (str_contains($msg, '131070')) {
+                $msg = 'Meta bloque cet envoi (#131070) car une autre application (Infobip / WhatsApp Business App) contrôle actuellement ce fil. Utilisez un numéro dédié Cloud API ou répondez depuis l’application qui détient le fil.';
+            }
+
+            return back()->with('alerte', 'Erreur Meta WhatsApp : '.$msg)->withInput();
         }
     }
 }

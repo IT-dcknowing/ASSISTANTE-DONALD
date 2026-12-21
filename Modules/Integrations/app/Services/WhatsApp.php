@@ -119,12 +119,67 @@ class WhatsApp
 
     public function envoyerTexte(string $numero, string $texte): void
     {
-        $this->client()->post(config('integrations.whatsapp.numero_id').'/messages', [
+        $dest = preg_replace('/\D/', '', $numero);
+        $payload = [
             'messaging_product' => 'whatsapp',
-            'to' => preg_replace('/\D/', '', $numero),
+            'to' => $dest,
             'type' => 'text',
             'text' => ['body' => Str::limit($texte, 4000)],
-        ])->throw();
+        ];
+
+        $reponse = $this->client()->post(config('integrations.whatsapp.numero_id').'/messages', $payload);
+
+        // Si une autre application (ex. Infobip / WhatsApp Business App) contrôle le fil (#131070), on tente de reprendre le contrôle puis on réessaie.
+        if ($reponse->status() === 400 && str_contains($reponse->body(), '131070')) {
+            $this->reprendreControle($dest);
+            $reponse = $this->client()->post(config('integrations.whatsapp.numero_id').'/messages', $payload);
+        }
+
+        $reponse->throw();
+    }
+
+    public function reprendreControle(string $numero): void
+    {
+        $this->client()->post(config('integrations.whatsapp.numero_id').'/take_thread_control', [
+            'recipient' => preg_replace('/\D/', '', $numero),
+        ]);
+    }
+
+    public function envoyerFichier(string $numero, string $cheminAbsolu, string $nomOriginal, string $mime): void
+    {
+        $dest = preg_replace('/\D/', '', $numero);
+        $upload = $this->client()
+            ->attach('file', (string) file_get_contents($cheminAbsolu), $nomOriginal, ['Content-Type' => $mime])
+            ->post(config('integrations.whatsapp.numero_id').'/media', ['messaging_product' => 'whatsapp'])
+            ->throw()
+            ->json();
+
+        $mediaId = (string) ($upload['id'] ?? '');
+        $typeWa = match (true) {
+            str_starts_with($mime, 'image/') => 'image',
+            str_starts_with($mime, 'video/') => 'video',
+            str_starts_with($mime, 'audio/') => 'audio',
+            default => 'document',
+        };
+
+        $bloc = ['id' => $mediaId];
+        if ($typeWa === 'document') {
+            $bloc['filename'] = $nomOriginal;
+        }
+
+        $payload = [
+            'messaging_product' => 'whatsapp',
+            'to' => $dest,
+            'type' => $typeWa,
+            $typeWa => $bloc,
+        ];
+
+        $reponse = $this->client()->post(config('integrations.whatsapp.numero_id').'/messages', $payload);
+        if ($reponse->status() === 400 && str_contains($reponse->body(), '131070')) {
+            $this->reprendreControle($dest);
+            $reponse = $this->client()->post(config('integrations.whatsapp.numero_id').'/messages', $payload);
+        }
+        $reponse->throw();
     }
 
     /**

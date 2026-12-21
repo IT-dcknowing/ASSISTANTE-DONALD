@@ -1,8 +1,48 @@
 @php($titre = $type?->pluriel() ?? 'Tiers')
 <x-core::layouts.app :titre="$titre">
+    <div x-data="{ tiroirOuvert: {{ $errors->any() ? 'true' : 'false' }} }">
     <x-core::titre surtitre="Base de données" :titre="$type === \Modules\Tiers\Enums\TypeTiers::Fournisseur ? 'Vos fournisseurs' : ($type ? 'Vos clients' : 'Clients, fournisseurs, partenaires')" sous="Fiches, contacts, historique des échanges. Donald s'en sert pour rédiger vos relances et préparer vos rendez-vous.">
-        <x-slot:actions><a href="{{ route('tiers.create', ['type' => $type?->value]) }}" class="btn btn-or"><x-core::icone nom="plus" /> {{ $type?->libelle() ?? 'Tiers' }}</a></x-slot:actions>
+        <x-slot:actions>
+            <button type="button" @click="tiroirOuvert = true" class="btn btn-or">
+                <x-core::icone nom="plus" /> {{ $type?->libelle() ?? 'Tiers' }}
+            </button>
+        </x-slot:actions>
     </x-core::titre>
+
+    {{-- Fenêtre coulissante depuis la droite vers le centre --}}
+    <div x-show="tiroirOuvert" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-[1px]" @keydown.escape.window="tiroirOuvert = false">
+        <div class="carte w-full max-w-lg p-6 shadow-2xl"
+             @click.outside="tiroirOuvert = false"
+             x-show="tiroirOuvert"
+             x-transition:enter="transition ease-out duration-300"
+             x-transition:enter-start="translate-x-full opacity-0"
+             x-transition:enter-end="translate-x-0 opacity-100"
+             x-transition:leave="transition ease-in duration-200"
+             x-transition:leave-start="translate-x-0 opacity-100"
+             x-transition:leave-end="translate-x-full opacity-0">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg m-0">Nouveau {{ $type?->libelle() ?? 'Tiers' }}</h2>
+                <button type="button" class="btn btn-texte btn-sm btn-icone" @click="tiroirOuvert = false" aria-label="Fermer">✕</button>
+            </div>
+            <form method="POST" action="{{ route('tiers.store') }}" class="flex flex-col gap-3">
+                @csrf
+                <x-core::champ nom="type" libelle="Catégorie" :options="\Modules\Tiers\Enums\TypeTiers::options()" :valeur="$type?->value ?? 'client'" requis />
+                <x-core::champ nom="raison_sociale" libelle="Nom ou raison sociale" requis />
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <x-core::champ nom="telephone" libelle="Téléphone" />
+                    <x-core::champ nom="email" libelle="E-mail" type="email" />
+                </div>
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <x-core::champ nom="ville" libelle="Ville" valeur="Abidjan" />
+                    <x-core::champ nom="secteur" libelle="Secteur" />
+                </div>
+                <div class="flex justify-end gap-2 mt-2">
+                    <button type="button" class="btn btn-blanc" @click="tiroirOuvert = false">Annuler</button>
+                    <button class="btn btn-or"><x-core::icone nom="plus" /> Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <div class="flex flex-wrap gap-2 mb-4">
         <a href="{{ route('tiers.clients') }}" class="seg {{ $type === \Modules\Tiers\Enums\TypeTiers::Client ? 'actif' : '' }}">Clients <span class="muted">{{ $compteurs['client'] ?? 0 }}</span></a>
@@ -64,4 +104,5 @@
         @endforelse
     </div>
     <div class="mt-4">{{ $tiers->links() }}</div>
+    </div>
 </x-core::layouts.app>

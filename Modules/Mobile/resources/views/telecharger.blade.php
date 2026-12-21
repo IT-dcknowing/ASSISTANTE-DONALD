@@ -3,6 +3,12 @@
     <h2 class="script text-5xl mt-2">Donald sur votre téléphone</h2>
     <p class="aide mt-3">Briefing, tâches, agenda, échéances clients et Donald à portée de voix, partout.</p>
 
+    <div class="mt-4 rounded-xl bg-or-pale border border-or/40 px-3 py-2 overflow-hidden">
+        <marquee behavior="scroll" direction="left" scrollamount="4" class="text-xs font-medium text-black">
+            Application mobile Donald disponible · Téléchargez l’APK ci-dessous sans attendre, installez-le sur Android et retrouvez vos tâches, agendas, courriels et WhatsApp en direct.
+        </marquee>
+    </div>
+
     @if($version)
         <div class="mt-6 flex flex-col gap-3">
             <a href="{{ route('mobile.telecharger.fichier') }}" class="btn btn-noir w-full justify-center" data-sans-prechargement download>

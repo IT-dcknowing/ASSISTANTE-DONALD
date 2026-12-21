@@ -62,5 +62,18 @@ URL ouverte : `https://console.cloud.google.com/auth/clients?project=assistante-
 ---
 
 ## 3. Infobip (`https://portal.infobip.com/homepage/`)
-- L’onglet `https://portal.infobip.com/login` est ouvert dans Chrome.
-- **Action requise** : Connectez-vous dans cet onglet avec `it.dcknowing@gmail.com` (via *Login with Google* ou mot de passe + 2FA) puis relancez-moi pour finaliser la vérification SMS & WhatsApp sur Infobip.
+- **Base URL** : `https://grd2me.api.infobip.com`
+- **Clé API active** : `DONALDE` (`*******************0a9e`, expire le `10/12/2027`, activée)
+- **SMS** : Numéro long partagé `+44 7491 163443` ; aucun expéditeur alphanumérique (`DC-KNOWING`) validé pour l’instant.
+- **WhatsApp (`22574529052` — `Dc Knowing`)** :
+  - **Profil de notification créé** : `donald_whatsapp_webhook` → `https://donald.dc-knowing.com/passerelle/webhooks/whatsapp`
+  - **Abonnement créé** : `donald_whatsapp_inbound` (`b8e2d256-46df-4e08-b891-7e75b1fb1096`, canal `WHATSAPP`, événements `INBOUND_MESSAGE, DELIVERY`), appliqué sur `22574529052`.
+- **Points à finaliser** :
+  1. Recharger le compte Infobip (*Essai gratuit terminé*).
+  2. Demander un expéditeur alphanumérique SMS (`DC-KNOWING`) si souhaité.
+  3. Erreur Meta `#131070` (*« another app is controlling this thread now »*) : indique qu’Infobip / WhatsApp Business App détient actuellement le contrôle du fil sur ce numéro ; utiliser l’API Infobip ou un numéro dédié Cloud API.
+
+## 4. Nouveaux comptes demandés
+- `dcknowing@gmail.com` : déjà présent dans les utilisateurs tests Google Cloud (`assistante-donald`).
+- `constant_keyman@kotman.fr` : à ajouter uniquement s’il est associé à un compte Google (sinon à configurer en boîte IMAP classique dans Connexions).
+

@@ -30,7 +30,8 @@ class WhatsAppInterfaceTest extends TestCase
         $this->actingAs($proprietaire)
             ->get(route('integrations.whatsapp.index'))
             ->assertOk()
-            ->assertSee('WhatsApp de Donald');
+            ->assertSee('Discussions')
+            ->assertSee('Style Donald');
 
         $this->actingAs($proprietaire)
             ->post(route('integrations.whatsapp.envoyer'), [
