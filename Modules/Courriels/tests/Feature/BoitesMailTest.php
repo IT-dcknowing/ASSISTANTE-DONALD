@@ -14,7 +14,7 @@ class BoitesMailTest extends TestCase
 
     public function test_proprietaire_peut_ajouter_basculer_et_supprimer_boites_dck_et_google(): void
     {
-        $user = User::factory()->create(['role' => Role::Proprietaire, 'actif' => true]);
+        $user = User::factory()->create(['role' => Role::SuperAdmin, 'actif' => true]);
 
         $this->actingAs($user)
             ->get(route('courriels.boites.index'))

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Modules\Administration\Models\DriveGoogle;
+use Modules\Administration\Services\Connexions;
 use Modules\Core\Models\AuditLog;
 use Modules\Courriels\Models\BoiteMailConfig;
 
@@ -19,7 +20,7 @@ class GoogleOAuthController extends Controller
 {
     public function rediriger(Request $request, string $cible): RedirectResponse
     {
-        abort_unless(in_array($cible, ['drive', 'mail'], true), 404);
+        abort_unless(in_array($cible, ['drive', 'mail', 'agenda'], true), 404);
         $this->verifierAcces($cible);
 
         $clientId = (string) config('agenda.google.client_id');
@@ -40,9 +41,11 @@ class GoogleOAuthController extends Controller
             'google_oauth_state' => $etat,
         ]);
 
-        $scope = $cible === 'drive'
-            ? 'openid email profile https://www.googleapis.com/auth/drive'
-            : 'openid email profile https://mail.google.com/';
+        $scope = match ($cible) {
+            'drive' => 'openid email profile https://www.googleapis.com/auth/drive',
+            'mail' => 'openid email profile https://mail.google.com/',
+            'agenda' => 'openid email profile https://www.googleapis.com/auth/calendar',
+        };
 
         $parametres = http_build_query([
             'client_id' => $clientId,
@@ -58,11 +61,16 @@ class GoogleOAuthController extends Controller
         return redirect()->away('https://accounts.google.com/o/oauth2/v2/auth?'.$parametres);
     }
 
-    public function callback(Request $request): RedirectResponse
+    public function callback(Request $request, Connexions $connexions): RedirectResponse
     {
         $cible = (string) $request->session()->pull('google_oauth_cible', 'drive');
         $etatAttendu = (string) $request->session()->pull('google_oauth_state', '');
-        $routeRetour = $cible === 'mail' ? 'courriels.boites.index' : 'admin.drives.index';
+        $routeRetour = match ($cible) {
+            'mail' => 'courriels.boites.index',
+            'agenda' => 'admin.connexions.index',
+            default => 'admin.drives.index',
+        };
+        $paramsRetour = $cible === 'agenda' ? ['section' => 'google', 'sous' => 'google'] : [];
 
         if ($request->filled('error')) {
             return redirect()->route($routeRetour)->with('alerte', 'Connexion Google annulée : '.$request->string('error'));
@@ -120,6 +128,21 @@ class GoogleOAuthController extends Controller
             AuditLog::noter('courriels.boite_google_oauth', $boite, ['email' => $email]);
 
             return redirect()->route('courriels.boites.index')->with('succes', "Compte Google « {$email} » connecté.");
+        }
+
+        if ($cible === 'agenda') {
+            $tokenFinal = $refreshToken !== '' ? $refreshToken : (string) config('agenda.google.refresh_token');
+            if ($tokenFinal === '') {
+                return redirect()->route($routeRetour, $paramsRetour)->with('alerte', 'Google n’a pas renvoyé de refresh token pour Agenda. Réessayez.');
+            }
+            $cleCible = filled(config('agenda.google.refresh_token')) && ! filled(config('agenda.google.refresh_token_2'))
+                ? 'agenda.google.refresh_token_2'
+                : 'agenda.google.refresh_token';
+            $connexions->enregistrer('google', [$cleCible => $tokenFinal], [], $request->user()?->id);
+            AuditLog::noter('admin.agenda_google_oauth', null, ['email' => $email, 'cle' => $cleCible]);
+
+            return redirect()->route('admin.connexions.index', ['section' => 'google', 'sous' => 'google'])
+                ->with('succes', "Google Agenda « {$email} » connecté en 1 clic.");
         }
 
         $existant = DriveGoogle::query()->where('email', $email)->first();

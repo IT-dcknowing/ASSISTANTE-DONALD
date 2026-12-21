@@ -87,10 +87,17 @@
                             @endif
                         </div>
 
-                        @if($idSection === 'google' && Route::has('admin.drives.index'))
-                            <a href="{{ route('admin.drives.index') }}" class="btn btn-or btn-sm">
-                                <x-core::icone nom="dossier" taille="15" /> Ouvrir Google Drives (connexion 1 clic) →
-                            </a>
+                        @if($idSection === 'google')
+                            <div class="flex flex-wrap gap-2">
+                                <a href="{{ route('google.oauth.rediriger', 'agenda') }}" class="btn btn-noir btn-sm">
+                                    <x-core::icone nom="agenda" taille="15" /> Connecter un Google Agenda en 1 clic
+                                </a>
+                                @if(Route::has('admin.drives.index'))
+                                    <a href="{{ route('admin.drives.index') }}" class="btn btn-or btn-sm">
+                                        <x-core::icone nom="dossier" taille="15" /> Ouvrir Google Drives (connexion 1 clic) →
+                                    </a>
+                                @endif
+                            </div>
                         @endif
                     </div>
                 @endif

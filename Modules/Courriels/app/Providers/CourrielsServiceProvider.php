@@ -55,9 +55,9 @@ class CourrielsServiceProvider extends ModuleServiceProvider
     {
         parent::boot();
 
-        // La boîte mail est privée : seul le propriétaire la lit, pas le super administrateur.
+        // La boîte mail est privée : seul le propriétaire la lit, et seul le super admin configure les boîtes.
         Gate::define('lire-courriels', fn (User $utilisateur): bool => $utilisateur->role === Role::Proprietaire && $utilisateur->actif);
-        Gate::define('gerer-boites-mail', fn (User $utilisateur): bool => in_array($utilisateur->role, [Role::Proprietaire, Role::SuperAdmin], true) && $utilisateur->actif);
+        Gate::define('gerer-boites-mail', fn (User $utilisateur): bool => $utilisateur->role === Role::SuperAdmin && $utilisateur->actif);
 
         $this->app->make(Navigation::class)->ajouter('courriels', 'Mail', 'courriels.index', 'mail', 19, groupe: 'pilotage', autorisation: 'lire-courriels');
         $this->app->make(Outils::class)->enregistrer(LireCourriels::class);

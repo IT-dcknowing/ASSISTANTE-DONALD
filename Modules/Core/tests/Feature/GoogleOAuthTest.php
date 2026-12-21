@@ -58,7 +58,7 @@ class GoogleOAuthTest extends TestCase
             'agenda.google.client_secret' => 'client-secret-google',
         ]);
 
-        $proprietaire = User::factory()->create(['role' => Role::Proprietaire, 'actif' => true]);
+        $proprietaire = User::factory()->create(['role' => Role::SuperAdmin, 'actif' => true]);
         $reponse = $this->actingAs($proprietaire)->get(route('google.oauth.rediriger', 'mail'));
         $reponse->assertRedirectContains('https://accounts.google.com/o/oauth2/v2/auth');
 
