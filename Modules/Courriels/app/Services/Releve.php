@@ -2,6 +2,7 @@
 
 namespace Modules\Courriels\Services;
 
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Modules\Courriels\Contracts\BoiteMail;
 use Modules\Courriels\Jobs\ResumerCourriel;
@@ -67,7 +68,7 @@ class Releve
                 continue;
             }
 
-            Courriel::query()->create([
+            $courriel = Courriel::query()->create([
                 ...$donnees,
                 'boite_mail_id' => $boiteConfig?->id,
                 'dossier' => $dossier,
@@ -75,6 +76,22 @@ class Releve
                 'recu_le' => $donnees['recu_le'] ?? now(),
                 'extrait' => Str::limit((string) preg_replace('/\s+/', ' ', $donnees['corps']), 290),
             ]);
+
+            $pieces = [];
+            foreach (MessageMime::piecesJointes($message['brut']) as $index => $piece) {
+                $nomFichier = preg_replace('/[^A-Za-z0-9._-]/', '_', $piece['nom']) ?: "piece_{$index}";
+                $chemin = "courriels-pieces/{$courriel->id}/{$index}_{$nomFichier}";
+                Storage::disk('local')->put($chemin, $piece['contenu']);
+                $pieces[] = [
+                    'nom' => $piece['nom'],
+                    'type' => $piece['type'],
+                    'taille' => $piece['taille'],
+                    'chemin' => $chemin,
+                ];
+            }
+            if ($pieces !== []) {
+                $courriel->update(['pieces_jointes' => $pieces]);
+            }
 
             $nouveaux++;
         }

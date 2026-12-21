@@ -66,6 +66,7 @@ class CoreServiceProvider extends ModuleServiceProvider
         $navigation = $this->app->make(Navigation::class);
         $navigation->ajouter('aujourdhui', "Aujourd'hui", 'core.aujourdhui', 'soleil', 10, true, groupe: 'pilotage');
         $navigation->ajouter('securite', 'Sécurité', 'core.securite', 'bouclier', 93, groupe: 'systeme', espace: Navigation::ESPACE_COMMUN);
+        $navigation->ajouter('mes-connexions', 'Connexions', 'core.mes-connexions', 'cle', 82, groupe: 'systeme', autorisation: 'lire-courriels');
         $navigation->ajouter('reglages', 'Réglages', 'core.reglages', 'reglages', 95, groupe: 'systeme');
 
         Blade::directive('fcfa', fn (string $expression): string => '<?php echo e('.Fcfa::class."::format($expression)); ?>");

@@ -5,7 +5,9 @@ namespace Modules\Courriels\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Modules\Courriels\Contracts\BoiteMail;
@@ -13,6 +15,7 @@ use Modules\Courriels\Contracts\Resumeur;
 use Modules\Courriels\Models\BoiteMailConfig;
 use Modules\Courriels\Models\Courriel;
 use Modules\Courriels\Services\Releve;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 /**
@@ -22,11 +25,27 @@ class CourrielsController extends Controller
 {
     public function index(Request $request, BoiteMail $boite, Resumeur $resumeur): View
     {
-        $periode = $this->periode($request);
+        $periode = $request->query('periode') === 'toutes' ? 'toutes' : $this->periode($request);
+        $boiteActive = $request->filled('boite') ? (int) $request->query('boite') : null;
+        $dateDebut = trim((string) $request->query('date_debut', ''));
+        $dateFin = trim((string) $request->query('date_fin', ''));
+
+        $requete = Courriel::query()
+            ->when($boiteActive !== null, fn ($q) => $q->where('boite_mail_id', $boiteActive));
+
+        if ($dateDebut !== '' || $dateFin !== '') {
+            if ($dateDebut !== '') {
+                $requete->where('recu_le', '>=', Carbon::parse($dateDebut)->startOfDay());
+            }
+            if ($dateFin !== '') {
+                $requete->where('recu_le', '<=', Carbon::parse($dateFin)->endOfDay());
+            }
+        } elseif ($periode !== 'toutes') {
+            $requete->recusDepuis(Courriel::PERIODES[$periode]);
+        }
 
         /** @var Collection<string, Collection<int, Courriel>> $expediteurs */
-        $expediteurs = Courriel::query()
-            ->recusDepuis(Courriel::PERIODES[$periode])
+        $expediteurs = $requete
             ->latest('recu_le')
             ->limit(300)
             ->get()
@@ -34,12 +53,25 @@ class CourrielsController extends Controller
 
         return view('courriels::pages.index', [
             'periode' => $periode,
+            'boiteActive' => $boiteActive,
+            'dateDebut' => $dateDebut,
+            'dateFin' => $dateFin,
+            'boites' => BoiteMailConfig::query()->orderBy('fournisseur')->orderBy('id')->get(),
             'expediteurs' => $expediteurs,
             'total' => $expediteurs->sum(fn (Collection $messages): int => $messages->count()),
             'configuree' => $boite->estConfiguree() || BoiteMailConfig::query()->where('actif', true)->exists(),
             'moteur' => $resumeur->estDisponible(),
             'derniere' => Courriel::query()->max('created_at'),
         ]);
+    }
+
+    public function telechargerPiece(Courriel $courriel, int $index): StreamedResponse
+    {
+        $piece = ($courriel->pieces_jointes ?? [])[$index] ?? abort(404);
+        $chemin = (string) ($piece['chemin'] ?? '');
+        abort_unless($chemin !== '' && Storage::disk('local')->exists($chemin), 404);
+
+        return Storage::disk('local')->download($chemin, (string) ($piece['nom'] ?? 'piece-jointe'));
     }
 
     public function relever(Request $request, Releve $releve, BoiteMail $boite): RedirectResponse

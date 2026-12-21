@@ -66,6 +66,12 @@ class LireCourriels implements OutilDonalde
                     'recu_le' => $c->recu_le?->format('d/m/Y H:i'),
                     'sujet' => $c->sujet,
                     'resume' => $c->apercu(),
+                    'pieces_jointes' => collect($c->pieces_jointes ?? [])->map(fn (array $p, int $idx): array => [
+                        'nom' => $p['nom'] ?? 'piece',
+                        'type' => $p['type'] ?? '',
+                        'taille_ko' => max(1, (int) round(($p['taille'] ?? 0) / 1024)),
+                        'lien' => route('courriels.piece', [$c->id, $idx]),
+                    ])->all(),
                 ])->values()->all(),
             ])->values()->all(),
         ];

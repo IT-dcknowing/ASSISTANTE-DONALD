@@ -36,6 +36,64 @@ class MessageMime
     }
 
     /**
+     * Extrait les pièces jointes d'un message MIME (nom, type, taille, contenu binaire).
+     *
+     * @return list<array{nom: string, type: string, taille: int, contenu: string}>
+     */
+    public static function piecesJointes(string $brut): array
+    {
+        [$entetes, $corps] = self::separer($brut);
+
+        return self::collecterPieces($entetes, $corps);
+    }
+
+    /**
+     * @param  array<string, string>  $entetes
+     * @return list<array{nom: string, type: string, taille: int, contenu: string}>
+     */
+    private static function collecterPieces(array $entetes, string $corps, int $profondeur = 0): array
+    {
+        [$type, $parametres] = self::typeContenu($entetes['content-type'] ?? 'text/plain');
+
+        if (str_starts_with($type, 'multipart/') && isset($parametres['boundary']) && $profondeur < 10) {
+            $pieces = [];
+            foreach (self::decouper($corps, $parametres['boundary']) as $partie) {
+                [$sousEntetes, $sousCorps] = self::separer($partie);
+                $pieces = array_merge($pieces, self::collecterPieces($sousEntetes, $sousCorps, $profondeur + 1));
+            }
+
+            return $pieces;
+        }
+
+        [, $dispParams] = self::typeContenu($entetes['content-disposition'] ?? '');
+        $estAttachement = str_starts_with(strtolower($entetes['content-disposition'] ?? ''), 'attachment');
+        $nomBrut = $dispParams['filename'] ?? $parametres['name'] ?? null;
+
+        if (! $estAttachement && ($nomBrut === null || in_array($type, ['text/plain', 'text/html'], true))) {
+            return [];
+        }
+
+        $contenu = match (strtolower(trim($entetes['content-transfer-encoding'] ?? ''))) {
+            'base64' => (string) base64_decode((string) preg_replace('/\s+/', '', $corps)),
+            'quoted-printable' => quoted_printable_decode($corps),
+            default => $corps,
+        };
+
+        if ($contenu === '' || strlen($contenu) > 15_000_000) {
+            return [];
+        }
+
+        $nom = self::decoder((string) ($nomBrut ?: 'piece-jointe.bin'));
+
+        return [[
+            'nom' => mb_substr($nom, 0, 180),
+            'type' => $type,
+            'taille' => strlen($contenu),
+            'contenu' => $contenu,
+        ]];
+    }
+
+    /**
      * Sépare les en-têtes (dépliés, noms en minuscules) du corps.
      *
      * @return array{0: array<string, string>, 1: string}

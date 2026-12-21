@@ -36,7 +36,7 @@ class Courriel extends Model
 
     protected $fillable = [
         'boite_mail_id', 'dossier', 'uid', 'message_id', 'expediteur_nom', 'expediteur_email', 'destinataires',
-        'sujet', 'recu_le', 'extrait', 'corps', 'resume',
+        'sujet', 'recu_le', 'extrait', 'corps', 'resume', 'pieces_jointes',
     ];
 
     protected function casts(): array
@@ -45,6 +45,7 @@ class Courriel extends Model
             'uid' => 'integer',
             'recu_le' => 'datetime',
             'corps' => 'encrypted',
+            'pieces_jointes' => 'array',
         ];
     }
 

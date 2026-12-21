@@ -36,9 +36,11 @@ class GoogleOAuthController extends Controller
         }
 
         $etat = Str::random(40);
+        $retour = $request->query('retour') === 'admin' ? 'admin' : 'superadmin';
         $request->session()->put([
             'google_oauth_cible' => $cible,
             'google_oauth_state' => $etat,
+            'google_oauth_retour' => $retour,
         ]);
 
         $scope = match ($cible) {
@@ -65,12 +67,17 @@ class GoogleOAuthController extends Controller
     {
         $cible = (string) $request->session()->pull('google_oauth_cible', 'drive');
         $etatAttendu = (string) $request->session()->pull('google_oauth_state', '');
-        $routeRetour = match ($cible) {
-            'mail' => 'courriels.boites.index',
-            'agenda' => 'admin.connexions.index',
-            default => 'admin.drives.index',
-        };
-        $paramsRetour = $cible === 'agenda' ? ['section' => 'google', 'sous' => 'google'] : [];
+        $retour = (string) $request->session()->pull('google_oauth_retour', 'superadmin');
+        $routeRetour = $retour === 'admin'
+            ? 'core.mes-connexions'
+            : match ($cible) {
+                'mail' => 'courriels.boites.index',
+                'agenda' => 'admin.connexions.index',
+                default => 'admin.drives.index',
+            };
+        $paramsRetour = $retour === 'admin'
+            ? []
+            : ($cible === 'agenda' ? ['section' => 'google', 'sous' => 'google'] : []);
 
         if ($request->filled('error')) {
             return redirect()->route($routeRetour)->with('alerte', 'Connexion Google annulée : '.$request->string('error'));
@@ -127,7 +134,7 @@ class GoogleOAuthController extends Controller
 
             AuditLog::noter('courriels.boite_google_oauth', $boite, ['email' => $email]);
 
-            return redirect()->route('courriels.boites.index')->with('succes', "Compte Google « {$email} » connecté.");
+            return redirect()->route($routeRetour, $paramsRetour)->with('succes', "Compte Google « {$email} » connecté.");
         }
 
         if ($cible === 'agenda') {
@@ -141,14 +148,14 @@ class GoogleOAuthController extends Controller
             $connexions->enregistrer('google', [$cleCible => $tokenFinal], [], $request->user()?->id);
             AuditLog::noter('admin.agenda_google_oauth', null, ['email' => $email, 'cle' => $cleCible]);
 
-            return redirect()->route('admin.connexions.index', ['section' => 'google', 'sous' => 'google'])
+            return redirect()->route($routeRetour, $paramsRetour)
                 ->with('succes', "Google Agenda « {$email} » connecté en 1 clic.");
         }
 
         $existant = DriveGoogle::query()->where('email', $email)->first();
         $tokenFinal = $refreshToken !== '' ? $refreshToken : ($existant?->refresh_token ?? '');
         if ($tokenFinal === '') {
-            return redirect()->route($routeRetour)->with('alerte', 'Google n’a pas renvoyé de refresh token pour Drive. Réessayez.');
+            return redirect()->route($routeRetour, $paramsRetour)->with('alerte', 'Google n’a pas renvoyé de refresh token pour Drive. Réessayez.');
         }
 
         $drive = DriveGoogle::query()->updateOrCreate(
@@ -165,15 +172,11 @@ class GoogleOAuthController extends Controller
 
         AuditLog::noter('admin.drive_google_oauth', $drive, ['email' => $email]);
 
-        return redirect()->route('admin.drives.index')->with('succes', "Google Drive « {$email} » connecté.");
+        return redirect()->route($routeRetour, $paramsRetour)->with('succes', "Google Drive « {$email} » connecté.");
     }
 
     private function verifierAcces(string $cible): void
     {
-        if ($cible === 'mail') {
-            abort_unless(Gate::allows('gerer-boites-mail'), 403);
-        } else {
-            abort_unless(Gate::allows('administrer'), 403);
-        }
+        abort_unless(Gate::allows('administrer') || Gate::allows('lire-courriels'), 403);
     }
 }

@@ -11,7 +11,7 @@
         <div class="carte p-5 mb-6 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-start gap-3">
                 <span class="badge b-attention">À brancher</span>
-                <p class="text-sm m-0">Aucune boîte mail n’est encore reliée. Demandez au Super Admin d’ajouter vos boîtes (Mail DCK ou Mail Google) dans la console.</p>
+                <p class="text-sm m-0">Aucune boîte mail n’est encore reliée. Demandez au Super Admin d’ajouter vos boîtes (Mail DCK ou Mail Google) ou connectez votre Gmail dans <strong>Connexions</strong>.</p>
             </div>
         </div>
     @endunless
@@ -20,10 +20,35 @@
         <p class="aide mb-4">Le cerveau Claude n’est pas branché : les courriels sont rangés, mais pas encore résumés.</p>
     @endif
 
+    {{-- Sections par boîte mail (Tous + chaque boîte configurée) --}}
+    @if($boites->isNotEmpty())
+        <div class="flex flex-wrap items-center gap-2 mb-3">
+            <a href="{{ route('courriels.index', array_filter(['periode' => $periode, 'date_debut' => $dateDebut, 'date_fin' => $dateFin])) }}"
+               class="seg {{ $boiteActive === null ? 'actif' : '' }}">Toutes les boîtes</a>
+            @foreach($boites as $b)
+                <a href="{{ route('courriels.index', array_filter(['boite' => $b->id, 'periode' => $periode, 'date_debut' => $dateDebut, 'date_fin' => $dateFin])) }}"
+                   class="seg {{ $boiteActive === $b->id ? 'actif' : '' }}">{{ $b->libelle }}</a>
+            @endforeach
+        </div>
+    @endif
+
+    {{-- Filtres de date simples --}}
     <div class="flex flex-wrap items-center gap-2 mb-6">
-        @foreach(['jour' => 'Aujourd’hui', 'semaine' => '7 jours', 'mois' => '30 jours'] as $cle => $libelle)
-            <a href="{{ route('courriels.index', ['periode' => $cle]) }}" class="seg {{ $periode === $cle ? 'actif' : '' }}">{{ $libelle }}</a>
+        @foreach(['jour' => "Aujourd'hui", 'semaine' => '7 jours', 'mois' => '30 jours', 'toutes' => 'Tous'] as $cle => $libelle)
+            <a href="{{ route('courriels.index', array_filter(['boite' => $boiteActive, 'periode' => $cle])) }}"
+               class="seg {{ $dateDebut === '' && $dateFin === '' && $periode === $cle ? 'actif' : '' }}">{{ $libelle }}</a>
         @endforeach
+
+        <form method="GET" action="{{ route('courriels.index') }}" class="flex flex-wrap items-center gap-1.5 ml-2">
+            @if($boiteActive !== null)
+                <input type="hidden" name="boite" value="{{ $boiteActive }}">
+            @endif
+            <input type="date" name="date_debut" value="{{ $dateDebut }}" class="saisie !py-1.5 text-xs" aria-label="Date de début">
+            <span class="aide">→</span>
+            <input type="date" name="date_fin" value="{{ $dateFin }}" class="saisie !py-1.5 text-xs" aria-label="Date de fin">
+            <button class="btn btn-blanc btn-sm">Filtrer</button>
+        </form>
+
         <span class="aide ml-auto">{{ $total }} courriel(s) · {{ $expediteurs->count() }} expéditeur(s)@if($derniere) · dernier relevé {{ \Illuminate\Support\Carbon::parse($derniere)->diffForHumans() }}@endif</span>
     </div>
 
@@ -40,7 +65,7 @@
                     <form method="POST" action="{{ route('courriels.synthese') }}">
                         @csrf
                         <input type="hidden" name="expediteur" value="{{ $email }}">
-                        <input type="hidden" name="periode" value="{{ $periode }}">
+                        <input type="hidden" name="periode" value="{{ $periode === 'toutes' ? 'mois' : $periode }}">
                         <button class="btn btn-blanc btn-sm"><x-core::icone nom="donalde" taille="15" /> Synthétiser</button>
                     </form>
                 </header>
@@ -58,6 +83,15 @@
                         <div class="flex-1 min-w-0">
                             <b class="block truncate">{{ $courriel->sujet ?: '(sans objet)' }}</b>
                             <p class="text-sm mt-1 {{ $courriel->resume ? '' : 'muted' }}">{{ $courriel->apercu() }}</p>
+                            @if(! empty($courriel->pieces_jointes))
+                                <div class="flex flex-wrap gap-1.5 mt-2">
+                                    @foreach($courriel->pieces_jointes as $idx => $piece)
+                                        <a href="{{ route('courriels.piece', [$courriel, $idx]) }}" class="badge b-neutre no-underline hover:border-black">
+                                            📎 {{ $piece['nom'] ?? 'Pièce' }} ({{ max(1, (int) round(($piece['taille'] ?? 0) / 1024)) }} Ko)
+                                        </a>
+                                    @endforeach
+                                </div>
+                            @endif
                         </div>
                         @if($courriel->resume)<span class="badge b-or hidden sm:inline-flex">Résumé</span>@endif
                     </article>

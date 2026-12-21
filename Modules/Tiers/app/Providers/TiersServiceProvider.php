@@ -32,9 +32,8 @@ class TiersServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         $navigation = $this->app->make(Navigation::class);
-        $navigation->ajouter('clients', 'Clients', 'tiers.clients', 'clients', 64, groupe: 'relations');
+        $navigation->ajouter('clients', 'Clients & Fournisseurs', 'tiers.clients', 'clients', 64, groupe: 'relations');
         $navigation->ajouter('missions', 'Missions', 'tiers.missions.index', 'dossier', 65, groupe: 'relations');
-        $navigation->ajouter('fournisseurs', 'Fournisseurs', 'tiers.fournisseurs', 'fournisseurs', 66, groupe: 'relations');
 
         $outils = $this->app->make(Outils::class);
         $outils->enregistrer(RechercherTiers::class);

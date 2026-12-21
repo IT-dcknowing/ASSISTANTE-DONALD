@@ -3,7 +3,6 @@
 namespace Modules\Travaux\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
-use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
 use Modules\Travaux\Console\RelancerTravaux;
 use Modules\Travaux\Contracts\MoteurAgent;
@@ -49,7 +48,6 @@ class TravauxServiceProvider extends ModuleServiceProvider
     {
         parent::boot();
 
-        $this->app->make(Navigation::class)->ajouter('travaux', 'Travaux', 'travaux.index', 'dossier', 16, groupe: 'pilotage');
         $this->app->make(Outils::class)->enregistrer(LancerTravail::class);
     }
 
