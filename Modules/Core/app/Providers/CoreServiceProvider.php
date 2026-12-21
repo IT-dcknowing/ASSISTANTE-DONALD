@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\View;
 use Modules\Core\Console\CreerAcces;
 use Modules\Core\Console\CreerProprietaire;
 use Modules\Core\Console\VerifierJournal;
+use Modules\Core\Console\VerifierRappelsAutonomes;
 use Modules\Core\Http\Middleware\ExigerConfirmationRecente;
 use Modules\Core\Http\Middleware\ExigerDoubleAuth;
 use Modules\Core\Http\Middleware\ReserveAuxAdministrateurs;
@@ -37,6 +38,7 @@ class CoreServiceProvider extends ModuleServiceProvider
         CreerProprietaire::class,
         CreerAcces::class,
         VerifierJournal::class,
+        VerifierRappelsAutonomes::class,
     ];
 
     /** @var string[] */
@@ -79,11 +81,12 @@ class CoreServiceProvider extends ModuleServiceProvider
     }
 
     /**
-     * Purge quotidienne des mesures de temps de réponse de plus de 14 jours.
+     * Purge quotidienne des mesures et vérification autonome des notifications (tâches/agenda).
      */
     protected function configureSchedules(Schedule $schedule): void
     {
         $schedule->command('model:prune', ['--model' => [Mesure::class]])->dailyAt('03:10')->name('donald-purge-mesures');
+        $schedule->command(VerifierRappelsAutonomes::class)->everyFifteenMinutes()->withoutOverlapping()->name('donald-notifications-autonomes');
     }
 
     /**

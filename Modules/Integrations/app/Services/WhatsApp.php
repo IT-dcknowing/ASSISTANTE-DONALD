@@ -129,13 +129,38 @@ class WhatsApp
 
         $reponse = $this->client()->post(config('integrations.whatsapp.numero_id').'/messages', $payload);
 
-        // Si une autre application (ex. Infobip / WhatsApp Business App) contrôle le fil (#131070), on tente de reprendre le contrôle puis on réessaie.
+        // Si une autre application (ex. Infobip / WhatsApp Business App) contrôle le fil (#131070), on tente de reprendre le contrôle puis on réessaie, sinon on bascule sur l'API Infobip WhatsApp si configurée.
         if ($reponse->status() === 400 && str_contains($reponse->body(), '131070')) {
             $this->reprendreControle($dest);
             $reponse = $this->client()->post(config('integrations.whatsapp.numero_id').'/messages', $payload);
+            if ($reponse->status() === 400 && str_contains($reponse->body(), '131070') && $this->envoyerViaInfobip($dest, $texte)) {
+                return;
+            }
         }
 
         $reponse->throw();
+    }
+
+    private function envoyerViaInfobip(string $destinataire, string $texte): bool
+    {
+        $cle = (string) config('integrations.infobip.cle_api');
+        $base = rtrim((string) config('integrations.infobip.base_url'), '/');
+        if ($cle === '' || $base === '') {
+            return false;
+        }
+
+        $expediteur = preg_replace('/\D/', '', (string) config('integrations.infobip.whatsapp_expediteur', '22574529052'));
+        $reponse = Http::withHeaders([
+            'Authorization' => "App {$cle}",
+            'Content-Type' => 'application/json',
+            'Accept' => 'application/json',
+        ])->timeout(20)->post("{$base}/whatsapp/1/message/text", [
+            'from' => $expediteur,
+            'to' => $destinataire,
+            'content' => ['text' => Str::limit($texte, 4000)],
+        ]);
+
+        return $reponse->successful();
     }
 
     public function reprendreControle(string $numero): void
