@@ -134,6 +134,9 @@
 <script nonce="{{ Vite::cspNonce() }}">
 (() => {
     try {
+        @if(session('afficher_bienvenue'))
+            sessionStorage.removeItem('donald_bienvenue_vue');
+        @endif
         if (sessionStorage.getItem('donald_bienvenue_vue') === '1') return;
         sessionStorage.setItem('donald_bienvenue_vue', '1');
     } catch (_) {

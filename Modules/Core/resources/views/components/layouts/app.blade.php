@@ -145,5 +145,7 @@
 
 @if(! str_contains(request()->userAgent() ?? '', 'DonaldAndroid'))
     <x-core::bienvenue-splash :utilisateur="$utilisateur" />
+@elseif(session('afficher_bienvenue'))
+    <script nonce="{{ Vite::cspNonce() }}">window.DonaldMobile?.rejouerBienvenue?.();</script>
 @endif
 </x-core::layouts.base>

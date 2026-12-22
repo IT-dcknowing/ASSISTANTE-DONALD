@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
 import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
@@ -188,6 +189,16 @@ class MainActivity : ComponentActivity() {
                                     val dm = ctx.getSystemService(DOWNLOAD_SERVICE) as DownloadManager
                                     runCatching { dm.enqueue(req) }
                                 }
+
+                                addJavascriptInterface(
+                                    object {
+                                        @JavascriptInterface
+                                        fun rejouerBienvenue() {
+                                            runOnUiThread { afficherBienvenue = true }
+                                        }
+                                    },
+                                    "DonaldMobile",
+                                )
 
                                 loadUrl(URL_DONALD)
                             }

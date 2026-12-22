@@ -96,15 +96,20 @@ fun EcranBienvenue(visible: Boolean, surFin: () -> Unit) {
     }
 
     // Apparition calligraphique fluide (950 ms), puis lecture de « Assistante Donald », puis fermeture propre.
-    LaunchedEffect(Unit) {
+    LaunchedEffect(visible) {
+        if (!visible) return@LaunchedEffect
+        progressionMot.snapTo(0f)
         progressionMot.animateTo(
             targetValue = 1f,
             animationSpec = tween(durationMillis = 950, easing = FastOutSlowInEasing),
         )
-        runCatching { lecteur?.start() }
+        runCatching {
+            lecteur?.seekTo(0)
+            lecteur?.start()
+        }
         delay(2200)
         runCatching {
-            if (lecteur?.isPlaying == true) lecteur.stop()
+            if (lecteur?.isPlaying == true) lecteur.pause()
         }
         surFin()
     }

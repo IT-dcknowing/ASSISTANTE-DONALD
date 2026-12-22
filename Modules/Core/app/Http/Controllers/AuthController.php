@@ -73,6 +73,7 @@ class AuthController extends Controller
         Auth::login($utilisateur, $souvenir);
         $request->session()->forget(self::SESSION_2FA);
         $request->session()->regenerate();
+        $request->session()->flash('afficher_bienvenue', true);
         $utilisateur->forceFill(['derniere_connexion_at' => now()])->save();
         AuditLog::noter('securite.connexion', $utilisateur);
 
