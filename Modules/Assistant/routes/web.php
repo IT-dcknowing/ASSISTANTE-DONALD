@@ -9,4 +9,5 @@ Route::middleware('auth')->prefix('donalde')->name('assistant.')->group(function
     Route::post('/voix', [AssistantController::class, 'voix'])->middleware('throttle:60,1')->name('voix');
     Route::patch('/conversations/{conversation}', [AssistantController::class, 'renommer'])->middleware('can:gerer-conversations')->name('conversations.renommer');
     Route::delete('/conversations/{conversation}', [AssistantController::class, 'supprimer'])->middleware('can:gerer-conversations')->name('conversations.supprimer');
+    Route::post('/conversations/{conversation}/supprimer', [AssistantController::class, 'supprimer'])->middleware('can:gerer-conversations')->name('conversations.supprimer.post');
 });

@@ -2,7 +2,7 @@
 @php
     $utilisateur = auth()->user();
     $console = $utilisateur?->role === \Modules\Core\Enums\Role::SuperAdmin;
-    $accueil = $console && Route::has('admin.index') ? route('admin.index') : route('core.aujourdhui');
+    $accueil = $console && Route::has('admin.index') ? route('admin.index') : route('taches.index');
     $nonLues = $console ? 0 : ($utilisateur?->unreadNotifications()->count() ?? 0);
     $actif = fn (array $e): bool => str_ends_with($e['route'], '.index') && $e['route'] !== 'admin.index'
         ? request()->routeIs(str($e['route'])->beforeLast('.').'.*')

@@ -77,7 +77,7 @@ class AuthController extends Controller
         $utilisateur->forceFill(['derniere_connexion_at' => now()])->save();
         AuditLog::noter('securite.connexion', $utilisateur);
 
-        return redirect()->intended(route('core.aujourdhui'));
+        return redirect()->intended(route('taches.index'));
     }
 
     public function deconnexion(Request $request): RedirectResponse

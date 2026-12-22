@@ -226,6 +226,6 @@
     };
 
     ecran.addEventListener('click', fermer);
-    setTimeout(fermer, 3600);
+    setTimeout(fermer, 7200);
 })();
 </script>

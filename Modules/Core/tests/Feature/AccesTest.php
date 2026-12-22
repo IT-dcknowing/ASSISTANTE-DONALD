@@ -22,7 +22,7 @@ class AccesTest extends TestCase
         $utilisateur = User::factory()->create(['password' => 'mot-de-passe-solide']);
 
         $this->post(route('core.connexion'), ['email' => $utilisateur->email, 'password' => 'mot-de-passe-solide'])
-            ->assertRedirect(route('core.aujourdhui'));
+            ->assertRedirect(route('taches.index'));
 
         $this->assertAuthenticatedAs($utilisateur);
     }

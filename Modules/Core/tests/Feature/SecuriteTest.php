@@ -64,7 +64,7 @@ class SecuriteTest extends TestCase
 
         $this->post(route('core.double-auth.verifier'), ['code' => '000000'])->assertSessionHasErrors('code');
         $this->post(route('core.double-auth.verifier'), ['code' => Totp::code($secret, Totp::pasCourant())])
-            ->assertRedirect(route('core.aujourdhui'));
+            ->assertRedirect(route('taches.index'));
         $this->assertAuthenticatedAs($utilisateur);
     }
 

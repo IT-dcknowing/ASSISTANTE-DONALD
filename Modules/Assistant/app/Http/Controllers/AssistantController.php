@@ -145,14 +145,19 @@ class AssistantController extends Controller
     /**
      * Supprime une discussion et tous ses messages.
      */
-    public function supprimer(Request $request, Conversation $conversation): RedirectResponse
+    public function supprimer(Request $request, int $conversation): RedirectResponse
     {
-        AuditLog::noter('conversation.supprimee', $conversation, ['titre' => $conversation->titre, 'messages' => $conversation->messages()->count()]);
-        $conversation->delete();
+        $cible = Conversation::query()->find($conversation);
+        if (! $cible) {
+            return redirect()->route('assistant.index')->with('succes', 'Discussion déjà supprimée.');
+        }
+
+        AuditLog::noter('conversation.supprimee', $cible, ['titre' => $cible->titre, 'messages' => $cible->messages()->count()]);
+        $cible->delete();
 
         // Retour sur la discussion ouverte, sauf si c'est celle qui vient d'être supprimée.
         $ouverte = $request->integer('ouverte') ?: null;
-        $parametres = $ouverte && $ouverte !== $conversation->id ? ['conversation' => $ouverte] : [];
+        $parametres = $ouverte && $ouverte !== $cible->id ? ['conversation' => $ouverte] : [];
 
         return redirect()->route('assistant.index', $parametres)->with('succes', 'Discussion supprimée.');
     }
