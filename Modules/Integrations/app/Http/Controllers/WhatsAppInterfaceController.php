@@ -6,9 +6,12 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Modules\Contacts\Models\Contact;
 use Modules\Core\Models\AuditLog;
+use Modules\Courriels\Models\Courriel;
 use Modules\Integrations\Models\MessageWhatsApp;
 use Modules\Integrations\Services\WhatsApp;
+use Modules\Tiers\Models\Tiers;
 use Throwable;
 
 /**
@@ -46,14 +49,97 @@ class WhatsAppInterfaceController extends Controller
             ? MessageWhatsApp::query()->where('numero', $numeroActif)->orderBy('id')->limit(100)->get()
             : collect();
 
+        $contacts = $this->contactsSynchronises();
+        $contactActif = $numeroActif !== ''
+            ? $contacts->first(fn (array $c): bool => $c['numero'] !== '' && $c['numero'] === $numeroActif)
+            : null;
+
         return view('integrations::pages.whatsapp', [
             'configure' => $whatsApp->estConfigure(),
             'modeleDefaut' => (string) config('integrations.whatsapp.modele_rituel'),
             'webhookUrl' => url('/passerelle/webhooks/whatsapp'),
             'conversations' => $conversations,
+            'contacts' => $contacts,
+            'contactActif' => $contactActif,
             'numeroActif' => $numeroActif,
             'messages' => $messages,
         ]);
+    }
+
+    public function creerContact(Request $request): RedirectResponse
+    {
+        $donnees = $request->validate([
+            'nom' => ['required', 'string', 'max:120'],
+            'numero' => ['required', 'string', 'max:30'],
+            'email' => ['nullable', 'email', 'max:180'],
+        ]);
+
+        $numero = preg_replace('/\D/', '', $donnees['numero']);
+        if (strlen($numero) < 8) {
+            return back()->with('alerte', 'Numéro invalide (format international, ex. 2250700000000).');
+        }
+
+        $contact = Contact::query()->updateOrCreate(
+            ['whatsapp' => $numero],
+            [
+                'nom' => trim($donnees['nom']),
+                'telephone' => $numero,
+                'email' => filled($donnees['email']) ? trim((string) $donnees['email']) : null,
+                'canal_prefere' => 'whatsapp',
+            ],
+        );
+
+        AuditLog::noter('whatsapp.contact_cree', $contact, ['numero' => $numero]);
+
+        return redirect()->route('integrations.whatsapp.index', ['numero' => $numero])->with('succes', "Contact « {$contact->nom} » enregistré.");
+    }
+
+    /**
+     * Synchronise les contacts de l'application (Contacts + Clients/Fournisseurs + Courriels).
+     */
+    private function contactsSynchronises()
+    {
+        $liste = collect();
+
+        foreach (Contact::query()->orderBy('nom')->get() as $c) {
+            $num = preg_replace('/\D/', '', (string) ($c->whatsapp ?: $c->telephone));
+            $liste->push([
+                'nom' => $c->nom,
+                'numero' => $num,
+                'email' => $c->email,
+                'source' => Contact::RELATIONS[$c->relation] ?? 'Contact',
+            ]);
+        }
+
+        foreach (Tiers::query()->where('actif', true)->orderBy('raison_sociale')->get() as $t) {
+            $num = preg_replace('/\D/', '', (string) ($t->whatsapp ?: $t->telephone));
+            if ($num === '' && blank($t->email)) {
+                continue;
+            }
+            $liste->push([
+                'nom' => $t->nomAffiche(),
+                'numero' => $num,
+                'email' => $t->email,
+                'source' => $t->type->libelle(),
+            ]);
+        }
+
+        foreach (Courriel::query()->select('expediteur_nom', 'expediteur_email')->distinct()->limit(100)->get() as $m) {
+            if (blank($m->expediteur_email)) {
+                continue;
+            }
+            $liste->push([
+                'nom' => $m->expediteur_nom ?: $m->expediteur_email,
+                'numero' => '',
+                'email' => $m->expediteur_email,
+                'source' => 'Mail',
+            ]);
+        }
+
+        return $liste
+            ->unique(fn (array $c): string => ($c['numero'] !== '' ? 'n:'.$c['numero'] : 'e:'.strtolower((string) $c['email'])))
+            ->sortBy('nom', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
     }
 
     public function envoyer(Request $request, WhatsApp $whatsApp): RedirectResponse
