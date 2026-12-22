@@ -114,7 +114,7 @@ class DonneesController extends Controller
             ->withQueryString());
     }
 
-    public function rapports(): JsonResponse
+    public function rapports(Request $request): JsonResponse
     {
         return response()->json(['data' => Rapport::query()->latest('jour')->latest('id')->limit(10)->get()->map(fn (Rapport $r): array => [
             'id' => $r->id,
@@ -122,7 +122,7 @@ class DonneesController extends Controller
             'jour' => $r->jour?->toDateString(),
             'titre' => $r->titre,
             'introduction' => $r->introduction,
-            'rubriques' => $r->rubriques,
+            'rubriques' => $r->pour($request->user())->rubriques,
         ])]);
     }
 

@@ -1,0 +1,263 @@
+<?php
+
+namespace Modules\Courriels\Services;
+
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Modules\Contacts\Models\Contact;
+use Modules\Core\Enums\Pole;
+use Modules\Courriels\Contracts\Resumeur;
+use Modules\Courriels\Enums\AttenduCourriel;
+use Modules\Courriels\Enums\CategorieCourriel;
+use Modules\Courriels\Enums\SignalCourriel;
+use Modules\Courriels\Enums\SuiviCourriel;
+use Modules\Courriels\Enums\TypeProposition;
+use Modules\Courriels\Enums\UrgenceCourriel;
+use Modules\Courriels\Exceptions\MoteurInjoignable;
+use Modules\Courriels\Models\Courriel;
+use Modules\Tiers\Models\Tiers;
+use Throwable;
+
+/**
+ * Fait lire chaque nouveau courriel une seule fois par Claude, puis range le
+ * résultat après l'avoir revérifié : classement, demande, échéance, signal,
+ * propositions. Rien d'autre n'est exécuté : une proposition attend la
+ * décision du propriétaire.
+ */
+class Tri
+{
+    /** Nombre de réponses inexploitables avant de renoncer à analyser un message. */
+    private const ESSAIS_MAX = 3;
+
+    /** Pannes d'affilée du moteur avant d'arrêter le passage. */
+    private const PANNES_MAX = 2;
+
+    private const PROPOSITIONS_MAX = 3;
+
+    public function __construct(private Resumeur $resumeur) {}
+
+    /**
+     * Analyse les courriels récents qui ne l'ont pas encore été, du plus récent
+     * au plus ancien, dans la limite du jour.
+     *
+     * @return int Nombre de courriels analysés
+     */
+    public function trierEnAttente(int $limite = 20): int
+    {
+        if (! $this->resumeur->estDisponible()) {
+            return 0;
+        }
+
+        $reste = (int) config('courriels.analyse.maximum_par_jour', 150) - Courriel::query()->where('analyse_le', '>=', today())->count();
+        $courriels = Courriel::query()
+            ->whereNull('analyse_le')
+            ->where('analyse_essais', '<', self::ESSAIS_MAX)
+            ->recusDepuis((int) config('courriels.analyse.jours', 7))
+            ->latest('recu_le')
+            ->limit(max(0, min($limite, $reste)))
+            ->get();
+
+        $analyses = 0;
+        $pannes = 0;
+        foreach ($courriels as $courriel) {
+            try {
+                $analyses += (int) $this->trier($courriel);
+                $pannes = 0;
+            } catch (MoteurInjoignable) {
+                if (++$pannes >= self::PANNES_MAX) {
+                    break;
+                }
+            }
+        }
+
+        return $analyses;
+    }
+
+    /**
+     * @throws MoteurInjoignable
+     */
+    public function trier(Courriel $courriel): bool
+    {
+        if ($this->vientDeDonald($courriel)) {
+            $courriel->update(['categorie' => CategorieCourriel::Automatique, 'analyse_le' => now()]);
+
+            return false;
+        }
+
+        $verrou = Cache::lock("courriel-analyse-{$courriel->id}", 300);
+        if (! $verrou->get()) {
+            return false;
+        }
+
+        try {
+            if ($courriel->fresh()?->analyse_le !== null) {
+                return false;
+            }
+
+            $analyse = $this->resumeur->analyser($this->pourLecture($courriel), $this->reperes($courriel));
+
+            if ($analyse === null || blank($analyse['resume'] ?? null)) {
+                $courriel->increment('analyse_essais');
+
+                return false;
+            }
+
+            DB::transaction(fn () => $this->ranger($courriel, $analyse));
+
+            return true;
+        } finally {
+            $verrou->release();
+        }
+    }
+
+    /**
+     * Briefings et rapports que Donald envoie dans la boîte du propriétaire.
+     */
+    private function vientDeDonald(Courriel $courriel): bool
+    {
+        return str_starts_with((string) $courriel->sujet, 'Donald · ')
+            && strcasecmp($courriel->expediteur_email, (string) config('mail.from.address')) === 0;
+    }
+
+    /**
+     * @return array{expediteur: string, adresse: string, repondre_a: ?string, destinataires: string, sujet: string, recu_le: string, corps: string, automatique: bool, pieces: list<string>}
+     */
+    private function pourLecture(Courriel $courriel): array
+    {
+        return [
+            'expediteur' => $courriel->expediteur(),
+            'adresse' => $courriel->expediteur_email,
+            'repondre_a' => $courriel->repondre_a,
+            'destinataires' => Str::limit((string) $courriel->destinataires, 500),
+            'sujet' => (string) $courriel->sujet,
+            'recu_le' => (string) $courriel->recu_le?->translatedFormat('l j F Y à H\hi'),
+            'corps' => (string) ($courriel->corps ?: $courriel->extrait),
+            'automatique' => $courriel->automatique,
+            'pieces' => collect($courriel->pieces_jointes ?? [])->pluck('nom')->filter()->map(fn (mixed $nom): string => (string) $nom)->values()->all(),
+        ];
+    }
+
+    /**
+     * Ce que l'application sait de l'expéditeur : fiche, contact, classement corrigé à la main.
+     *
+     * @return list<string>
+     */
+    private function reperes(Courriel $courriel): array
+    {
+        $reperes = [];
+        $adresses = array_unique([$courriel->expediteur_email, $courriel->adresseDeReponse()]);
+
+        $tiers = Tiers::query()->whereIn('email', $adresses)->first();
+        if ($tiers !== null) {
+            $reperes[] = "Fiche {$tiers->type->value} de l'application : {$tiers->raison_sociale}.";
+        }
+
+        $contact = Contact::query()->whereIn('email', $adresses)->first();
+        if ($contact !== null) {
+            $reperes[] = "Contact de l'application : {$contact->nom} (".mb_strtolower(Contact::RELATIONS[$contact->relation] ?? $contact->relation).').';
+        }
+
+        $correction = Courriel::query()
+            ->where('expediteur_email', $courriel->expediteur_email)
+            ->where('categorie_corrigee', true)
+            ->latest('recu_le')
+            ->first();
+        if ($correction?->categorie !== null) {
+            $reperes[] = "Constant a lui-même classé un message précédent de cet expéditeur dans « {$correction->categorie->value} » : garde cette catégorie sauf raison évidente.";
+        }
+
+        return $reperes;
+    }
+
+    /**
+     * @param  array<string, mixed>  $analyse
+     */
+    private function ranger(Courriel $courriel, array $analyse): void
+    {
+        $categorie = CategorieCourriel::tryFrom($this->texte($analyse['categorie'] ?? null, 30)) ?? CategorieCourriel::Automatique;
+        $attendu = $categorie->estSansSuite() ? AttenduCourriel::Rien : (AttenduCourriel::tryFrom($this->texte($analyse['attendu'] ?? null, 20)) ?? AttenduCourriel::Rien);
+        $signal = $categorie->estSansSuite() ? null : SignalCourriel::tryFrom($this->texte($analyse['signal'] ?? null, 20));
+        $suspect = ($analyse['suspect'] ?? false) === true;
+        $aSuivre = $attendu !== AttenduCourriel::Rien || $signal !== null;
+
+        $courriel->update([
+            'resume' => $this->texte($analyse['resume'], 1500),
+            'categorie' => $categorie,
+            'urgence' => $signal !== null ? UrgenceCourriel::Haute : (UrgenceCourriel::tryFrom($this->texte($analyse['urgence'] ?? null, 10)) ?? UrgenceCourriel::Normale),
+            'attendu' => $attendu,
+            'action' => $aSuivre ? ($this->texte($analyse['action'] ?? null, 250) ?: null) : null,
+            'echeance_le' => $aSuivre ? $this->date($analyse['echeance'] ?? null)?->startOfDay() : null,
+            'signal' => $signal,
+            'signal_extrait' => $signal !== null ? ($this->texte($analyse['signal_extrait'] ?? null, 280) ?: null) : null,
+            'suspect' => $suspect,
+            'suivi' => $aSuivre ? SuiviCourriel::ATraiter : SuiviCourriel::Aucun,
+            'analyse_le' => now(),
+        ]);
+
+        if ($categorie->estSansSuite()) {
+            return;
+        }
+
+        $propositions = array_slice(array_filter((array) ($analyse['propositions'] ?? []), is_array(...)), 0, self::PROPOSITIONS_MAX);
+        foreach ($propositions as $proposition) {
+            $this->proposer($courriel, $proposition, $suspect);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $proposition
+     */
+    private function proposer(Courriel $courriel, array $proposition, bool $suspect): void
+    {
+        $type = TypeProposition::tryFrom($this->texte($proposition['type'] ?? null, 20));
+        $titre = $this->texte($proposition['titre'] ?? null, 180);
+        $texte = $this->texte($proposition['texte'] ?? null, 8000);
+        $date = $this->date($proposition['date'] ?? null);
+
+        $utile = match ($type) {
+            TypeProposition::Tache => $titre !== '',
+            TypeProposition::RendezVous => $titre !== '' && ! $suspect && $date?->isFuture() === true,
+            // Jamais de réponse préparée à un message suspect ou à une adresse qui ne lit pas les réponses.
+            TypeProposition::Reponse => $texte !== '' && ! $suspect && $courriel->accepteUneReponse(),
+            null => false,
+        };
+
+        if (! $utile) {
+            return;
+        }
+
+        $courriel->propositions()->create([
+            'type' => $type,
+            'titre' => $type === TypeProposition::Reponse ? 'Répondre à '.Str::limit($courriel->expediteur(), 150) : $titre,
+            'pole' => Pole::tryFrom($this->texte($proposition['pole'] ?? null, 20)) ?? Pole::Cabinet,
+            'date_le' => $type === TypeProposition::Reponse ? null : $date,
+            'lieu' => $type === TypeProposition::RendezVous ? ($this->texte($proposition['lieu'] ?? null, 180) ?: null) : null,
+            'texte' => $type === TypeProposition::Reponse ? $texte : null,
+        ]);
+    }
+
+    private function texte(mixed $valeur, int $maximum): string
+    {
+        return is_string($valeur) ? mb_substr(trim($valeur), 0, $maximum) : '';
+    }
+
+    /**
+     * Date plausible (de 2 mois en arrière à 2 ans en avant), sinon null.
+     */
+    private function date(mixed $valeur): ?Carbon
+    {
+        if (! is_string($valeur) || ! preg_match('/^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2})?/', $valeur, $m)) {
+            return null;
+        }
+
+        try {
+            $date = Carbon::parse($m[0], config('app.timezone'));
+        } catch (Throwable) {
+            return null;
+        }
+
+        return $date->between(now()->subMonths(2), now()->addYears(2)) ? $date : null;
+    }
+}

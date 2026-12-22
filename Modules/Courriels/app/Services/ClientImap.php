@@ -4,6 +4,7 @@ namespace Modules\Courriels\Services;
 
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
+use Modules\Courriels\Contracts\BoiteAvecEnvoyes;
 use Modules\Courriels\Contracts\BoiteMail;
 use RuntimeException;
 
@@ -12,7 +13,7 @@ use RuntimeException;
  * LOGIN, SELECT, UID SEARCH, UID FETCH BODY.PEEK[] (le message reste non lu),
  * LOGOUT. Aucune commande d'écriture (STORE, COPY, EXPUNGE…) n'est émise.
  */
-class ClientImap implements BoiteMail
+class ClientImap implements BoiteAvecEnvoyes, BoiteMail
 {
     /** @var resource|null */
     private $flux = null;
@@ -115,6 +116,66 @@ class ClientImap implements BoiteMail
         } finally {
             $this->fermer();
         }
+    }
+
+    public function releverEnvoyes(?int $dernierUid, Carbon $depuis, int $maximum): ?array
+    {
+        if (! $this->estConfiguree()) {
+            throw new RuntimeException('Boîte mail non configurée.');
+        }
+
+        $this->ouvrir();
+
+        try {
+            $this->authentifier();
+            $dossier = $this->dossierEnvoyes();
+            if ($dossier === null) {
+                return null;
+            }
+
+            $this->commande('EXAMINE '.$this->chaine($dossier));
+            $uids = $this->rechercher($dernierUid !== null ? 'UID '.($dernierUid + 1).':*' : 'SINCE '.$depuis->format('d-M-Y'));
+            $uids = $dernierUid !== null
+                ? array_slice(array_values(array_filter($uids, fn (int $uid): bool => $uid > $dernierUid)), 0, $maximum)
+                : array_slice($uids, -$maximum);
+
+            $messages = [];
+            foreach ($uids as $uid) {
+                $reponse = $this->commande("UID FETCH {$uid} (BODY.PEEK[HEADER.FIELDS (DATE TO CC SUBJECT IN-REPLY-TO REFERENCES)])");
+                if (isset($reponse['litteraux'][0])) {
+                    $messages[] = ['uid' => $uid, 'entetes' => $reponse['litteraux'][0]];
+                }
+            }
+
+            return $messages;
+        } finally {
+            $this->fermer();
+        }
+    }
+
+    /**
+     * Dossier des messages envoyés : attribut \Sent (RFC 6154) s'il est annoncé, sinon nom usuel.
+     */
+    private function dossierEnvoyes(): ?string
+    {
+        $parNom = null;
+        foreach ($this->commande('LIST "" "*"')['lignes'] as $ligne) {
+            if (! preg_match('/^\*\s+LIST\s+\(([^)]*)\)\s+(?:"[^"]*"|NIL)\s+(?:"((?:[^"\\\\]|\\\\.)+)"|(\S+))/i', $ligne, $m)) {
+                continue;
+            }
+            $nom = ($m[2] ?? '') !== '' ? stripslashes($m[2]) : ($m[3] ?? '');
+            if ($nom === '' || stripos($m[1], '\\Noselect') !== false) {
+                continue;
+            }
+            if (preg_match('/\\\\Sent\b/i', $m[1])) {
+                return $nom;
+            }
+            if ($parNom === null && preg_match('#(^|[./])(sent|sent items|sent messages|envoy(&AOk-|e)s|(&AMk-|e)l(&AOk-|e)ments envoy(&AOk-|e)s|messages envoy(&AOk-|e)s)$#i', $nom)) {
+                $parNom = $nom;
+            }
+        }
+
+        return $parNom;
     }
 
     private function authentifier(): void

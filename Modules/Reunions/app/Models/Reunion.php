@@ -11,8 +11,11 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Modules\Core\Enums\Pole;
+use Modules\Core\Models\AuditLog;
 use Modules\Reunions\Database\Factories\ReunionFactory;
 use Modules\Reunions\Enums\StatutReunion;
+use Modules\Taches\Models\Tache;
+use Throwable;
 
 /**
  * Une réunion suivie par Donald : transcription, puis compte rendu.
@@ -178,5 +181,51 @@ class Reunion extends Model
             (array) ($this->rapport['actions'] ?? []),
             fn (mixed $action): bool => is_array($action) && filled($action['quoi'] ?? null),
         ));
+    }
+
+    /**
+     * Transforme les actions du compte rendu en tâches, une seule fois.
+     *
+     * @return int Nombre de tâches créées
+     */
+    public function creerTaches(): int
+    {
+        if ($this->taches_creees_at !== null) {
+            return 0;
+        }
+
+        $actions = $this->actions();
+        foreach ($actions as $action) {
+            $echeance = self::dateAction($action['echeance'] ?? null);
+
+            Tache::query()->create([
+                'titre' => mb_substr($action['quoi'], 0, 250),
+                'pole' => $this->pole,
+                'interlocuteur' => filled($action['qui'] ?? null) ? mb_substr((string) $action['qui'], 0, 150) : null,
+                'echeance_at' => $echeance,
+                'description' => 'Issue de la réunion « '.$this->titre.' » du '.$this->debut_at->format('d/m/Y').'.'
+                    .($echeance === null && filled($action['echeance'] ?? null) ? ' Échéance évoquée : '.$action['echeance'].'.' : ''),
+                'source' => 'reunion',
+                'reference_externe' => 'reunion:'.$this->id,
+            ]);
+        }
+
+        $this->update(['taches_creees_at' => now()]);
+        AuditLog::noter('reunion.taches_creees', $this, ['nombre' => count($actions)]);
+
+        return count($actions);
+    }
+
+    private static function dateAction(?string $texte): ?Carbon
+    {
+        if (blank($texte) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', trim($texte))) {
+            return null;
+        }
+
+        try {
+            return Carbon::createFromFormat('Y-m-d', trim($texte))->setTime(12, 0);
+        } catch (Throwable) {
+            return null;
+        }
     }
 }

@@ -21,9 +21,9 @@ class RapportController extends Controller
         ]);
     }
 
-    public function show(Rapport $rapport): View
+    public function show(Request $request, Rapport $rapport): View
     {
-        return view('rituels::pages.show', compact('rapport'));
+        return view('rituels::pages.show', ['rapport' => $rapport->pour($request->user())]);
     }
 
     public function lancer(Request $request, Rituel $rituel): RedirectResponse

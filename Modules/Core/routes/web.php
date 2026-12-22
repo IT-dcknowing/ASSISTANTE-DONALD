@@ -12,6 +12,7 @@ use Modules\Core\Http\Controllers\NotificationsController;
 use Modules\Core\Http\Controllers\ProfilController;
 use Modules\Core\Http\Controllers\ReglagesController;
 use Modules\Core\Http\Controllers\SecuriteController;
+use Modules\Core\Http\Controllers\SuiviController;
 
 Route::middleware('guest')->group(function () {
     Route::get('/connexion', [AuthController::class, 'formulaire'])->name('login');
@@ -31,6 +32,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/google/oauth/callback', [GoogleOAuthController::class, 'callback'])->name('google.oauth.callback');
     Route::get('/mes-connexions', MesConnexionsController::class)->middleware('can:lire-courriels')->name('core.mes-connexions');
     Route::get('/', AujourdhuiController::class)->name('core.aujourdhui');
+    Route::middleware('can:suivre')->prefix('a-suivre')->name('core.suivi')->group(function () {
+        Route::get('/', [SuiviController::class, 'index']);
+        Route::post('/agir', [SuiviController::class, 'agir'])->name('.agir');
+        Route::post('/reporter', [SuiviController::class, 'reporter'])->name('.reporter');
+        Route::post('/ecarter', [SuiviController::class, 'ecarter'])->name('.ecarter');
+    });
     Route::post('/deconnexion', [AuthController::class, 'deconnexion'])->name('core.deconnexion');
     Route::get('/reglages', [ReglagesController::class, 'index'])->name('core.reglages');
     Route::put('/reglages', [ReglagesController::class, 'update'])->name('core.reglages.update');

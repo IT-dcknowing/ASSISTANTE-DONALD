@@ -9,12 +9,14 @@ use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
 use Modules\Core\Support\Panneaux;
 use Modules\Core\Support\Rubriques;
+use Modules\Core\Support\Veilles;
 use Modules\Finances\Models\Mouvement;
 use Modules\Finances\Models\PaiementRecurrent;
 use Modules\Finances\Outils\AjouterPaiementRecurrent;
 use Modules\Finances\Outils\EnregistrerMouvement;
 use Modules\Finances\Outils\SoldesTresorerie;
 use Modules\Finances\Services\Tresorerie;
+use Modules\Finances\Veille\FinancesASuivre;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class FinancesServiceProvider extends ModuleServiceProvider
@@ -38,6 +40,8 @@ class FinancesServiceProvider extends ModuleServiceProvider
         $this->app->make(Panneaux::class)->ajouter('finances.echeances', 'finances::panneaux.echeances', fn (): array => [
             'paiements' => PaiementRecurrent::query()->where('actif', true)->where('prochaine_echeance', '<=', now()->addDays(10))->orderBy('prochaine_echeance')->limit(6)->get(),
         ], 30, 'laterale');
+
+        $this->app->make(Veilles::class)->ajouter('finances', 'Finances', FinancesASuivre::class, 40, dansRituels: true);
 
         $this->app->make(Rubriques::class)->ajouter('finances', ['briefing', 'rapport'], function (string $rituel, Carbon $jour): ?array {
             if ($rituel === 'briefing') {

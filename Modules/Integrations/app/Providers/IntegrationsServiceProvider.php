@@ -5,6 +5,7 @@ namespace Modules\Integrations\Providers;
 use Illuminate\Notifications\ChannelManager;
 use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
+use Modules\Core\Support\Veilles;
 use Modules\Integrations\Contracts\TaskFlow;
 use Modules\Integrations\Notifications\CanalWhatsApp;
 use Modules\Integrations\Outils\AgirApplicationFlow;
@@ -17,6 +18,7 @@ use Modules\Integrations\Outils\LireWhatsApp;
 use Modules\Integrations\Outils\ModifierTacheTaskFlow;
 use Modules\Integrations\Outils\SupprimerTacheTaskFlow;
 use Modules\Integrations\Services\TaskFlowHttp;
+use Modules\Integrations\Veille\WhatsAppASuivre;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class IntegrationsServiceProvider extends ModuleServiceProvider
@@ -49,6 +51,7 @@ class IntegrationsServiceProvider extends ModuleServiceProvider
 
         $this->app->make(Navigation::class)->ajouter('connexions', 'État des services', 'integrations.connexions', 'applications', 25, groupe: 'plateforme', autorisation: 'administrer', espace: Navigation::ESPACE_ADMINISTRATION);
         $this->app->make(Navigation::class)->ajouter('whatsapp', 'WhatsApp', 'integrations.whatsapp.index', 'telephone', 20, groupe: 'pilotage', autorisation: 'lire-courriels');
+        $this->app->make(Veilles::class)->ajouter('whatsapp', 'WhatsApp', WhatsAppASuivre::class, 22, externe: true);
         $this->app->make(Outils::class)->enregistrer(
             ConsulterTaskFlow::class,
             CreerTacheTaskFlow::class,

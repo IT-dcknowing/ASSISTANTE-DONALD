@@ -6,6 +6,9 @@ use Modules\Courriels\Http\Controllers\CourrielsController;
 
 Route::middleware(['auth', 'can:lire-courriels'])->prefix('courriels')->name('courriels.')->group(function () {
     Route::get('/', [CourrielsController::class, 'index'])->name('index');
+    Route::get('/{courriel}', [CourrielsController::class, 'show'])->whereNumber('courriel')->name('show');
+    Route::post('/{courriel}/suivi', [CourrielsController::class, 'suivre'])->whereNumber('courriel')->name('suivi');
+    Route::post('/propositions/{proposition}', [CourrielsController::class, 'decider'])->whereNumber('proposition')->name('proposition');
     Route::get('/{courriel}/pieces/{index}', [CourrielsController::class, 'telechargerPiece'])->whereNumber(['courriel', 'index'])->name('piece');
     Route::post('/relever', [CourrielsController::class, 'relever'])->middleware('throttle:6,1')->name('relever');
     Route::post('/synthese', [CourrielsController::class, 'synthetiser'])->middleware('throttle:20,1')->name('synthese');

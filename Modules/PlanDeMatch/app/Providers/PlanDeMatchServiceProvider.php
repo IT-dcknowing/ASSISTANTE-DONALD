@@ -7,8 +7,10 @@ use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
 use Modules\Core\Support\Panneaux;
 use Modules\Core\Support\Rubriques;
+use Modules\Core\Support\Veilles;
 use Modules\PlanDeMatch\Models\Routine;
 use Modules\PlanDeMatch\Outils\PointerRoutine;
+use Modules\PlanDeMatch\Veille\PlanASuivre;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class PlanDeMatchServiceProvider extends ModuleServiceProvider
@@ -34,6 +36,8 @@ class PlanDeMatchServiceProvider extends ModuleServiceProvider
 
             return ['routines' => $routines, 'chaines' => $routines->mapWithKeys(fn (Routine $r) => [$r->id => $r->chaine()])];
         }, 30);
+
+        $this->app->make(Veilles::class)->ajouter('plan', 'Projets et habitudes', PlanASuivre::class, 60);
 
         $this->app->make(Rubriques::class)->ajouter('routines', ['briefing', 'rapport'], function (string $rituel, Carbon $jour): ?array {
             $routines = Routine::query()->orderBy('heure_debut')->get()->filter->estPrevueLe($jour)->values();
