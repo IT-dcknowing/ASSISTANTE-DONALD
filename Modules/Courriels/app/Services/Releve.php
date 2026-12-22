@@ -4,14 +4,18 @@ namespace Modules\Courriels\Services;
 
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Modules\Core\Models\Setting;
+use Modules\Courriels\Contracts\BoiteAvecEnvoyes;
 use Modules\Courriels\Contracts\BoiteMail;
-use Modules\Courriels\Jobs\ResumerCourriel;
 use Modules\Courriels\Models\BoiteMailConfig;
 use Modules\Courriels\Models\Courriel;
+use Modules\Courriels\Models\CourrielEnvoye;
 use Modules\Courriels\Support\MessageMime;
+use Throwable;
 
 /**
- * Relève les nouveaux messages de la boîte mail, les range, puis les fait résumer.
+ * Relève les nouveaux messages des boîtes mail et les range, puis lit les
+ * en-têtes des messages envoyés pour savoir ce qui a reçu une réponse.
  */
 class Releve
 {
@@ -27,22 +31,92 @@ class Releve
 
     /**
      * Relève la boîte principale (si configurée) puis toutes les boîtes actives (Mail DCK / Mail Google).
+     * Une boîte en panne n'empêche pas de relever les autres ; l'erreur ne
+     * remonte que si aucune boîte n'a pu être lue.
      */
     public function releverTout(): int
     {
-        $total = 0;
-
-        if ($this->boite->estConfiguree()) {
-            $total += $this->releverDepuis($this->boite);
+        /** @var list<array{0: BoiteMail, 1: ?BoiteMailConfig}> $boites */
+        $boites = $this->boite->estConfiguree() ? [[$this->boite, null]] : [];
+        foreach (BoiteMailConfig::query()->where('actif', true)->get() as $boiteConfig) {
+            $boites[] = [new ClientImap($boiteConfig->versConfigImap(), (int) config('courriels.releve.taille_max', 2_000_000)), $boiteConfig];
         }
 
-        foreach (BoiteMailConfig::query()->where('actif', true)->get() as $boiteConfig) {
-            $client = new ClientImap($boiteConfig->versConfigImap());
-            $total += $this->releverDepuis($client, $boiteConfig);
-            $boiteConfig->forceFill(['derniere_releve_at' => now()])->saveQuietly();
+        $total = 0;
+        $lues = 0;
+        $panne = null;
+        foreach ($boites as [$boite, $boiteConfig]) {
+            try {
+                $total += $this->releverDepuis($boite, $boiteConfig);
+                $boiteConfig?->forceFill(['derniere_releve_at' => now()])->saveQuietly();
+                $lues++;
+            } catch (Throwable $exception) {
+                report($exception);
+                $panne = $exception;
+
+                continue;
+            }
+            $this->releverEnvoyes($boite, $boiteConfig?->dossierCle() ?? $boite->dossier());
+        }
+
+        if ($lues === 0 && $panne !== null) {
+            throw $panne;
         }
 
         return $total;
+    }
+
+    /**
+     * En-têtes des messages envoyés depuis la boîte. Sans incidence sur la
+     * relève : si le dossier est absent ou illisible, on le note seulement.
+     */
+    private function releverEnvoyes(BoiteMail $boite, string $cle): void
+    {
+        if (! $boite instanceof BoiteAvecEnvoyes) {
+            return;
+        }
+
+        $dossier = Str::limit($cle, 160, '').':envoyes';
+        $dernierUid = CourrielEnvoye::query()->where('dossier', $dossier)->max('uid');
+
+        try {
+            $messages = $boite->releverEnvoyes(
+                $dernierUid !== null ? (int) $dernierUid : null,
+                today()->subDays((int) config('courriels.releve.premiers_jours', 7)),
+                (int) config('courriels.releve.maximum', 100),
+            );
+        } catch (Throwable $exception) {
+            report($exception);
+            $messages = null;
+        }
+
+        self::noterVisibilite($cle, $messages !== null);
+
+        foreach ($messages ?? [] as $message) {
+            CourrielEnvoye::query()->firstOrCreate(
+                ['dossier' => $dossier, 'uid' => $message['uid']],
+                MessageMime::analyserEnvoye($message['entetes']),
+            );
+        }
+    }
+
+    /**
+     * Boîtes (clé de dossier) dont les réponses envoyées sont invisibles pour
+     * l'application : l'écran le dit, et les rappels en tiennent compte.
+     *
+     * @return list<string>
+     */
+    public static function envoyesInvisibles(): array
+    {
+        return array_keys(array_filter((array) Setting::lire('courriels.envoyes_visibles', []), fn (mixed $visible): bool => $visible === false));
+    }
+
+    private static function noterVisibilite(string $cle, bool $visible): void
+    {
+        $etats = (array) Setting::lire('courriels.envoyes_visibles', []);
+        if (($etats[$cle] ?? null) !== $visible) {
+            Setting::ecrire('courriels.envoyes_visibles', [...$etats, $cle => $visible]);
+        }
     }
 
     public function releverDepuis(BoiteMail $boite, ?BoiteMailConfig $boiteConfig = null): int
@@ -97,21 +171,5 @@ class Releve
         }
 
         return $nouveaux;
-    }
-
-    /**
-     * Résume les courriels récents qui n'ont pas encore de résumé.
-     *
-     * @return int Nombre de courriels traités
-     */
-    public function resumerEnAttente(int $limite = 20): int
-    {
-        $ids = Courriel::query()->whereNull('resume')->recusDepuis(30)->latest('recu_le')->limit($limite)->pluck('id');
-
-        foreach ($ids as $id) {
-            ResumerCourriel::dispatchSync($id);
-        }
-
-        return $ids->count();
     }
 }

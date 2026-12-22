@@ -7,12 +7,14 @@ use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
 use Modules\Core\Support\Panneaux;
 use Modules\Core\Support\Rubriques;
+use Modules\Core\Support\Veilles;
 use Modules\Taches\Enums\StatutTache;
 use Modules\Taches\Models\Tache;
 use Modules\Taches\Outils\CreerTache;
 use Modules\Taches\Outils\ListerTaches;
 use Modules\Taches\Outils\MettreAJourTache;
 use Modules\Taches\Outils\SupprimerTache;
+use Modules\Taches\Veille\TachesASuivre;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class TachesServiceProvider extends ModuleServiceProvider
@@ -43,6 +45,8 @@ class TachesServiceProvider extends ModuleServiceProvider
         }, 20);
 
         $panneaux->ajouter('taches.parole', 'taches::panneaux.parole', fn (): array => self::paroleTenue(), 10, 'laterale');
+
+        $this->app->make(Veilles::class)->ajouter('taches', 'Tâches', TachesASuivre::class, 30, dansRituels: true);
 
         $this->app->make(Rubriques::class)->ajouter('taches', ['briefing', 'relance', 'rapport', 'preparation'], function (string $rituel, Carbon $jour): ?array {
             $ligne = fn (Tache $t): string => trim(($t->echeance_at && $t->echeance_at->isSameDay($jour) ? $t->echeance_at->format('H\hi').' · ' : '').$t->titre.' ['.$t->pole->court().', '.$t->priorite->libelle().']'.($t->estEnRetard() ? ' — en retard' : ''));

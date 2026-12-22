@@ -79,7 +79,8 @@ class Rituel
 
         try {
             $consigne = "Rédige en 2 ou 3 phrases maximum, à l'oral, le mot d'introduction du rituel « {$rapport->titre} ». Pas de liste, pas d'outil : le détail suit. Va à l'essentiel (priorité n°1, alerte éventuelle).";
-            $resume = (clone $rapport)->enTexte();
+            // Le moteur dispose d'outils et personne ne relit : le texte des courriels et messages ne lui est pas transmis.
+            $resume = (clone $rapport)->enTexte(sansExterne: true);
 
             return $this->moteur->repondre(new Conversation, $resume, $consigne)->texte ?: $defaut;
         } catch (Throwable $exception) {

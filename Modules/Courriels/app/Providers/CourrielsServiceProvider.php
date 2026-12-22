@@ -10,13 +10,21 @@ use Modules\Core\Enums\Role;
 use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
 use Modules\Core\Support\Rubriques;
+use Modules\Core\Support\Veilles;
 use Modules\Courriels\Console\ReleverCourriels;
 use Modules\Courriels\Contracts\BoiteMail;
 use Modules\Courriels\Contracts\Resumeur;
+use Modules\Courriels\Enums\CategorieCourriel;
+use Modules\Courriels\Enums\SuiviCourriel;
 use Modules\Courriels\Models\Courriel;
+use Modules\Courriels\Outils\LireContenuCourriel;
 use Modules\Courriels\Outils\LireCourriels;
+use Modules\Courriels\Outils\TraiterCourriel;
+use Modules\Courriels\Outils\TraiterPropositionCourriel;
 use Modules\Courriels\Services\ClientImap;
 use Modules\Courriels\Services\ResumeurClaude;
+use Modules\Courriels\Veille\CourrielsASuivre;
+use Modules\Courriels\Veille\EnvoisASuivre;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class CourrielsServiceProvider extends ModuleServiceProvider
@@ -60,27 +68,38 @@ class CourrielsServiceProvider extends ModuleServiceProvider
         Gate::define('gerer-boites-mail', fn (User $utilisateur): bool => $utilisateur->role === Role::SuperAdmin && $utilisateur->actif);
 
         $this->app->make(Navigation::class)->ajouter('courriels', 'Mail', 'courriels.index', 'mail', 19, groupe: 'pilotage', autorisation: 'lire-courriels');
-        $this->app->make(Outils::class)->enregistrer(LireCourriels::class);
+        $this->app->make(Outils::class)->enregistrer(LireCourriels::class, LireContenuCourriel::class, TraiterCourriel::class, TraiterPropositionCourriel::class);
+
+        $veilles = $this->app->make(Veilles::class);
+        $veilles->ajouter('courriels', 'Courriels', CourrielsASuivre::class, 20, externe: true);
+        $veilles->ajouter('envois', 'E-mails à envoyer', EnvoisASuivre::class, 21);
 
         $this->app->make(Rubriques::class)->ajouter('courriels', ['briefing'], function (string $rituel, Carbon $jour): ?array {
-            $courriels = Courriel::query()
+            $tous = Courriel::query()
                 ->whereBetween('recu_le', [$jour->copy()->subDay()->startOfDay(), $jour])
                 ->latest('recu_le')
                 ->get();
 
-            if ($courriels->isEmpty()) {
+            if ($tous->isEmpty()) {
                 return null;
             }
 
+            // Ceux qui attendent un retour sont dans la rubrique du suivi ; les infolettres se comptent.
+            [$secondaires, $courriels] = $tous->where('suivi', '!=', SuiviCourriel::ATraiter)
+                ->partition(fn (Courriel $c): bool => in_array($c->categorie?->value, CategorieCourriel::secondaires(), true));
+
             return [
-                'titre' => 'Courriels reçus ('.$courriels->count().')',
+                'titre' => 'Courriels reçus ('.$tous->count().')',
+                'externe' => true,
                 'lignes' => $courriels->groupBy('expediteur_email')->take(8)->map(function ($messages): string {
                     /** @var Courriel $dernier */
                     $dernier = $messages->first();
                     $nombre = $messages->count() > 1 ? ' ('.$messages->count().' messages)' : '';
 
                     return $dernier->expediteur().$nombre.' : '.($dernier->resume ?: $dernier->sujet ?: 'sans objet');
-                })->values()->all(),
+                })->values()
+                    ->when($secondaires->isNotEmpty(), fn ($lignes) => $lignes->push($secondaires->count().' message(s) automatique(s) ou infolettre(s), rien à faire.'))
+                    ->all(),
             ];
         }, 25);
     }

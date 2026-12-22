@@ -5,7 +5,8 @@ namespace Modules\Core\Notifications;
 use Illuminate\Notifications\Notification;
 
 /**
- * Notification autonome émise par Donald (rendez-vous imminent, tâche en retard ou non bouclée).
+ * Alerte ou rappel que Donald adresse de lui-même au propriétaire : cloche de
+ * l'application, et son WhatsApp si le canal est activé (core.rappels.canaux).
  */
 class RappelAutonomeNotification extends Notification
 {
@@ -14,6 +15,7 @@ class RappelAutonomeNotification extends Notification
         public string $message,
         public string $categorie = 'rappel',
         public ?string $lien = null,
+        public bool $alerte = false,
     ) {}
 
     /**
@@ -21,7 +23,7 @@ class RappelAutonomeNotification extends Notification
      */
     public function via(object $notifiable): array
     {
-        return ['database'];
+        return array_values((array) config('core.rappels.canaux', ['database']));
     }
 
     /**
@@ -31,9 +33,23 @@ class RappelAutonomeNotification extends Notification
     {
         return [
             'titre' => $this->titre,
+            'resume' => $this->message,
             'message' => $this->message,
             'categorie' => $this->categorie,
             'lien' => $this->lien,
+            'alerte' => $this->alerte,
+        ];
+    }
+
+    /**
+     * @return array{texte: string, titre: string, resume: string}
+     */
+    public function toWhatsApp(object $notifiable): array
+    {
+        return [
+            'texte' => trim("*{$this->titre}*\n\n{$this->message}\n\n{$this->lien}"),
+            'titre' => $this->titre,
+            'resume' => (string) preg_replace('/\s+/', ' ', $this->message ?: $this->titre),
         ];
     }
 }

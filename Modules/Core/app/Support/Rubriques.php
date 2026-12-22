@@ -19,7 +19,7 @@ class Rubriques
 
     /**
      * @param  list<string>  $rituels  briefing | relance | rapport | preparation
-     * @param  Closure(string, Carbon): (array{titre: string, lignes: list<string>, alerte?: bool}|null)  $fabrique
+     * @param  Closure(string, Carbon): (array{titre: string, lignes: list<string>, alerte?: bool, externe?: bool}|null)  $fabrique  « externe » : lignes tirées de messages de tiers
      */
     public function ajouter(string $cle, array $rituels, Closure $fabrique, int $ordre = 50): void
     {
@@ -27,7 +27,7 @@ class Rubriques
     }
 
     /**
-     * @return list<array{cle: string, titre: string, lignes: list<string>, alerte: bool}>
+     * @return list<array{cle: string, titre: string, lignes: list<string>, alerte: bool, externe: bool}>
      */
     public function pour(string $rituel, Carbon $jour): array
     {
@@ -44,7 +44,7 @@ class Rubriques
                 continue;
             }
             if ($contenu !== null) {
-                $resultat[] = ['cle' => $cle, 'titre' => $contenu['titre'], 'lignes' => $contenu['lignes'], 'alerte' => $contenu['alerte'] ?? false];
+                $resultat[] = ['cle' => $cle, 'titre' => $contenu['titre'], 'lignes' => $contenu['lignes'], 'alerte' => $contenu['alerte'] ?? false, 'externe' => $contenu['externe'] ?? false];
             }
         }
 

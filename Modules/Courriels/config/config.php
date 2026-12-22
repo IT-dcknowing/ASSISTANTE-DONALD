@@ -27,4 +27,14 @@ return [
         'maximum' => 100,
         'taille_max' => 2_000_000,
     ],
+
+    /*
+    | Lecture par Claude : un seul appel par message, jamais répété. Les
+    | messages reçus il y a plus de N jours ne sont pas analysés, et le nombre
+    | d'analyses par jour est plafonné (maîtrise du coût de l'API).
+    */
+    'analyse' => [
+        'jours' => (int) env('COURRIELS_ANALYSE_JOURS', 7),
+        'maximum_par_jour' => (int) env('COURRIELS_ANALYSE_MAX_JOUR', 150),
+    ],
 ];

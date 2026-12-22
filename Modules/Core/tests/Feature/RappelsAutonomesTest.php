@@ -31,12 +31,16 @@ class RappelsAutonomesTest extends TestCase
             'echeance_at' => today()->subDay(),
         ]);
 
+        // Au fil de l'eau : seulement ce qui ne peut pas attendre.
         $this->artisan('donald:notifications:verifier')->assertSuccessful();
+        $this->assertSame(['Rendez-vous imminent : RDV Banque NSIA'], $proprietaire->notifications()->get()->pluck('data.titre')->all());
 
+        // Aux heures de rappel : ce qui traîne.
+        $this->artisan('donald:notifications:verifier', ['--rappels' => true])->assertSuccessful();
         $this->assertSame(2, $proprietaire->notifications()->count());
 
-        // Second passage immédiat : aucun doublon créé.
-        $this->artisan('donald:notifications:verifier')->assertSuccessful();
+        // Nouveaux passages immédiats : aucun doublon créé.
+        $this->artisan('donald:notifications:verifier', ['--rappels' => true])->assertSuccessful();
         $this->assertSame(2, $proprietaire->notifications()->count());
     }
 }

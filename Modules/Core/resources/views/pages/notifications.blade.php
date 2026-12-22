@@ -10,7 +10,7 @@
                 <span class="feu {{ $notification->read_at ? 'bg-trait' : 'feu-orange' }}"></span>
                 <span class="flex-1 min-w-0">
                     <span class="font-bold block">{{ $notification->data['titre'] ?? 'Notification' }}</span>
-                    <span class="text-sm muted block truncate">{{ $notification->data['resume'] ?? '' }}</span>
+                    <span class="text-sm muted block line-clamp-2">{{ $notification->data['resume'] ?? $notification->data['message'] ?? '' }}</span>
                 </span>
                 <span class="aide">{{ $notification->created_at->diffForHumans() }}</span>
             </a>

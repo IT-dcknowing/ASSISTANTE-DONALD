@@ -17,22 +17,57 @@ class MessageMime
     private const CORPS_MAX = 20000;
 
     /**
-     * @return array{message_id: ?string, expediteur_nom: ?string, expediteur_email: string, destinataires: ?string, sujet: ?string, recu_le: ?Carbon, corps: string}
+     * @return array{message_id: ?string, expediteur_nom: ?string, expediteur_email: string, repondre_a: ?string, destinataires: ?string, sujet: ?string, recu_le: ?Carbon, corps: string, automatique: bool}
      */
     public static function analyser(string $brut): array
     {
         [$entetes, $corps] = self::separer($brut);
         [$nom, $email] = self::adresse(self::decoder($entetes['from'] ?? ''));
+        [, $repondreA] = self::adresse(self::decoder($entetes['reply-to'] ?? ''));
 
         return [
             'message_id' => isset($entetes['message-id']) ? mb_substr(trim($entetes['message-id']), 0, 255) : null,
             'expediteur_nom' => $nom,
             'expediteur_email' => $email,
+            'repondre_a' => $repondreA !== 'inconnu' && $repondreA !== $email ? mb_substr($repondreA, 0, 255) : null,
             'destinataires' => isset($entetes['to']) ? mb_substr(self::decoder($entetes['to']), 0, 2000) : null,
             'sujet' => isset($entetes['subject']) ? mb_substr(self::decoder($entetes['subject']), 0, 500) : null,
             'recu_le' => self::date($entetes['date'] ?? null),
             'corps' => mb_substr(self::nettoyer(self::texte($entetes, $corps)), 0, self::CORPS_MAX),
+            'automatique' => self::estAutomatique($entetes),
         ];
+    }
+
+    /**
+     * En-têtes d'un message envoyé (son texte n'est pas lu).
+     *
+     * @return array{en_reponse_a: ?string, destinataires: ?string, sujet: ?string, envoye_le: ?Carbon}
+     */
+    public static function analyserEnvoye(string $brut): array
+    {
+        [$entetes] = self::separer($brut);
+        $references = trim(($entetes['in-reply-to'] ?? '').' '.($entetes['references'] ?? ''));
+        $destinataires = trim(self::decoder($entetes['to'] ?? '').', '.self::decoder($entetes['cc'] ?? ''), ', ');
+
+        return [
+            'en_reponse_a' => $references !== '' ? mb_substr($references, 0, 10000) : null,
+            'destinataires' => $destinataires !== '' ? mb_substr($destinataires, 0, 2000) : null,
+            'sujet' => isset($entetes['subject']) ? mb_substr(self::decoder($entetes['subject']), 0, 500) : null,
+            'envoye_le' => self::date($entetes['date'] ?? null),
+        ];
+    }
+
+    /**
+     * Envoi en nombre ou automatique (infolettre, liste, logiciel), d'après les en-têtes.
+     *
+     * @param  array<string, string>  $entetes
+     */
+    private static function estAutomatique(array $entetes): bool
+    {
+        return isset($entetes['list-unsubscribe'])
+            || isset($entetes['list-id'])
+            || in_array(strtolower($entetes['precedence'] ?? ''), ['bulk', 'list', 'junk'], true)
+            || ! in_array(strtolower($entetes['auto-submitted'] ?? 'no'), ['', 'no'], true);
     }
 
     /**
