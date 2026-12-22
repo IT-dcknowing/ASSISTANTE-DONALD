@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -21,10 +20,8 @@ use Modules\Reunions\Jobs\GenererRapport;
 use Modules\Reunions\Jobs\TranscrireMorceau;
 use Modules\Reunions\Models\Reunion;
 use Modules\Reunions\Models\SegmentReunion;
-use Modules\Taches\Models\Tache;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use Throwable;
 
 class ReunionsController extends Controller
 {
@@ -263,26 +260,7 @@ class ReunionsController extends Controller
             return back()->with('alerte', 'Les tâches de cette réunion ont déjà été créées.');
         }
 
-        $actions = $reunion->actions();
-        foreach ($actions as $action) {
-            $echeance = $this->date($action['echeance'] ?? null);
-
-            Tache::query()->create([
-                'titre' => mb_substr($action['quoi'], 0, 250),
-                'pole' => $reunion->pole,
-                'interlocuteur' => filled($action['qui'] ?? null) ? mb_substr((string) $action['qui'], 0, 150) : null,
-                'echeance_at' => $echeance,
-                'description' => 'Issue de la réunion « '.$reunion->titre.' » du '.$reunion->debut_at->format('d/m/Y').'.'
-                    .($echeance === null && filled($action['echeance'] ?? null) ? ' Échéance évoquée : '.$action['echeance'].'.' : ''),
-                'source' => 'reunion',
-                'reference_externe' => 'reunion:'.$reunion->id,
-            ]);
-        }
-
-        $reunion->update(['taches_creees_at' => now()]);
-        AuditLog::noter('reunion.taches_creees', $reunion, ['nombre' => count($actions)]);
-
-        return back()->with('succes', count($actions).' tâche(s) créée(s) à partir du compte rendu.');
+        return back()->with('succes', $reunion->creerTaches().' tâche(s) créée(s) à partir du compte rendu.');
     }
 
     /**
@@ -312,18 +290,5 @@ class ReunionsController extends Controller
         $reunion->delete();
 
         return redirect()->route('reunions.index')->with('succes', 'Réunion supprimée.');
-    }
-
-    private function date(?string $texte): ?Carbon
-    {
-        if (blank($texte) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', trim($texte))) {
-            return null;
-        }
-
-        try {
-            return Carbon::createFromFormat('Y-m-d', trim($texte))->setTime(12, 0);
-        } catch (Throwable) {
-            return null;
-        }
     }
 }

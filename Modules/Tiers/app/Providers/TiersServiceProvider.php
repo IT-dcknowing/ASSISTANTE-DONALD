@@ -6,6 +6,7 @@ use Illuminate\Support\Carbon;
 use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
 use Modules\Core\Support\Rubriques;
+use Modules\Core\Support\Veilles;
 use Modules\Tiers\Models\Mission;
 use Modules\Tiers\Outils\EcheancesMissions;
 use Modules\Tiers\Outils\EnregistrerMission;
@@ -13,6 +14,7 @@ use Modules\Tiers\Outils\EnregistrerTiers;
 use Modules\Tiers\Outils\RechercherTiers;
 use Modules\Tiers\Outils\SupprimerMission;
 use Modules\Tiers\Outils\SupprimerTiers;
+use Modules\Tiers\Veille\MissionsASuivre;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class TiersServiceProvider extends ModuleServiceProvider
@@ -38,6 +40,8 @@ class TiersServiceProvider extends ModuleServiceProvider
         $outils = $this->app->make(Outils::class);
         $outils->enregistrer(RechercherTiers::class);
         $outils->enregistrer(EcheancesMissions::class, EnregistrerTiers::class, SupprimerTiers::class, EnregistrerMission::class, SupprimerMission::class);
+
+        $this->app->make(Veilles::class)->ajouter('missions', 'Échéances clients', MissionsASuivre::class, 25, dansRituels: true);
 
         $this->app->make(Rubriques::class)->ajouter('missions', ['briefing', 'preparation'], function (string $rituel, Carbon $jour): ?array {
             $missions = Mission::query()->with('tiers:id,raison_sociale,sigle')

@@ -66,9 +66,14 @@ class CourrielsTest extends TestCase
                 return $this->disponible;
             }
 
-            public function resumer(string $expediteur, string $sujet, string $corps): ?string
+            public function analyser(array $courriel, array $reperes = []): ?array
             {
-                return "Résumé : {$sujet}";
+                return ['resume' => "Résumé : {$courriel['sujet']}"];
+            }
+
+            public function detailler(string $expediteur, string $sujet, string $corps, ?string $question = null): ?string
+            {
+                return null;
             }
 
             public function synthetiser(string $expediteur, array $messages): ?string

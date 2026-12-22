@@ -41,4 +41,13 @@ return [
         'seuil' => (int) env('DONALDE_SONDES_SEUIL', 8),
         'blocage_minutes' => (int) env('DONALDE_SONDES_BLOCAGE', 60),
     ],
+
+    /*
+    | Alertes et rappels autonomes, adressés au seul propriétaire. « database »
+    | alimente la cloche ; ajouter « whatsapp » pour les recevoir aussi sur son
+    | WhatsApp. Les heures et le délai se règlent dans l'écran Réglages.
+    */
+    'rappels' => [
+        'canaux' => array_filter(explode(',', (string) env('DONALDE_CANAUX_RAPPELS', 'database'))),
+    ],
 ];

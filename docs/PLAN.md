@@ -28,8 +28,30 @@ Core ne connaît aucun autre module. Chaque module s'y **inscrit** dans son `Ser
 | `Panneaux` | Cartes de l'écran « Aujourd'hui » | Tâches du jour, Agenda, Échéances |
 | `Outils` | Outils que Claude peut appeler | `creer_tache`, `proposer_mouvement`, `preparer_message` |
 | `Rubriques` | Sections des briefings et rapports | Tâches, Agenda, Finances, Routines |
+| `Veilles` | Points à suivre : ce qui attend le propriétaire, avec la prochaine étape proposée | Tâches en retard, courriels sans réponse, échéances clients |
 
-Désactiver un module dans `modules_statuses.json` retire proprement son menu, ses cartes, ses outils et ses rubriques.
+Désactiver un module dans `modules_statuses.json` retire proprement son menu, ses cartes, ses outils, ses rubriques et ses points à suivre.
+
+### Suivi autonome (« À suivre »)
+
+`Modules\Core\Services\Suivi` lit toutes les sources déclarées dans `Veilles` et décide quand en parler :
+
+- **aussitôt, une seule fois** pour ce qui ne peut pas attendre (rendez-vous dans la demi-heure, courriel urgent, alerte fiscale, sociale ou de paiement) ;
+- **en un seul rappel groupé**, à deux heures réglables (10h et 15h), pour ce qui traîne ; trois rappels au plus par point, puis il reste listé sans être répété ;
+- jamais pour un point réglé, reporté ou mis de côté.
+
+| Domaine | Ce que Donald remarque | Prochaine étape proposée |
+| --- | --- | --- |
+| Mail | Demande sans réponse après 48 h (24 h si urgent) ou la veille de l'échéance ; boîte qui ne se relève plus ; e-mail préparé non envoyé | Tâche, rendez-vous ou réponse prête à relire |
+| Tâches | En retard ; « en attente » sans nouvelles depuis 7 jours | Reporter, abandonner, relancer |
+| Agenda | Rendez-vous imminent ; chevauchement dans les 7 jours | Ouvrir l'agenda |
+| Clients | Échéance à J-3 ou dépassée | En faire une tâche, marquer traitée |
+| Finances | Paiement à échéance, mouvements à valider | Ouvrir Finances (aucune action sur l'argent) |
+| Réunions | Actions d'un compte rendu non lancées | Créer les tâches |
+| WhatsApp | Dernier mot au correspondant depuis 48 h | En faire une tâche |
+| Plan de match | Projet sans étape datée ou en retard, habitude manquée | En faire une tâche, pointer |
+
+Rien n'est exécuté sans un clic sur l'écran ou un ordre dans la discussion (`points_a_suivre`, `traiter_point_a_suivre`).
 
 ---
 
@@ -43,6 +65,7 @@ Désactiver un module dans `modules_statuses.json` retire proprement son menu, s
 | **Finances** | 4 comptes FCFA (caisse cabinet, BOA, caisse perso, banque perso), mouvements, transferts dans un même périmètre, tirages plafonnés, paiements récurrents, budget avec feux ≤5 % / 5–15 % / >15 % | `proposer_mouvement`, `soldes_tresorerie`, `ajouter_paiement_recurrent` |
 | **PlanDeMatch** | Objectifs, projets (max 3 actifs par pôle), routines (1 seule en test, ancrée après 30 jours de chaîne), historique des changements avec raison | `pointer_routine` |
 | **Contacts** | Carnet par relation, aiguillage vers WhatsApp/SMS/mail/appel | `preparer_message` (lien pré-rempli, jamais d'envoi) |
+| **Courriels** | Relève IMAP en lecture seule toutes les 5 min ; chaque message est lu une fois : résumé, catégorie, urgence, ce qui est attendu, échéance, signal d'alerte, message suspect ; propositions à accepter ; demandes closes quand la réponse est vue dans les messages envoyés | `lire_courriels`, `lire_contenu_courriel`, `traiter_courriel`, `traiter_proposition_courriel` |
 | **Assistant** | Discussion écrite et vocale, mode mains libres, mémoire des conversations, voix clonée, consignes de prudence | Boucle d'outils (20 tours max) |
 | **Rituels** | Briefing 7h, relances toutes les 2h de 9h à 17h, rapport 18h30, préparation 21h ; envoi en notification et e-mail | — |
 | **Integrations** | Webhook WhatsApp (propriétaire uniquement, signature vérifiée, notes vocales transcrites), connecteur TaskFlow en lecture, écran « Connexions » | `consulter_taskflow` |
@@ -100,7 +123,7 @@ Utilisation réelle, réglage des heures et des consignes, relecture du journal 
 | Lot | Contenu |
 | --- | --- |
 | WhatsApp coexistence | Numéro WhatsApp Business relié à l'API (cahier §12), modèles de messages approuvés pour les relances hors 24h |
-| Mails | Lecture IMAP des boîtes Donald chez LWS toutes les 5 min, tri et résumé |
+| Mails | ✅ Lecture IMAP toutes les 5 min, tri, résumé, rappels et propositions. Reste : lire le contenu des pièces jointes |
 | Pièces jointes et archives | Classement Drive (cahier §11, §13), pièces à joindre et à envoyer |
 | TaskFlow | Bulle Donald dans TaskFlow, écriture après une semaine de lecture seule |
 | Mémoire | Base de connaissances (procédures, contacts clés, préférences) |

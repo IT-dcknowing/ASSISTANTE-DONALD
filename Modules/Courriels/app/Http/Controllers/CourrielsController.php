@@ -12,9 +12,14 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Modules\Courriels\Contracts\BoiteMail;
 use Modules\Courriels\Contracts\Resumeur;
+use Modules\Courriels\Enums\CategorieCourriel;
 use Modules\Courriels\Models\BoiteMailConfig;
 use Modules\Courriels\Models\Courriel;
+use Modules\Courriels\Models\PropositionCourriel;
+use Modules\Courriels\Services\Decisions;
 use Modules\Courriels\Services\Releve;
+use Modules\Courriels\Services\Reponses;
+use Modules\Courriels\Services\Tri;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -29,11 +34,15 @@ class CourrielsController extends Controller
         $boiteActive = $request->filled('boite') ? (int) $request->query('boite') : null;
         $dateDebut = trim((string) $request->query('date_debut', ''));
         $dateFin = trim((string) $request->query('date_fin', ''));
+        $categorie = CategorieCourriel::tryFrom((string) $request->query('categorie', ''));
+        $aTraiter = $request->boolean('a_traiter');
 
         $requete = Courriel::query()
             ->when($boiteActive !== null, fn ($q) => $q->where('boite_mail_id', $boiteActive));
 
-        if ($dateDebut !== '' || $dateFin !== '') {
+        if ($aTraiter) {
+            $requete->aTraiter();
+        } elseif ($dateDebut !== '' || $dateFin !== '') {
             if ($dateDebut !== '') {
                 $requete->where('recu_le', '>=', Carbon::parse($dateDebut)->startOfDay());
             }
@@ -44,8 +53,11 @@ class CourrielsController extends Controller
             $requete->recusDepuis(Courriel::PERIODES[$periode]);
         }
 
+        $parCategorie = (clone $requete)->whereNotNull('categorie')->toBase()->selectRaw('categorie, count(*) as nombre')->groupBy('categorie')->pluck('nombre', 'categorie');
+
         /** @var Collection<string, Collection<int, Courriel>> $expediteurs */
         $expediteurs = $requete
+            ->when($categorie, fn ($q) => $q->where('categorie', $categorie->value))
             ->latest('recu_le')
             ->limit(300)
             ->get()
@@ -62,7 +74,58 @@ class CourrielsController extends Controller
             'configuree' => $boite->estConfiguree() || BoiteMailConfig::query()->where('actif', true)->exists(),
             'moteur' => $resumeur->estDisponible(),
             'derniere' => Courriel::query()->max('created_at'),
+            'categorie' => $categorie,
+            'parCategorie' => $parCategorie,
+            'aTraiter' => $aTraiter,
+            'nombreATraiter' => Courriel::query()->aTraiter()->count(),
         ]);
+    }
+
+    public function show(Courriel $courriel): View
+    {
+        return view('courriels::pages.show', [
+            'courriel' => $courriel->load('propositions'),
+            'categories' => CategorieCourriel::options(),
+        ]);
+    }
+
+    /**
+     * Suivi dans Donald : traité, remis à traiter ou reclassé. La boîte réelle n'est pas modifiée.
+     */
+    public function suivre(Request $request, Courriel $courriel, Decisions $decisions): RedirectResponse
+    {
+        $donnees = $request->validate([
+            'action' => ['required', Rule::in(['traite', 'rouvrir', 'classer'])],
+            'categorie' => ['required_if:action,classer', Rule::enum(CategorieCourriel::class)],
+        ]);
+
+        match ($donnees['action']) {
+            'traite' => $decisions->marquerTraite($courriel),
+            'rouvrir' => $decisions->rouvrir($courriel),
+            'classer' => $decisions->reclasser($courriel, CategorieCourriel::from($donnees['categorie'])),
+        };
+
+        return back()->with('succes', match ($donnees['action']) {
+            'traite' => 'Courriel marqué comme traité.',
+            'rouvrir' => 'Courriel remis à traiter.',
+            'classer' => 'Classement corrigé : j’en tiendrai compte pour les prochains messages de cet expéditeur.',
+        });
+    }
+
+    public function decider(Request $request, PropositionCourriel $proposition, Decisions $decisions): RedirectResponse
+    {
+        $decision = $request->validate(['decision' => ['required', Rule::in(['accepter', 'ecarter'])]])['decision'];
+
+        if ($decision === 'ecarter') {
+            return $decisions->ecarter($proposition)
+                ? back()->with('succes', 'Proposition écartée.')
+                : back()->with('alerte', 'Cette proposition a déjà été traitée.');
+        }
+
+        $reponse = $decisions->accepter($proposition);
+        $retour = $reponse['ok'] && ($reponse['resultat']['ouvrir'] ?? false) ? redirect()->route('messages.index') : back();
+
+        return $retour->with($reponse['ok'] ? 'succes' : 'alerte', $reponse['message']);
     }
 
     public function telechargerPiece(Courriel $courriel, int $index): StreamedResponse
@@ -74,7 +137,7 @@ class CourrielsController extends Controller
         return Storage::disk('local')->download($chemin, (string) ($piece['nom'] ?? 'piece-jointe'));
     }
 
-    public function relever(Request $request, Releve $releve, BoiteMail $boite): RedirectResponse
+    public function relever(Releve $releve, BoiteMail $boite, Tri $tri, Reponses $reponses): RedirectResponse
     {
         $multi = BoiteMailConfig::query()->where('actif', true)->exists();
         if (! $boite->estConfiguree() && ! $multi) {
@@ -83,7 +146,9 @@ class CourrielsController extends Controller
 
         try {
             $nouveaux = $releve->releverTout();
-            $releve->resumerEnAttente(10);
+            // Quelques messages tout de suite ; le planificateur analyse la suite dans les dix minutes.
+            $tri->trierEnAttente(5);
+            $reponses->rapprocher();
         } catch (Throwable $exception) {
             report($exception);
 

@@ -25,6 +25,9 @@ class ReglagesController extends Controller
             'rituels.relance_intervalle' => ['libelle' => 'Intervalle des relances (heures)', 'defaut' => '2', 'type' => 'number'],
             'rituels.rapport' => ['libelle' => 'Rapport du soir', 'defaut' => '18:30', 'type' => 'time'],
             'rituels.preparation' => ['libelle' => 'Préparation du lendemain', 'defaut' => '21:00', 'type' => 'time'],
+            'suivi.rappel_matin' => ['libelle' => 'Rappel de ce qui traîne (matin)', 'defaut' => '10:00', 'type' => 'time'],
+            'suivi.rappel_apres_midi' => ['libelle' => 'Rappel de ce qui traîne (après-midi)', 'defaut' => '15:00', 'type' => 'time'],
+            'suivi.delai_reponse' => ['libelle' => 'Rappeler un message sans réponse après (heures)', 'defaut' => '48', 'type' => 'number'],
             'finances.seuil_alerte' => ['libelle' => 'Seuil d\'alerte de trésorerie (FCFA)', 'defaut' => '100000', 'type' => 'number'],
             'finances.plafond_tirages' => ['libelle' => 'Plafond annuel des tirages sur le cabinet (FCFA)', 'defaut' => '2000000', 'type' => 'number'],
         ];

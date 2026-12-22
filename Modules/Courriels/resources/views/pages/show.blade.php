@@ -1,0 +1,71 @@
+@php($aTraiter = $courriel->suivi === \Modules\Courriels\Enums\SuiviCourriel::ATraiter)
+<x-core::layouts.app :titre="$courriel->sujet ?: 'Courriel'">
+    <a href="{{ route('courriels.index') }}" class="btn btn-texte btn-sm mb-4"><x-core::icone nom="retour" /> Mail</a>
+    <x-core::titre :surtitre="$courriel->expediteur().' · '.$courriel->recu_le?->translatedFormat('l j F Y à H\hi')" :titre="$courriel->sujet ?: '(sans objet)'" />
+
+    <div class="grid lg:grid-cols-[1fr_360px] gap-6 items-start">
+        <div class="flex flex-col gap-6 min-w-0">
+            @if($courriel->suspect)
+                <div class="carte p-5 border-alerte/40 flex items-start gap-3">
+                    <span class="badge b-alerte">Suspect</span>
+                    <p class="text-sm m-0">Ce message ressemble à une tentative d’escroquerie. Ne payez rien, n’ouvrez pas les pièces et n’envoyez aucun code avant d’avoir joint l’expéditeur par un numéro que vous connaissez déjà.</p>
+                </div>
+            @endif
+
+            @if($courriel->resume)
+                <section class="carte p-5">
+                    <p class="micro mb-2">Résumé de Donald</p>
+                    <p class="text-[15px]">{{ $courriel->resume }}</p>
+                    @if($courriel->action)<p class="text-sm mt-3"><b>À faire :</b> {{ $courriel->action }}@if($courriel->echeance_le), avant le {{ $courriel->echeance_le->translatedFormat('l j F') }}@endif.</p>@endif
+                    @if($courriel->signal_extrait)<p class="text-sm mt-3 p-3 rounded-xl bg-alerte-pale">« {{ $courriel->signal_extrait }} »</p>@endif
+                    <div class="flex flex-wrap items-center gap-1.5 mt-4">@include('courriels::partials.etiquettes')</div>
+                </section>
+            @endif
+
+            @foreach($courriel->propositions->where('statut', \Modules\Courriels\Enums\StatutProposition::Proposee) as $proposition)
+                <section class="carte p-5">
+                    <p class="micro mb-2">Donald propose</p>
+                    <p class="font-semibold">{{ $proposition->enClair() }}</p>
+                    @if($proposition->texte)
+                        <p class="aide mt-1">À {{ $courriel->adresseDeReponse() }}@if($courriel->repondre_a) (adresse de réponse indiquée par l’expéditeur, différente de la sienne)@endif</p>
+                        <p class="text-sm whitespace-pre-line mt-3 p-3 rounded-xl bg-or-pale">{{ $proposition->texte }}</p>
+                    @endif
+                    <div class="flex flex-wrap gap-2 mt-4">
+                        <form method="POST" action="{{ route('courriels.proposition', $proposition) }}">@csrf<input type="hidden" name="decision" value="accepter"><button class="btn btn-or btn-sm"><x-core::icone :nom="$proposition->type->icone()" taille="15" /> {{ $proposition->type->bouton() }}</button></form>
+                        <form method="POST" action="{{ route('courriels.proposition', $proposition) }}">@csrf<input type="hidden" name="decision" value="ecarter"><button class="btn btn-texte btn-sm">Non merci</button></form>
+                    </div>
+                </section>
+            @endforeach
+
+            <section class="carte p-5">
+                <p class="micro mb-2">Message</p>
+                <p class="aide mb-4">De {{ $courriel->expediteur_email }}@if($courriel->destinataires), à {{ \Illuminate\Support\Str::limit($courriel->destinataires, 200) }}@endif</p>
+                <p class="text-sm whitespace-pre-line break-words">{{ $courriel->corps ?: $courriel->extrait }}</p>
+                @if(! empty($courriel->pieces_jointes))
+                    <div class="flex flex-wrap gap-1.5 mt-4">
+                        @foreach($courriel->pieces_jointes as $idx => $piece)
+                            <a href="{{ route('courriels.piece', [$courriel, $idx]) }}" class="badge no-underline">{{ $piece['nom'] ?? 'Pièce' }} ({{ max(1, (int) round(($piece['taille'] ?? 0) / 1024)) }} Ko)</a>
+                        @endforeach
+                    </div>
+                @endif
+            </section>
+        </div>
+
+        <aside class="carte p-5 flex flex-col gap-4">
+            <div>
+                <p class="micro mb-2">Suivi</p>
+                <p class="text-sm">{{ $courriel->suivi->libelle() }}@if($courriel->repondu_le) · réponse vue le {{ $courriel->repondu_le->translatedFormat('j F à H\hi') }}@endif</p>
+            </div>
+            <form method="POST" action="{{ route('courriels.suivi', $courriel) }}">
+                @csrf<input type="hidden" name="action" value="{{ $aTraiter ? 'traite' : 'rouvrir' }}">
+                <button class="btn {{ $aTraiter ? 'btn-noir' : 'btn-blanc' }} btn-sm w-full">{{ $aTraiter ? 'C’est réglé' : 'Remettre à traiter' }}</button>
+            </form>
+            <form method="POST" action="{{ route('courriels.suivi', $courriel) }}" class="grid gap-2">
+                @csrf<input type="hidden" name="action" value="classer">
+                <x-core::champ nom="categorie" libelle="Classement" :options="$categories" :valeur="$courriel->categorie?->value" requis />
+                <button class="btn btn-blanc btn-sm">Corriger le classement</button>
+                <p class="aide">Je m’en souviendrai pour cet expéditeur. Votre vraie boîte n’est pas modifiée.</p>
+            </form>
+        </aside>
+    </div>
+</x-core::layouts.app>

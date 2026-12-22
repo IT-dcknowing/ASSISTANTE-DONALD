@@ -6,6 +6,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
 use Modules\Core\Support\Panneaux;
+use Modules\Core\Support\Veilles;
 use Modules\Reunions\Console\FinaliserReunions;
 use Modules\Reunions\Contracts\RedacteurRapport;
 use Modules\Reunions\Enums\StatutReunion;
@@ -13,6 +14,7 @@ use Modules\Reunions\Models\Reunion;
 use Modules\Reunions\Outils\LireReunions;
 use Modules\Reunions\Services\RapportReunion;
 use Modules\Reunions\Services\RedacteurClaude;
+use Modules\Reunions\Veille\ReunionsASuivre;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class ReunionsServiceProvider extends ModuleServiceProvider
@@ -53,6 +55,8 @@ class ReunionsServiceProvider extends ModuleServiceProvider
 
         $this->app->make(Navigation::class)->ajouter('reunions', 'Réunions', 'reunions.index', 'micro', 17, groupe: 'pilotage');
         $this->app->make(Outils::class)->enregistrer(LireReunions::class);
+
+        $this->app->make(Veilles::class)->ajouter('reunions', 'Réunions', ReunionsASuivre::class, 35, externe: true);
 
         // Pastille « Réunion en cours » sur toutes les pages : l'enregistrement continue quand on change de page.
         $this->app->make(Panneaux::class)->ajouter('reunions.enregistreur', 'reunions::panneaux.enregistreur', fn (): array => [

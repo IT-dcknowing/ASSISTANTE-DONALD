@@ -27,13 +27,16 @@ Chemins non standard (réglables) : console d'administration `/console-dck` (`DO
 
 ## Modules
 
-`Modules/` : Core, Taches, Agenda, Finances, PlanDeMatch, Contacts, Tiers (clients, fournisseurs, missions du cabinet), Assistant, Rituels, Integrations (WhatsApp, applications Flow), Administration (super admin, coffre de clés), Mobile (API v1, APK). Chaque module s'inscrit dans les registres de Core (menu, cartes, outils de Donald, rubriques des rapports).
+`Modules/` : Core, Taches, Agenda, Finances, PlanDeMatch, Contacts, Tiers (clients, fournisseurs, missions du cabinet), Assistant, Rituels, Integrations (WhatsApp, applications Flow), Administration (super admin, coffre de clés), Mobile (API v1, APK). Chaque module s'inscrit dans les registres de Core (menu, cartes, outils de Donald, rubriques des rapports, points à suivre).
+
+L'écran **À suivre** réunit tout ce qui attend le propriétaire (courriels, tâches, agenda, clients, finances, réunions, WhatsApp, projets) avec la prochaine étape proposée ; voir [docs/PLAN.md](docs/PLAN.md).
 
 ## Commandes utiles
 
 | Commande | Rôle |
 | --- | --- |
 | `php artisan donalde:rituel briefing` | Produire un briefing (aussi `relance`, `rapport`, `preparation`) |
+| `php artisan donald:notifications:verifier --rappels` | Envoyer tout de suite le rappel groupé de ce qui traîne |
 | `php artisan schedule:list` | Voir les heures des rituels |
 | `php artisan donalde:voix:cloner` | Cloner la voix de Donald (ElevenLabs, consentement requis) |
 | `php artisan donalde:audit:verifier` | Vérifier que le journal d'audit n'a pas été altéré |

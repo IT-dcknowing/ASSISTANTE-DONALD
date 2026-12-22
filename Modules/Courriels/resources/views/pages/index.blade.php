@@ -1,5 +1,5 @@
 <x-core::layouts.app titre="Mail">
-    <x-core::titre surtitre="Boîte mail" titre="Vos courriels" sous="Donald lit vos boîtes mail toutes les 10 minutes, sans rien envoyer, déplacer ni supprimer, et résume chaque message. Synthèse par expéditeur sur demande.">
+    <x-core::titre surtitre="Boîte mail" titre="Vos courriels" sous="Donald lit vos boîtes mail toutes les 10 minutes, sans rien y envoyer, déplacer ni supprimer. Il classe et résume chaque message, repère ce qu’on attend de vous et propose la suite.">
         <x-slot:actions>
             @if($configuree)
                 <form method="POST" action="{{ route('courriels.relever') }}">@csrf<button class="btn btn-or btn-sm"><x-core::icone nom="report" taille="15" /> Relever maintenant</button></form>
@@ -31,6 +31,17 @@
             @endforeach
         </div>
     @endif
+
+    {{-- Classement de Donald : ce qui attend un retour, puis les catégories présentes --}}
+    <div class="flex flex-wrap items-center gap-2 mb-3">
+        <a href="{{ route('courriels.index', array_filter(['boite' => $boiteActive, 'a_traiter' => $aTraiter ? null : 1, 'periode' => $periode])) }}" class="seg {{ $aTraiter ? 'actif' : '' }}">À traiter @if($nombreATraiter)<span class="badge b-or">{{ $nombreATraiter }}</span>@endif</a>
+        @foreach(\Modules\Courriels\Enums\CategorieCourriel::cases() as $c)
+            @if($parCategorie->has($c->value) || $categorie === $c)
+                <a href="{{ route('courriels.index', array_filter(['boite' => $boiteActive, 'periode' => $periode, 'date_debut' => $dateDebut, 'date_fin' => $dateFin, 'a_traiter' => $aTraiter ? 1 : null, 'categorie' => $categorie === $c ? null : $c->value])) }}"
+                   class="seg {{ $categorie === $c ? 'actif' : '' }}">{{ $c->libelle() }} <span class="aide">{{ $parCategorie->get($c->value, 0) }}</span></a>
+            @endif
+        @endforeach
+    </div>
 
     {{-- Filtres de date simples --}}
     <div class="flex flex-wrap items-center gap-2 mb-6">
@@ -81,8 +92,11 @@
                     <article class="ligne items-start">
                         <span class="aide w-16 flex-none pt-0.5">{{ $courriel->recu_le?->format('d/m H\hi') }}</span>
                         <div class="flex-1 min-w-0">
-                            <b class="block truncate">{{ $courriel->sujet ?: '(sans objet)' }}</b>
+                            <a href="{{ route('courriels.show', $courriel) }}" class="block truncate font-bold text-black no-underline hover:underline">{{ $courriel->sujet ?: '(sans objet)' }}</a>
                             <p class="text-sm mt-1 {{ $courriel->resume ? '' : 'muted' }}">{{ $courriel->apercu() }}</p>
+                            @if($courriel->analyse_le)
+                                <div class="flex flex-wrap items-center gap-1.5 mt-2">@include('courriels::partials.etiquettes')</div>
+                            @endif
                             @if(! empty($courriel->pieces_jointes))
                                 <div class="flex flex-wrap gap-1.5 mt-2">
                                     @foreach($courriel->pieces_jointes as $idx => $piece)
@@ -93,7 +107,6 @@
                                 </div>
                             @endif
                         </div>
-                        @if($courriel->resume)<span class="badge b-or hidden sm:inline-flex">Résumé</span>@endif
                     </article>
                 @endforeach
             </section>

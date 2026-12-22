@@ -12,10 +12,12 @@ use Modules\Agenda\Outils\ModifierEvenement;
 use Modules\Agenda\Outils\SupprimerEvenement;
 use Modules\Agenda\Services\SynchroGoogle;
 use Modules\Agenda\Services\SynchroNulle;
+use Modules\Agenda\Veille\AgendaASuivre;
 use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
 use Modules\Core\Support\Panneaux;
 use Modules\Core\Support\Rubriques;
+use Modules\Core\Support\Veilles;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class AgendaServiceProvider extends ModuleServiceProvider
@@ -50,6 +52,8 @@ class AgendaServiceProvider extends ModuleServiceProvider
         $this->app->make(Panneaux::class)->ajouter('agenda.jour', 'agenda::panneaux.jour', fn (): array => [
             'evenements' => Evenement::query()->entre(now()->startOfDay(), now()->endOfDay())->get(),
         ], 20, 'laterale');
+
+        $this->app->make(Veilles::class)->ajouter('agenda', 'Agenda', AgendaASuivre::class, 10);
 
         Evenement::saved(function (Evenement $evenement): void {
             if ($evenement->wasChanged('synchronise_at') || ! $this->app->make(SynchroCalendrier::class)->estConfiguree()) {
