@@ -23,8 +23,8 @@ class Navigation
      * @var array<string, string>
      */
     public const GROUPES = [
-        'pilotage' => 'Pilotage',
         'organisation' => 'Organisation',
+        'pilotage' => 'Pilotage',
         'relations' => 'Relations',
         'finances' => 'Finances',
         'plateforme' => 'Plateforme',

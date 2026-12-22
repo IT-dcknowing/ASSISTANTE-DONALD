@@ -12,7 +12,7 @@
     @font-face {
         font-family: 'DonaldScript';
         src: url('{{ asset('fonts/donald_script.ttf') }}') format('truetype');
-        font-weight: 700;
+        font-weight: 400;
         font-style: normal;
         font-display: swap;
     }
@@ -53,7 +53,7 @@
     .donald-splash-mot {
         font-family: 'DonaldScript', 'Mrs Saint Delafield', cursive;
         font-size: clamp(68px, 11vw, 96px);
-        font-weight: 700;
+        font-weight: 400;
         line-height: 1.05;
         min-height: 1.1em;
         padding: 0 12px;

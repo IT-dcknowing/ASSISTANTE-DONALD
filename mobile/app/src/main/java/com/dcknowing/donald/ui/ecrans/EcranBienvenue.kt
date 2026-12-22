@@ -59,7 +59,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 private val PoliceCalligraphiqueDonald = FontFamily(
-    Font(R.font.donald_script, FontWeight.Bold),
+    Font(R.font.donald_script, FontWeight.Normal),
 )
 
 /**
@@ -199,7 +199,7 @@ fun EcranBienvenue(visible: Boolean, surFin: () -> Unit) {
                         style = TextStyle(
                             fontSize = 84.sp,
                             fontFamily = PoliceCalligraphiqueDonald,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.Normal,
                             brush = Brush.horizontalGradient(
                                 colors = listOf(
                                     Color(0xFF141414),

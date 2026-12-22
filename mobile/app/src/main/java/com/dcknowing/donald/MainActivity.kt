@@ -176,27 +176,24 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 setDownloadListener { url, userAgent, contentDisposition, mimetype, _ ->
-                                    val req = DownloadManager.Request(Uri.parse(url)).apply {
-                                        setMimeType(mimetype)
-                                        addRequestHeader("Cookie", CookieManager.getInstance().getCookie(url))
-                                        addRequestHeader("User-Agent", userAgent)
-                                        setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                                        setDestinationInExternalPublicDir(
-                                            Environment.DIRECTORY_DOWNLOADS,
-                                            URLUtil.guessFileName(url, contentDisposition, mimetype),
-                                        )
+                                    runCatching {
+                                        val req = DownloadManager.Request(Uri.parse(url)).apply {
+                                            setMimeType(mimetype)
+                                            addRequestHeader("Cookie", CookieManager.getInstance().getCookie(url))
+                                            addRequestHeader("User-Agent", userAgent)
+                                            setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                                            setDestinationInExternalPublicDir(
+                                                Environment.DIRECTORY_DOWNLOADS,
+                                                URLUtil.guessFileName(url, contentDisposition, mimetype),
+                                            )
+                                        }
+                                        val dm = ctx.getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+                                        dm.enqueue(req)
                                     }
-                                    val dm = ctx.getSystemService(DOWNLOAD_SERVICE) as DownloadManager
-                                    runCatching { dm.enqueue(req) }
                                 }
 
                                 addJavascriptInterface(
-                                    object {
-                                        @JavascriptInterface
-                                        fun rejouerBienvenue() {
-                                            runOnUiThread { afficherBienvenue = true }
-                                        }
-                                    },
+                                    PontDonaldMobile { runOnUiThread { afficherBienvenue = true } },
                                     "DonaldMobile",
                                 )
 
@@ -240,6 +237,13 @@ class MainActivity : ComponentActivity() {
                     EcranBienvenue(visible = afficherBienvenue, surFin = { afficherBienvenue = false })
                 }
             }
+        }
+    }
+
+    private class PontDonaldMobile(private val surConnexion: () -> Unit) {
+        @JavascriptInterface
+        fun rejouerBienvenue() {
+            surConnexion()
         }
     }
 
