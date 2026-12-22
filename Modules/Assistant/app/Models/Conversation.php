@@ -30,14 +30,16 @@ class Conversation extends Model
      * Ajoute un message et renvoie le modèle créé.
      *
      * @param  list<array<string, mixed>>  $actions
+     * @param  list<array{nom: string, chemin: string, mime: string}>  $pieces
      */
-    public function ajouter(string $role, string $contenu, array $actions = [], ?int $entree = null, ?int $sortie = null): Message
+    public function ajouter(string $role, string $contenu, array $actions = [], ?int $entree = null, ?int $sortie = null, array $pieces = []): Message
     {
         $this->touch();
 
         return $this->messages()->create([
             'role' => $role,
             'contenu' => $contenu,
+            'pieces' => $pieces ?: null,
             'actions' => $actions ?: null,
             'jetons_entree' => $entree,
             'jetons_sortie' => $sortie,

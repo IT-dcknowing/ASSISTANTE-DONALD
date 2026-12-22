@@ -22,7 +22,7 @@ class AssistantController extends Controller
         ]);
 
         $conversation = isset($donnees['conversation_id']) ? Conversation::query()->find($donnees['conversation_id']) : null;
-        $reponse = $donalde->demander($donnees['texte'], $conversation, 'mobile');
+        $reponse = $donalde->demander($donnees['texte'], $conversation, 'mobile', ordre: $donnees['texte']);
 
         return response()->json([
             'conversation_id' => $reponse->conversation_id,

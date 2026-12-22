@@ -57,6 +57,7 @@ class RechercherTiers implements OutilDonalde
                 'secteur' => $t->secteur,
                 'contact' => trim(($t->contact_nom ?? '').' '.($t->contact_fonction ? "({$t->contact_fonction})" : '')),
                 'telephone' => $t->telephone,
+                'whatsapp' => $t->whatsapp,
                 'email' => $t->email,
                 'ville' => $t->ville,
                 'delai_paiement_jours' => $t->delai_paiement,

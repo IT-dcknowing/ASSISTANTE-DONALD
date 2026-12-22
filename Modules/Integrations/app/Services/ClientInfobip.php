@@ -4,10 +4,12 @@ namespace Modules\Integrations\Services;
 
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Modules\Core\Models\AuditLog;
+use RuntimeException;
 
 /**
- * Client HTTP pour l'envoi de SMS via l'API Infobip.
+ * Client HTTP pour l'envoi de SMS (et de WhatsApp en secours) via l'API Infobip.
  * Identifiants réglés dans Console Super Admin > Connexions > SMS (Infobip).
  */
 class ClientInfobip
@@ -16,6 +18,45 @@ class ClientInfobip
     {
         return filled(config('services.infobip.url_base'))
             && filled(config('services.infobip.cle_api'));
+    }
+
+    private function urlBase(): string
+    {
+        $urlBase = rtrim(trim((string) config('services.infobip.url_base')), '/');
+
+        return preg_match('#^https?://#', $urlBase) === 1 ? $urlBase : 'https://'.$urlBase;
+    }
+
+    /**
+     * WhatsApp par Infobip, quand Meta indique qu'Infobip tient le fil (#131070).
+     */
+    public function envoyerWhatsApp(string $destinataire, string $texte): bool
+    {
+        $expediteur = preg_replace('/\D/', '', (string) config('services.infobip.whatsapp_expediteur'));
+        if (! $this->estConfigure() || $expediteur === '') {
+            return false;
+        }
+
+        return Http::withHeaders(['Authorization' => 'App '.config('services.infobip.cle_api')])
+            ->acceptJson()
+            ->timeout(20)
+            ->post($this->urlBase().'/whatsapp/1/message/text', [
+                'from' => $expediteur,
+                'to' => $destinataire,
+                'content' => ['text' => Str::limit($texte, 4000)],
+            ])
+            ->successful();
+    }
+
+    /**
+     * @throws RuntimeException si Infobip n'a pas accepté le SMS
+     */
+    public function envoyerSmsOuEchouer(string $destinataire, string $texte): void
+    {
+        $resultat = $this->envoyerSms($destinataire, $texte);
+        if (! $resultat['ok']) {
+            throw new RuntimeException($resultat['message']);
+        }
     }
 
     /**
@@ -32,12 +73,6 @@ class ClientInfobip
                 'id_message' => null,
             ];
         }
-
-        $urlBase = trim((string) config('services.infobip.url_base'));
-        if (! str_starts_with($urlBase, 'http://') && ! str_starts_with($urlBase, 'https://')) {
-            $urlBase = 'https://'.$urlBase;
-        }
-        $urlBase = rtrim($urlBase, '/');
 
         $numero = preg_replace('/[^\d+]/', '', $destinataire) ?: '';
         $from = trim((string) ($expediteur ?: config('services.infobip.expediteur') ?: 'Donald'));
@@ -56,7 +91,7 @@ class ClientInfobip
                 'Accept' => 'application/json',
             ])
                 ->timeout(15)
-                ->post("{$urlBase}/sms/2/text/advanced", [
+                ->post($this->urlBase().'/sms/2/text/advanced', [
                     'messages' => [[
                         'destinations' => [['to' => $numero]],
                         'from' => $from,

@@ -50,6 +50,14 @@ return [
         'secret_webhook' => env('WAVE_SECRET_WEBHOOK'),
     ],
 
+    'infobip' => [
+        'url_base' => env('INFOBIP_URL_BASE'),
+        'cle_api' => env('INFOBIP_CLE_API'),
+        'expediteur' => env('INFOBIP_EXPEDITEUR'),
+        // Numéro WhatsApp enregistré chez Infobip (secours quand Infobip tient le fil).
+        'whatsapp_expediteur' => env('INFOBIP_WHATSAPP_EXPEDITEUR') ?: '22574529052',
+    ],
+
     'fcm' => [
         'projet_id' => env('FCM_PROJET_ID'),
         'compte_service' => env('FCM_COMPTE_SERVICE'),

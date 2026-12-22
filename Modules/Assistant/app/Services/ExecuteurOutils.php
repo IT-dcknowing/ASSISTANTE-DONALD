@@ -53,7 +53,7 @@ class ExecuteurOutils
      * Trace affichée sous la réponse (résumé, lien, boutons d'envoi).
      *
      * @param  array{resultat: array<string, mixed>, erreur: bool}  $execution
-     * @return array{outil: string, resume: ?string, ok: bool, boutons: list<array{libelle: string, url: string}>, lien: ?string}
+     * @return array{outil: string, resume: ?string, ok: bool, boutons: list<array{libelle: string, url: string}>, lien: ?string, a_valider: bool, reference: ?int}
      */
     public static function trace(string $nom, array $execution): array
     {
@@ -65,6 +65,8 @@ class ExecuteurOutils
             'ok' => ! $execution['erreur'] && ($resultat['ok'] ?? true) !== false,
             'boutons' => array_values($resultat['boutons'] ?? []),
             'lien' => $resultat['lien'] ?? null,
+            'a_valider' => (bool) ($resultat['a_valider'] ?? false),
+            'reference' => $resultat['envoi_id'] ?? null,
         ];
     }
 }

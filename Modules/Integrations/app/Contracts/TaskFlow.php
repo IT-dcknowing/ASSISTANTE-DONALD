@@ -27,13 +27,10 @@ interface TaskFlow
      */
     public function modifierTache(int|string $id, array $donnees): array;
 
-    public function supprimerTache(int|string $id): bool;
-
     /**
-     * Appel générique sur l'API TASKFLOW (dossiers, clients, commentaires, etc.).
-     *
-     * @param  array<string, mixed>  $donnees
      * @return array<string, mixed>
      */
-    public function requete(string $methode, string $chemin, array $donnees = []): array;
+    public function tache(int|string $id): array;
+
+    public function supprimerTache(int|string $id): bool;
 }

@@ -14,6 +14,7 @@ use Modules\Assistant\Contracts\MoteurDonalde;
 use Modules\Assistant\Contracts\SyntheseVocale;
 use Modules\Assistant\Models\Conversation;
 use Modules\Assistant\Services\Donald;
+use Modules\Assistant\Services\PiecesJointes;
 use Modules\Core\Models\AuditLog;
 use Modules\Courriels\Models\Courriel;
 use Modules\Taches\Models\Tache;
@@ -21,6 +22,12 @@ use Throwable;
 
 class AssistantController extends Controller
 {
+    /** Longueur lue par fichier texte ou Office. */
+    private const CARACTERES_MAX = 60000;
+
+    /** Lignes lues par feuille Excel. */
+    private const LIGNES_MAX = 1000;
+
     public function index(Request $request, MoteurDonalde $moteur, SyntheseVocale $synthese): View
     {
         $conversation = $request->query('conversation')
@@ -66,7 +73,7 @@ class AssistantController extends Controller
         ]);
     }
 
-    public function envoyer(Request $request, Donald $donalde): JsonResponse|RedirectResponse
+    public function envoyer(Request $request, Donald $donalde, PiecesJointes $piecesJointes): JsonResponse|RedirectResponse
     {
         $donnees = $request->validate([
             'message' => ['required_without:fichiers', 'nullable', 'string', 'max:4000'],
@@ -76,23 +83,31 @@ class AssistantController extends Controller
         ]);
 
         $texte = trim((string) ($donnees['message'] ?? ''));
+        $ordre = $texte;
         $descriptions = [];
+        $pieces = [];
         foreach ($request->file('fichiers', []) as $fichier) {
-            $chemin = $fichier->store('pieces-jointes', 'local');
+            ['piece' => $piece, 'probleme' => $probleme] = $piecesJointes->ranger($fichier);
             $nom = $fichier->getClientOriginalName();
             $mime = (string) $fichier->getMimeType();
             $tailleKo = max(1, (int) round($fichier->getSize() / 1024));
             $ext = strtolower((string) $fichier->getClientOriginalExtension());
             $extrait = '';
-            if (in_array($ext, ['txt', 'csv', 'json', 'md', 'log', 'xml'], true) && $fichier->getSize() <= 200_000) {
-                $extrait = "\nContenu de « {$nom} » :\n".mb_substr((string) file_get_contents($fichier->getRealPath()), 0, 15000);
+            $lu = $piece !== null;
+            if ($piece !== null) {
+                $pieces[] = $piece;
+            }
+            if (in_array($ext, ['txt', 'csv', 'json', 'md', 'log', 'xml'], true) && $fichier->getSize() <= 2_000_000) {
+                $extrait = "\nContenu de « {$nom} » :\n".$this->extrait((string) file_get_contents($fichier->getRealPath()));
+                $lu = true;
             } elseif (in_array($ext, ['xlsx', 'docx'], true) && class_exists(\ZipArchive::class)) {
                 $extraitDoc = $this->extraireTexteOffice($fichier->getRealPath(), $ext);
                 if ($extraitDoc !== '') {
-                    $extrait = "\nContenu extrait de « {$nom} » :\n".mb_substr($extraitDoc, 0, 15000);
+                    $extrait = "\nContenu extrait de « {$nom} » :\n".$this->extrait($extraitDoc);
+                    $lu = true;
                 }
             }
-            $descriptions[] = "- {$nom} ({$mime}, {$tailleKo} Ko, enregistré dans {$chemin}){$extrait}";
+            $descriptions[] = "- {$nom} ({$mime}, {$tailleKo} Ko".($lu ? '' : ', contenu NON LU : '.($probleme ?? 'format non pris en charge')).')'.$extrait;
         }
 
         if ($descriptions !== []) {
@@ -101,7 +116,7 @@ class AssistantController extends Controller
         }
 
         $conversation = isset($donnees['conversation']) ? Conversation::query()->find($donnees['conversation']) : null;
-        $reponse = $donalde->demander($texte, $conversation);
+        $reponse = $donalde->demander($texte, $conversation, ordre: $ordre, pieces: $pieces);
 
         if (! $request->expectsJson()) {
             return redirect()->route('assistant.index', ['conversation' => $reponse->conversation_id]);
@@ -159,6 +174,19 @@ class AssistantController extends Controller
         }
     }
 
+    /**
+     * Texte d'un fichier, en disant clairement s'il est coupé.
+     */
+    private function extrait(string $texte): string
+    {
+        $texte = mb_scrub(mb_check_encoding($texte, 'UTF-8') ? $texte : mb_convert_encoding($texte, 'UTF-8', 'Windows-1252'));
+        $longueur = mb_strlen($texte);
+
+        return $longueur <= self::CARACTERES_MAX
+            ? $texte
+            : mb_substr($texte, 0, self::CARACTERES_MAX)."\n[Fichier coupé ici : ".self::CARACTERES_MAX." caractères lus sur {$longueur}.]";
+    }
+
     private function extraireTexteOffice(string $chemin, string $ext): string
     {
         $zip = new \ZipArchive;
@@ -170,7 +198,7 @@ class AssistantController extends Controller
             if ($ext === 'docx') {
                 $xml = $zip->getFromName('word/document.xml');
 
-                return $xml ? trim(preg_replace('/\s+/', ' ', strip_tags(str_replace('</w:p>', "\n", $xml)))) : '';
+                return $xml ? trim((string) preg_replace(['/[^\S\n]+/', '/\n\s*\n+/'], [' ', "\n"], html_entity_decode(strip_tags(str_replace(['</w:p>', '</w:tc>'], ["\n", ' | '], $xml)), ENT_QUOTES | ENT_XML1))) : '';
             }
 
             // .xlsx : lecture des chaînes partagées puis des feuilles de calcul.
@@ -192,7 +220,11 @@ class AssistantController extends Controller
                 }
                 $lignes[] = "[{$nomFichier}]";
                 preg_match_all('/<row[^>]*>(.*?)<\/row>/s', $xml, $rows);
-                foreach (array_slice($rows[1] ?? [], 0, 150) as $row) {
+                $total = count($rows[1] ?? []);
+                if ($total > self::LIGNES_MAX) {
+                    $lignes[] = '[Feuille coupée : '.self::LIGNES_MAX." lignes lues sur {$total}.]";
+                }
+                foreach (array_slice($rows[1] ?? [], 0, self::LIGNES_MAX) as $row) {
                     preg_match_all('/<c([^>]*)>(?:.*?<v>(.*?)<\/v>)?(?:.*?<t[^>]*>(.*?)<\/t>)?.*?<\/c>/s', $row, $cells, PREG_SET_ORDER);
                     $valeurs = [];
                     foreach ($cells as $c) {

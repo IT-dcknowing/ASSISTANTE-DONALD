@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Modules\Integrations\Jobs\TraiterMessageWhatsApp;
 use Modules\Integrations\Models\MessageWhatsApp;
@@ -38,6 +39,11 @@ class WhatsAppController extends Controller
                     ->mapWithKeys(fn (array $c): array => [(string) ($c['wa_id'] ?? '') => $c['profile']['name'] ?? null]);
 
                 foreach ($changement['value']['messages'] ?? [] as $message) {
+                    // Meta redistribue parfois un même message : le traiter deux fois enverrait deux fois.
+                    if (filled($message['id'] ?? null) && ! Cache::add('whatsapp.recu.'.$message['id'], true, now()->addDays(2))) {
+                        continue;
+                    }
+
                     $expediteur = (string) ($message['from'] ?? '');
                     $estProprietaire = $whatsApp->estLeProprietaire($expediteur);
                     $type = (string) ($message['type'] ?? 'text');

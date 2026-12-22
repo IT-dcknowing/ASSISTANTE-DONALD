@@ -21,11 +21,13 @@ final class Phrases
 
     public const NOTE = 'C\'est noté.';
 
+    public const SANS_REPONSE = 'Je n\'ai pas réussi à formuler ma réponse. Pouvez-vous reposer votre question ?';
+
     /**
      * @return list<string>
      */
     public static function toutes(): array
     {
-        return [self::MOTEUR_INJOIGNABLE, self::MOTEUR_NON_BRANCHE, self::SATUREE, self::REFUS, self::ACTIONS_MULTIPLES, self::NOTE];
+        return [self::MOTEUR_INJOIGNABLE, self::MOTEUR_NON_BRANCHE, self::SATUREE, self::REFUS, self::ACTIONS_MULTIPLES, self::NOTE, self::SANS_REPONSE];
     }
 }

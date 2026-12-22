@@ -47,8 +47,8 @@ class EnvoyerApresValidation implements OutilDonalde
         }
 
         $envoi = Envoi::query()->find((int) ($parametres['envoi_id'] ?? 0));
-        if ($envoi === null) {
-            return ['ok' => false, 'message' => 'Envoi introuvable.'];
+        if ($envoi === null || $envoi->canal !== 'mail') {
+            return ['ok' => false, 'message' => 'E-mail introuvable (pour un SMS ou un WhatsApp : envoyer_sms ou envoyer_whatsapp_tiers).'];
         }
         if ($envoi->statut !== StatutEnvoi::AValider) {
             return ['ok' => false, 'message' => 'Ce message n’est plus à valider ('.mb_strtolower($envoi->statut->libelle()).').'];

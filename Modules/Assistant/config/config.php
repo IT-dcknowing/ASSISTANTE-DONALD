@@ -13,7 +13,7 @@ return [
         'modele' => env('DONALDE_MODELE', 'claude-opus-5-5'),
         'effort' => env('DONALDE_EFFORT', 'high'),
         'max_tokens' => (int) env('DONALDE_MAX_TOKENS', 16000),
-        'historique' => (int) env('DONALDE_HISTORIQUE', 20),
+        'historique' => (int) env('DONALDE_HISTORIQUE', 40),
     ],
 
     /*

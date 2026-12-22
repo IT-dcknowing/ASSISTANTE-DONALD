@@ -2,12 +2,14 @@
 
 namespace Modules\Integrations\Outils;
 
+use Illuminate\Support\Str;
 use Modules\Core\Contracts\OutilDonalde;
 use Modules\Integrations\Contracts\TaskFlow;
+use Modules\Integrations\Services\SuppressionFlow;
 
 class SupprimerTacheTaskFlow implements OutilDonalde
 {
-    public function __construct(private TaskFlow $taskFlow) {}
+    public function __construct(private TaskFlow $taskFlow, private SuppressionFlow $suppression) {}
 
     public function nom(): string
     {
@@ -16,7 +18,7 @@ class SupprimerTacheTaskFlow implements OutilDonalde
 
     public function description(): string
     {
-        return 'Supprime une tâche dans TASKFLOW à partir de son identifiant.';
+        return 'Supprime une tâche dans TASKFLOW à partir de son identifiant, en deux temps : le premier appel montre la tâche, le second, après le « oui » de l’utilisateur, supprime. Appelle dès que la suppression est demandée.';
     }
 
     public function schema(): array
@@ -36,8 +38,23 @@ class SupprimerTacheTaskFlow implements OutilDonalde
             return ['ok' => false, 'resume' => "TASKFLOW n'est pas encore connecté."];
         }
 
-        $this->taskFlow->supprimerTache($parametres['id']);
+        $id = (int) ($parametres['id'] ?? 0);
+        if ($id < 1) {
+            return ['ok' => false, 'resume' => 'Identifiant de tâche TASKFLOW invalide.'];
+        }
 
-        return ['ok' => true, 'resume' => "Tâche TASKFLOW #{$parametres['id']} supprimée."];
+        return $this->suppression->traiter(
+            ['application' => 'taskflow', 'tache' => $id],
+            function () use ($id): string {
+                $tache = $this->taskFlow->tache($id);
+
+                return "la tâche TASKFLOW #{$id} « ".Str::limit((string) ($tache['title'] ?? $tache['titre'] ?? 'sans titre'), 120).' »';
+            },
+            function () use ($id): string {
+                $this->taskFlow->supprimerTache($id);
+
+                return "Tâche TASKFLOW #{$id} supprimée.";
+            },
+        );
     }
 }

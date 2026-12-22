@@ -19,7 +19,7 @@ class ListerEnvois implements OutilDonalde
 
     public function description(): string
     {
-        return 'Liste les e-mails préparés par Donald : à valider, envoyés, refusés ou en échec. À utiliser pour « qu’as-tu envoyé à … ? », « qu’est-ce qui attend ma validation ? ».';
+        return 'Liste les e-mails, SMS et WhatsApp préparés par Donald : à valider, envoyés, refusés ou en échec. À utiliser pour « qu’as-tu envoyé à … ? », « qu’est-ce qui attend ma validation ? ».';
     }
 
     public function schema(): array
@@ -57,6 +57,7 @@ class ListerEnvois implements OutilDonalde
             'lien' => route('messages.index'),
             'envois' => $envois->map(fn (Envoi $e): array => [
                 'id' => $e->id,
+                'canal' => $e->canal,
                 'destinataire' => $e->destinataire(),
                 'objet' => $e->objet,
                 'statut' => $e->statut->libelle(),

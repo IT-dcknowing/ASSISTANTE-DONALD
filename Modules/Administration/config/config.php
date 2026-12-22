@@ -162,6 +162,7 @@ return [
                 'services.infobip.url_base' => ['libelle' => 'URL de base API Infobip', 'secret' => false, 'placeholder' => 'https://grd2me.api.infobip.com'],
                 'services.infobip.cle_api' => ['libelle' => 'Clé API Infobip', 'secret' => true, 'placeholder' => 'c218fa23...'],
                 'services.infobip.expediteur' => ['libelle' => 'Nom ou numéro d’expéditeur', 'secret' => false, 'placeholder' => 'DC-KNOWING ou 2250700000000'],
+                'services.infobip.whatsapp_expediteur' => ['libelle' => 'Numéro WhatsApp chez Infobip (secours)', 'secret' => false, 'placeholder' => '22574529052'],
             ],
         ],
         'fcm' => [

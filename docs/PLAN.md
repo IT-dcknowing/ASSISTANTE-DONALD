@@ -2,7 +2,7 @@
 
 Référence : [cahier des charges](cahier-des-charges.md). Ce plan dit ce qui est **livré dans ce dépôt (V1)**, ce qui reste **à brancher** (clés, comptes) et ce qui vient **ensuite (V2, V3)**.
 
-Règle d'or appliquée partout : **Donald propose, vous validez.** Elle n'écrit jamais d'elle-même à un tiers et n'engage aucune dépense : un message part par un lien pré-rempli (WhatsApp, SMS, mail) que vous envoyez ; un mouvement d'argent qu'elle saisit reste « à valider ».
+Règle d'or appliquée partout : **Donald propose, vous validez.** Elle n'écrit jamais d'elle-même à un tiers et n'engage aucune dépense : un message (WhatsApp, SMS, mail) ne part que sur votre ordre ou votre « oui » ; un mouvement d'argent qu'elle saisit reste « à valider ».
 
 ---
 
@@ -66,7 +66,7 @@ Rien n'est exécuté sans un clic sur l'écran ou un ordre dans la discussion (`
 | **PlanDeMatch** | Objectifs, projets (max 3 actifs par pôle), routines (1 seule en test, ancrée après 30 jours de chaîne), historique des changements avec raison | `pointer_routine` |
 | **Contacts** | Carnet par relation, aiguillage vers WhatsApp/SMS/mail/appel | `preparer_message` (lien pré-rempli, jamais d'envoi) |
 | **Courriels** | Relève IMAP en lecture seule toutes les 5 min ; chaque message est lu une fois : résumé, catégorie, urgence, ce qui est attendu, échéance, signal d'alerte, message suspect ; propositions à accepter ; demandes closes quand la réponse est vue dans les messages envoyés | `lire_courriels`, `lire_contenu_courriel`, `traiter_courriel`, `traiter_proposition_courriel` |
-| **Assistant** | Discussion écrite et vocale, mode mains libres, mémoire des conversations, voix clonée, consignes de prudence | Boucle d'outils (8 tours max) |
+| **Assistant** | Discussion écrite et vocale, mode mains libres, mémoire des conversations, voix clonée, consignes de prudence | Boucle d'outils (20 tours max) |
 | **Rituels** | Briefing 7h, relances toutes les 2h de 9h à 17h, rapport 18h30, préparation 21h ; envoi en notification et e-mail | — |
 | **Integrations** | Webhook WhatsApp (propriétaire uniquement, signature vérifiée, notes vocales transcrites), connecteur TaskFlow en lecture, écran « Connexions » | `consulter_taskflow` |
 

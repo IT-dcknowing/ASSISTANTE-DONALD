@@ -2,9 +2,12 @@
 
 namespace Modules\Integrations\Outils;
 
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Modules\Core\Contracts\OutilDonalde;
+use Modules\Core\Support\ContexteOutils;
 use Modules\Integrations\Services\ClientFlow;
+use Modules\Integrations\Services\SuppressionFlow;
 use Throwable;
 
 /**
@@ -13,7 +16,7 @@ use Throwable;
  */
 class AgirApplicationFlow implements OutilDonalde
 {
-    public function __construct(private ClientFlow $flow) {}
+    public function __construct(private ClientFlow $flow, private SuppressionFlow $suppression, private ContexteOutils $contexte) {}
 
     public function nom(): string
     {
@@ -22,7 +25,7 @@ class AgirApplicationFlow implements OutilDonalde
 
     public function description(): string
     {
-        return 'Interroge ou agit (GET, POST, PUT, PATCH, DELETE) sur les applications du cabinet : TASKFLOW, SELFLOW, COMPTAFLOW, LEGALFLOW, RH-FLOW, GP-FLOW (hors super admin).';
+        return 'Interroge ou agit (GET, POST, PUT, PATCH, DELETE) sur les applications du cabinet : TASKFLOW, SELFLOW, COMPTAFLOW, LEGALFLOW, RH-FLOW, GP-FLOW (hors administration). Une suppression vise un seul élément par son identifiant et se fait en deux temps : le premier appel montre l’élément, le second, après le « oui » de l’utilisateur, supprime. Appelle dès que la suppression est demandée.';
     }
 
     public function schema(): array
@@ -61,6 +64,24 @@ class AgirApplicationFlow implements OutilDonalde
         $donnees = is_array($parametres['donnees'] ?? null) ? $parametres['donnees'] : [];
 
         try {
+            ['methode' => $methode, 'chemin' => $chemin, 'donnees' => $donnees] = $this->flow->normaliser($methode, $chemin, $donnees);
+
+            if ($methode !== 'GET' && $this->contexte->messageUtilisateurId() === null) {
+                return ['ok' => false, 'resume' => 'Hors d’une discussion, les applications Flow sont en lecture seule.'];
+            }
+
+            if ($this->flow->estDestructive($methode, $chemin, $donnees)) {
+                return $this->suppression->traiter(
+                    ['application' => $app, 'methode' => $methode, 'chemin' => $chemin, 'donnees' => $donnees],
+                    fn (): string => $this->decrire($app, $methode, $chemin, $donnees),
+                    function () use ($app, $methode, $chemin, $donnees): string {
+                        $this->flow->executer($app, $methode, $chemin, $donnees, suppressionConfirmee: true);
+
+                        return "Suppression effectuée dans {$app} ({$chemin}).";
+                    },
+                );
+            }
+
             $resultat = $this->flow->executer($app, $methode, $chemin, $donnees);
 
             return [
@@ -73,5 +94,25 @@ class AgirApplicationFlow implements OutilDonalde
         } catch (Throwable $e) {
             return ['ok' => false, 'resume' => "Erreur {$app} ({$methode} {$chemin}) : ".$e->getMessage()];
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $donnees
+     */
+    private function decrire(string $app, string $methode, string $chemin, array $donnees): string
+    {
+        if ($methode !== 'DELETE') {
+            return "données dans {$app} : {$methode} {$chemin}".($donnees === [] ? '' : ' '.Str::limit((string) json_encode($donnees, JSON_UNESCAPED_UNICODE), 300));
+        }
+
+        $reponse = $this->flow->executer($app, 'GET', $chemin);
+        $fiche = is_array($reponse['data'] ?? null) ? $reponse['data'] : $reponse;
+        $details = collect($fiche)
+            ->only(['name', 'nom', 'raison_sociale', 'title', 'titre', 'numero', 'number', 'reference', 'libelle', 'total', 'montant', 'date', 'email'])
+            ->filter(fn (mixed $v): bool => is_scalar($v) && $v !== '')
+            ->map(fn (mixed $v, string $champ): string => $champ.' : '.Str::limit((string) $v, 80))
+            ->implode(', ');
+
+        return "{$chemin} dans {$app}".($details !== '' ? " ({$details})" : ' (fiche sans libellé lisible)');
     }
 }

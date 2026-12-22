@@ -8,6 +8,7 @@ use Illuminate\Support\Str;
 use Modules\Assistant\Services\ExecuteurOutils;
 use Modules\Core\Models\AuditLog;
 use Modules\Core\Models\Mesure;
+use Modules\Core\Support\ContexteOutils;
 use Modules\Travaux\Contracts\MoteurAgent;
 use Modules\Travaux\Enums\StatutTravail;
 use Modules\Travaux\Models\FichierTravail;
@@ -38,6 +39,7 @@ class ConduiteTravail
         private ExecuteurOutils $executeur,
         private ConsignesAgent $consignes,
         private ReglagesAgent $reglages,
+        private ContexteOutils $contexte,
     ) {}
 
     public function moteurDisponible(): bool
@@ -173,7 +175,7 @@ class ConduiteTravail
                     break;
                 }
 
-                $execution = $this->executeur->executer($nom, $evenement['entree'] ?? []);
+                $execution = $this->contexte->horsDiscussion(fn (): array => $this->executeur->executer($nom, $evenement['entree'] ?? []));
                 $this->moteur->repondreOutil($session, $evenement['id'], $execution['resultat'], $execution['erreur']);
                 $trace = ExecuteurOutils::trace($nom, $execution);
                 $travail->noterEtape('application', 'Donald utilise l’application ('.str_replace('_', ' ', $nom).')'.($trace['resume'] ? ' : '.$trace['resume'] : '.'));

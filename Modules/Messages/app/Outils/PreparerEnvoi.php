@@ -102,6 +102,7 @@ class PreparerEnvoi implements OutilDonalde
         return [
             'ok' => true,
             'envoi_id' => $envoi->id,
+            'resume' => "E-mail à valider pour {$envoi->destinataire()} : {$envoi->objet}",
             'statut' => $envoi->statut->libelle(),
             'destinataire' => $envoi->destinataire(),
             'objet' => $envoi->objet,

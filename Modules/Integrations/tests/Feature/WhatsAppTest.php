@@ -48,6 +48,18 @@ class WhatsAppTest extends TestCase
         Queue::assertPushed(TraiterMessageWhatsApp::class, 1);
     }
 
+    public function test_un_message_redistribue_par_meta_n_est_traite_qu_une_fois(): void
+    {
+        Queue::fake();
+        $charge = $this->charge('2250700000001');
+        $charge['entry'][0]['changes'][0]['value']['messages'][0]['id'] = 'wamid.42';
+
+        $this->envoyer($charge)->assertOk();
+        $this->envoyer($charge)->assertOk();
+
+        Queue::assertPushed(TraiterMessageWhatsApp::class, 1);
+    }
+
     /**
      * @return array<string, mixed>
      */

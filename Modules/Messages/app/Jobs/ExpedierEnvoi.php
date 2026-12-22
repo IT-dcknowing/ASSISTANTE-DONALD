@@ -6,6 +6,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Mail;
 use Modules\Core\Models\AuditLog;
+use Modules\Integrations\Services\ClientInfobip;
+use Modules\Integrations\Services\WhatsApp;
 use Modules\Messages\Enums\StatutEnvoi;
 use Modules\Messages\Mail\EnvoiMail;
 use Modules\Messages\Models\Envoi;
@@ -26,8 +28,8 @@ class ExpedierEnvoi implements ShouldQueue
 
     public function handle(Expedition $expedition): void
     {
-        $mailer = $expedition->mailer();
-        if ($mailer === null) {
+        $envoi = Envoi::query()->find($this->envoiId);
+        if ($envoi === null || ! $expedition->estConfiguree($envoi->canal)) {
             return;
         }
 
@@ -40,10 +42,14 @@ class ExpedierEnvoi implements ShouldQueue
             return;
         }
 
-        $envoi = Envoi::query()->findOrFail($this->envoiId);
+        $envoi->refresh();
 
         try {
-            Mail::mailer($mailer)->send(new EnvoiMail($envoi));
+            match ($envoi->canal) {
+                'sms' => app(ClientInfobip::class)->envoyerSmsOuEchouer($envoi->destinataire_adresse, $envoi->corps),
+                'whatsapp' => app(WhatsApp::class)->envoyerATiers($envoi->destinataire_adresse, $envoi->corps),
+                default => Mail::mailer($expedition->mailer())->send(new EnvoiMail($envoi)),
+            };
         } catch (Throwable $exception) {
             report($exception);
             $envoi->forceFill(['statut' => StatutEnvoi::Echec, 'erreur' => mb_substr($exception->getMessage(), 0, 500)])->save();

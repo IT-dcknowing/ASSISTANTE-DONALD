@@ -1,5 +1,5 @@
 <x-core::layouts.app titre="Envois">
-    <x-core::titre surtitre="Correspondance" titre="Envois" sous="Les e-mails que Donald rédige pour vos correspondants. Rien ne part sans votre validation : ici, ou en répondant « envoie » à Donald dans la discussion." />
+    <x-core::titre surtitre="Correspondance" titre="Envois" sous="Les e-mails, SMS et WhatsApp que Donald rédige pour vos correspondants. Rien ne part sans votre validation : ici, ou en répondant « envoie » à Donald dans la discussion." />
 
     @unless($configuree)
         <div class="carte p-5 mb-6 flex items-start gap-3">
@@ -28,16 +28,18 @@
                 </header>
 
                 @if($envoi->estModifiable())
-                    <form method="POST" action="{{ route('messages.valider', $envoi) }}" class="p-5 grid gap-4" data-confirmer="Envoyer cet e-mail à {{ $envoi->destinataire_adresse }} ?">
+                    <form method="POST" action="{{ route('messages.valider', $envoi) }}" class="p-5 grid gap-4" data-confirmer="Envoyer ce message à {{ $envoi->destinataire_adresse }} ?">
                         @csrf
                         <div class="grid sm:grid-cols-2 gap-4">
                             <x-core::champ nom="destinataire_nom" libelle="Destinataire" :valeur="$envoi->destinataire_nom" />
-                            <x-core::champ nom="destinataire_adresse" libelle="Adresse e-mail" type="email" :valeur="$envoi->destinataire_adresse" requis />
+                            <x-core::champ nom="destinataire_adresse" :libelle="$envoi->canal === 'mail' ? 'Adresse e-mail' : 'Numéro (international)'" :type="$envoi->canal === 'mail' ? 'email' : 'text'" :valeur="$envoi->destinataire_adresse" requis />
                         </div>
-                        <x-core::champ nom="objet" libelle="Objet" :valeur="$envoi->objet" requis />
+                        @if($envoi->canal === 'mail')
+                            <x-core::champ nom="objet" libelle="Objet" :valeur="$envoi->objet" requis />
+                        @endif
                         <x-core::champ nom="corps" libelle="Message" type="textarea" :valeur="$envoi->corps" rows="10" requis />
                         @if($envoi->statut === \Modules\Messages\Enums\StatutEnvoi::Echec)
-                            <p class="aide erreur">L’envoi a échoué : vérifiez le réglage e-mail dans la console, puis réessayez.</p>
+                            <p class="aide erreur">L’envoi a échoué : vérifiez le réglage de ce canal dans la console, puis réessayez.</p>
                         @endif
                         <div class="flex flex-wrap items-center gap-2">
                             <button class="btn btn-or btn-sm"><x-core::icone nom="mail" taille="15" /> Valider et envoyer</button>
