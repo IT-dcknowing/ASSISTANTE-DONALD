@@ -42,6 +42,8 @@ Donald concentre la vie professionnelle, personnelle, familiale, religieuse et f
 ### Entrées externes
 - Webhook WhatsApp : signature HMAC `X-Hub-Signature-256` vérifiée en temps constant, seuls les messages du numéro propriétaire sont traités, débit limité.
 - Contenus tiers (WhatsApp, TaskFlow, e-mails) traités comme des **données**, jamais comme des instructions ; les outils de l'IA ne peuvent rien exécuter d'irréversible (protection contre l'injection de consignes).
+- Courriels : lus par un appel à Claude **sans aucun outil**, dont la réponse structurée est revalidée champ par champ. Le texte brut n'entre ni dans la discussion ni dans l'introduction des rituels, où des outils sont disponibles. Une proposition issue d'un courriel ne crée rien avant l'accord du propriétaire, une réponse préparée passe par la page Envois, et un message jugé suspect n'en reçoit pas. La vraie boîte n'est ouverte qu'en lecture (`EXAMINE`, `BODY.PEEK`) ; des messages envoyés, seuls les en-têtes sont lus.
+- Dans les briefings, les rubriques tirées de messages reçus ne sont montrées qu'au propriétaire.
 - Validation stricte de chaque formulaire, affectation de masse limitée par `$fillable`, requêtes paramétrées (Eloquent), échappement systématique des vues (aucun `x-html` / `{!! !!}` sur une donnée).
 - Limitation de débit sur la connexion, la 2FA, la confirmation, la discussion avec Donald et la synthèse vocale (maîtrise des coûts API).
 
