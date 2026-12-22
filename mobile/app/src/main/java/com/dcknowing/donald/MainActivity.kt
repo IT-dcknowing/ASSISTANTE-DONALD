@@ -112,7 +112,7 @@ class MainActivity : ComponentActivity() {
                                     allowFileAccess = true
                                     cacheMode = WebSettings.LOAD_DEFAULT
                                     mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-                                    userAgentString = "$userAgentString DonaldAndroid/1.0"
+                                    userAgentString = userAgentString.replace("; wv)", ")") + " DonaldAndroid/1.0"
                                 }
 
                                 webViewClient = object : WebViewClient() {
@@ -121,7 +121,7 @@ class MainActivity : ComponentActivity() {
                                         val scheme = uri.scheme ?: return false
                                         if (scheme == "http" || scheme == "https") {
                                             val host = uri.host.orEmpty()
-                                            if (host.contains("dc-knowing.com") || host == "127.0.0.1" || host == "10.0.2.2") {
+                                            if (host.contains("dc-knowing.com") || host.endsWith("google.com") || host.endsWith("googleusercontent.com") || host == "127.0.0.1" || host == "10.0.2.2") {
                                                 return false
                                             }
                                         }
