@@ -73,8 +73,14 @@ class Expedition
             return ['envoye' => false, 'message' => self::NON_CONFIGURE];
         }
 
-        ExpedierEnvoi::dispatch($envoi->id);
+        // Envoi synchrone immédiat pour partir même sans worker queue:work sur hébergement mutualisé.
+        ExpedierEnvoi::dispatchSync($envoi->id);
 
-        return ['envoye' => true, 'message' => "Message validé : envoi à {$envoi->destinataire()} en cours."];
+        $envoi->refresh();
+        if ($envoi->statut === StatutEnvoi::Echec) {
+            return ['envoye' => false, 'message' => 'Échec d’envoi SMTP : '.($envoi->erreur ?: 'vérifiez les réglages SMTP.')];
+        }
+
+        return ['envoye' => true, 'message' => "Message envoyé à {$envoi->destinataire()}."];
     }
 }
