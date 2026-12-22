@@ -142,4 +142,8 @@
         @endforeach
     @endunless
 </div>
+
+@if(! str_contains(request()->userAgent() ?? '', 'DonaldAndroid'))
+    <x-core::bienvenue-splash :utilisateur="$utilisateur" />
+@endif
 </x-core::layouts.base>

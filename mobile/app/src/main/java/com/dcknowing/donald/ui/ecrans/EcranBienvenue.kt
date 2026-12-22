@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -43,19 +44,27 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.dcknowing.donald.R
 import kotlinx.coroutines.delay
 import java.util.Calendar
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.pow
 import kotlin.math.sin
+
+private val PoliceCalligraphiqueDonald = FontFamily(
+    Font(R.font.donald_script, FontWeight.Bold),
+)
 
 /**
  * Écran d'accueil animé Concept 2 (Champagne & Onde fluide, sans « IA »)
- * avec écriture lettre par lettre de « Donald » et voix clonée ElevenLabs de bienvenue.
+ * identique à la maquette validée, avec écriture calligraphique lettre par lettre
+ * et voix clonée ElevenLabs de bienvenue.
  */
 @Composable
 fun EcranBienvenue(visible: Boolean, surFin: () -> Unit) {
@@ -66,9 +75,9 @@ fun EcranBienvenue(visible: Boolean, surFin: () -> Unit) {
     val salutation = remember {
         val heure = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         when {
-            heure < 12 -> "Bonjour Constant · Bienvenue"
-            heure < 18 -> "Bon après-midi Constant · Bienvenue"
-            else -> "Bonsoir Constant · Bienvenue"
+            heure < 12 -> "Bonjour Constant · Prêt pour votre journée ?"
+            heure < 18 -> "Bon après-midi Constant · Prêt pour votre après-midi ?"
+            else -> "Bonsoir Constant · Prêt pour votre soirée ?"
         }
     }
 
@@ -83,7 +92,7 @@ fun EcranBienvenue(visible: Boolean, surFin: () -> Unit) {
                 tts = TextToSpeech(contexte) { statut ->
                     if (actif && statut == TextToSpeech.SUCCESS) {
                         tts?.language = Locale.FRENCH
-                        tts?.speak(salutation.replace(" · ", ", "), TextToSpeech.QUEUE_FLUSH, null, "donald_bienvenue")
+                        tts?.speak("Donald, bienvenue Constant.", TextToSpeech.QUEUE_FLUSH, null, "donald_bienvenue")
                     }
                 }
             }
@@ -119,13 +128,13 @@ fun EcranBienvenue(visible: Boolean, surFin: () -> Unit) {
         }
     }
 
-    // Écriture fluide lettre par lettre puis pause confortable pour entendre « Donald, bienvenue ».
+    // Écriture fluide lettre par lettre puis pause pour écouter la voix clonée.
     LaunchedEffect(Unit) {
         for (i in 1..motComplet.length) {
-            delay(230)
+            delay(220)
             lettresAffichees = i
         }
-        delay(2800)
+        delay(2700)
         surFin()
     }
 
@@ -133,7 +142,7 @@ fun EcranBienvenue(visible: Boolean, surFin: () -> Unit) {
     val phase by transition.animateFloat(
         initialValue = 0f,
         targetValue = (2f * Math.PI).toFloat(),
-        animationSpec = infiniteRepeatable(tween(1800, easing = LinearEasing), RepeatMode.Restart),
+        animationSpec = infiniteRepeatable(tween(2200, easing = LinearEasing), RepeatMode.Restart),
         label = "phase",
     )
 
@@ -141,25 +150,59 @@ fun EcranBienvenue(visible: Boolean, surFin: () -> Unit) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFFFAF8F2)),
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(Color(0xFFFCFBF7), Color(0xFFFAF6EB), Color(0xFFF6EED9)),
+                    ),
+                ),
         ) {
+            // Grille de points champagne + halo radial doré central + paillettes dorées
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val pas = 36.dp.toPx()
+                val pas = 22.dp.toPx()
                 var x = pas / 2f
                 while (x < size.width) {
                     var y = pas / 2f
                     while (y < size.height) {
-                        drawCircle(Color(0x18B8860B), radius = 1.2.dp.toPx(), center = Offset(x, y))
+                        drawCircle(Color(0x18B8860B), radius = 1.1.dp.toPx(), center = Offset(x, y))
                         y += pas
                     }
                     x += pas
+                }
+
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color(0x42FFE699),
+                            Color(0x1FFFD700),
+                            Color.Transparent,
+                        ),
+                        center = Offset(size.width / 2f, size.height * 0.45f),
+                        radius = size.width * 0.68f,
+                    ),
+                    center = Offset(size.width / 2f, size.height * 0.45f),
+                    radius = size.width * 0.68f,
+                )
+
+                // Paillettes dorées autour de la fin du mot une fois tracé
+                if (lettresAffichees >= motComplet.length) {
+                    val cx = size.width * 0.72f
+                    val cy = size.height * 0.42f
+                    listOf(
+                        Offset(cx + 12.dp.toPx(), cy - 18.dp.toPx()) to 2.0.dp.toPx(),
+                        Offset(cx + 26.dp.toPx(), cy - 4.dp.toPx()) to 1.4.dp.toPx(),
+                        Offset(cx + 4.dp.toPx(), cy + 16.dp.toPx()) to 1.6.dp.toPx(),
+                        Offset(cx + 34.dp.toPx(), cy + 10.dp.toPx()) to 1.2.dp.toPx(),
+                        Offset(cx - 10.dp.toPx(), cy + 22.dp.toPx()) to 1.3.dp.toPx(),
+                    ).forEach { (pt, r) ->
+                        drawCircle(Color(0x99D4AF37), radius = r, center = pt)
+                    }
                 }
             }
 
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 28.dp, vertical = 48.dp),
+                    .padding(horizontal = 24.dp, vertical = 44.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
@@ -168,35 +211,67 @@ fun EcranBienvenue(visible: Boolean, surFin: () -> Unit) {
                 Text(
                     text = motComplet.take(lettresAffichees),
                     style = TextStyle(
-                        fontSize = 62.sp,
-                        fontFamily = FontFamily.Serif,
-                        fontStyle = FontStyle.Italic,
+                        fontSize = 84.sp,
+                        fontFamily = PoliceCalligraphiqueDonald,
                         fontWeight = FontWeight.Bold,
-                        brush = Brush.linearGradient(
-                            colors = listOf(Color(0xFF141414), Color(0xFFB8860B), Color(0xFFFFD700)),
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(
+                                Color(0xFF141414),
+                                Color(0xFF1C1810),
+                                Color(0xFF9E740C),
+                                Color(0xFFD4AF37),
+                                Color(0xFFF3CF55),
+                            ),
                         ),
                     ),
                 )
 
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(10.dp))
 
-                Canvas(modifier = Modifier.fillMaxWidth(0.75f).height(46.dp)) {
+                // Onde fluide dorée symétrique (ruban rempli + filets lumineux)
+                Canvas(modifier = Modifier.fillMaxWidth(0.84f).height(56.dp)) {
                     val centreY = size.height / 2f
-                    listOf(
-                        Triple(1.0f, 14.dp.toPx(), Color(0xFFFFD700)),
-                        Triple(1.5f, 9.dp.toPx(), Color(0x88D4AF37)),
-                        Triple(0.7f, 6.dp.toPx(), Color(0x44B8860B)),
-                    ).forEach { (freq, amp, couleur) ->
-                        val chemin = Path()
+                    val couches = listOf(
+                        Triple(1.0f, 20.dp.toPx(), Color(0x2EF5D061) to Color(0xAAFFF0B3)),
+                        Triple(1.45f, 13.dp.toPx(), Color(0x38D4AF37) to Color(0xCCE5B83B)),
+                        Triple(0.75f, 8.dp.toPx(), Color(0x28B8860B) to Color(0x88D4AF37)),
+                    )
+                    val pasX = 4f
+                    couches.forEachIndexed { idx, (freq, ampMax, couleurs) ->
+                        val cheminHaut = Path()
+                        val cheminBas = Path()
+                        val cheminRempli = Path()
+                        val pointsBas = ArrayList<Offset>()
                         var x = 0f
+                        var premier = true
                         while (x <= size.width) {
                             val norm = x / size.width
-                            val env = sin(norm * Math.PI).toFloat()
-                            val y = centreY + sin(norm * 10f * freq + phase) * amp * env
-                            if (x == 0f) chemin.moveTo(x, y) else chemin.lineTo(x, y)
-                            x += 4f
+                            val env = sin(norm * Math.PI).toFloat().coerceAtLeast(0f).pow(1.65f)
+                            val mod = 0.55f + 0.45f * abs(sin(norm * 7.5f * freq + phase + idx * 0.9f))
+                            val dy = env * ampMax * mod
+                            val yH = centreY - dy
+                            val yB = centreY + dy
+                            if (premier) {
+                                cheminHaut.moveTo(x, yH)
+                                cheminRempli.moveTo(x, yH)
+                                premier = false
+                            } else {
+                                cheminHaut.lineTo(x, yH)
+                                cheminRempli.lineTo(x, yH)
+                            }
+                            pointsBas.add(Offset(x, yB))
+                            x += pasX
                         }
-                        drawPath(chemin, color = couleur, style = Stroke(width = 2.4.dp.toPx()))
+                        for (i in pointsBas.indices.reversed()) {
+                            val pt = pointsBas[i]
+                            cheminRempli.lineTo(pt.x, pt.y)
+                            if (i == pointsBas.lastIndex) cheminBas.moveTo(pt.x, pt.y) else cheminBas.lineTo(pt.x, pt.y)
+                        }
+                        cheminRempli.close()
+
+                        drawPath(cheminRempli, color = couleurs.first)
+                        drawPath(cheminHaut, color = couleurs.second, style = Stroke(width = 1.4.dp.toPx()))
+                        drawPath(cheminBas, color = couleurs.second, style = Stroke(width = 1.4.dp.toPx()))
                     }
                 }
 
@@ -205,21 +280,29 @@ fun EcranBienvenue(visible: Boolean, surFin: () -> Unit) {
                 Text(
                     text = "Assistante Générale · Cabinet DC-KNOWING",
                     fontSize = 13.sp,
-                    color = Color(0xFF5A554A),
-                    letterSpacing = 0.6.sp,
+                    color = Color(0xFF4A4438),
+                    letterSpacing = 0.3.sp,
                 )
 
                 Spacer(Modifier.weight(1f))
 
                 Row(
                     modifier = Modifier
-                        .background(Color.White, RoundedCornerShape(999.dp))
-                        .border(1.dp, Color(0xFFE7DFC8), RoundedCornerShape(999.dp))
-                        .padding(horizontal = 18.dp, vertical = 10.dp),
+                        .shadow(8.dp, RoundedCornerShape(999.dp), ambientColor = Color(0x28B8860B), spotColor = Color(0x28B8860B))
+                        .background(Color(0xFFFDFBF4), RoundedCornerShape(999.dp))
+                        .border(1.dp, Color(0xFFE5D7B2), RoundedCornerShape(999.dp))
+                        .padding(horizontal = 20.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Box(modifier = Modifier.size(9.dp).background(Color(0xFFFFD700), CircleShape))
+                    Box(
+                        modifier = Modifier
+                            .size(12.dp)
+                            .background(Color(0x38FFD700), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(modifier = Modifier.size(7.dp).background(Color(0xFFF0BE2A), CircleShape))
+                    }
                     Text(
                         text = salutation,
                         fontSize = 13.sp,
