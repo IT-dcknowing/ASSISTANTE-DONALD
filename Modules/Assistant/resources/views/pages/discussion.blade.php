@@ -81,9 +81,9 @@
                     <template x-if="messages.length === 0">
                         <div class="m-auto text-center max-w-md flex flex-col items-center gap-4 py-8">
                             <span class="script text-6xl">Donald</span>
-                            <p class="muted">Dites-moi ce que vous avez à faire, je le range au bon endroit. Je peux aussi rédiger vos courriers.</p>
+                            <p class="muted">{{ $salutation }}</p>
                             <div class="flex flex-wrap justify-center gap-2">
-                                @foreach(['Qu\'est-ce que j\'ai aujourd\'hui ?', 'RDV banque NSIA jeudi 10h', 'J\'ai payé 25 000 de carburant en caisse', 'Rédige une relance courtoise pour une facture impayée'] as $suggestion)
+                                @foreach($suggestions as $suggestion)
                                     <button type="button" class="seg max-w-full whitespace-normal text-left h-auto py-2" @click="envoyer(@js($suggestion))">{{ $suggestion }}</button>
                                 @endforeach
                             </div>

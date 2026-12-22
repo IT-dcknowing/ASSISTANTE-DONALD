@@ -9,11 +9,14 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
+use Modules\Agenda\Models\Evenement;
 use Modules\Assistant\Contracts\MoteurDonalde;
 use Modules\Assistant\Contracts\SyntheseVocale;
 use Modules\Assistant\Models\Conversation;
 use Modules\Assistant\Services\Donald;
 use Modules\Core\Models\AuditLog;
+use Modules\Courriels\Models\Courriel;
+use Modules\Taches\Models\Tache;
 use Throwable;
 
 class AssistantController extends Controller
@@ -24,12 +27,42 @@ class AssistantController extends Controller
             ? Conversation::query()->find($request->query('conversation'))
             : null;
 
+        $heure = now()->hour;
+        $salutation = match (true) {
+            $heure < 12 => 'Bonjour Constant, que faisons-nous ce matin ?',
+            $heure < 18 => 'Bon après-midi Constant, que faisons-nous aujourd’hui ?',
+            default => 'Bonsoir Constant, faisons le point sur votre journée.',
+        };
+
+        $suggestions = [];
+        try {
+            $nbTaches = Tache::query()->whereNull('terminee_at')->where('echeance_at', '<=', today()->endOfDay())->count();
+            if ($nbTaches > 0) {
+                $suggestions[] = "Point sur mes {$nbTaches} tâche(s) du jour";
+            }
+            $nbRdv = Evenement::query()->whereBetween('debut_at', [today()->startOfDay(), today()->endOfDay()])->count();
+            if ($nbRdv > 0) {
+                $suggestions[] = "Voir mes {$nbRdv} rendez-vous d’aujourd’hui";
+            }
+            $nbMails = Courriel::query()->where('recu_le', '>=', today()->subDays(2))->count();
+            if ($nbMails > 0) {
+                $suggestions[] = "Résumer mes {$nbMails} courriel(s) récents";
+            }
+        } catch (Throwable) {
+        }
+
+        if ($suggestions === []) {
+            $suggestions = ['Qu’avons-nous de prévu aujourd’hui ?'];
+        }
+
         return view('assistant::pages.discussion', [
             'conversation' => $conversation,
             'messages' => $conversation?->messages->map(fn ($m) => ['role' => $m->role, 'contenu' => $m->contenu, 'actions' => $m->actions ?? []])->values() ?? collect(),
             'conversations' => Conversation::query()->latest('updated_at')->limit(12)->get(),
             'moteurPret' => $moteur->estConfigure(),
             'voixClonee' => $synthese->estConfiguree(),
+            'salutation' => $salutation,
+            'suggestions' => $suggestions,
         ]);
     }
 

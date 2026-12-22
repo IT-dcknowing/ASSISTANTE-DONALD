@@ -74,7 +74,6 @@ class EnvoyerApresValidation implements OutilDonalde
             'envoi_id' => $envoi->id,
             'statut' => $envoi->fresh()?->statut->libelle(),
             'message' => $resultat['message'],
-            'lien' => route('messages.index'),
         ];
     }
 }
