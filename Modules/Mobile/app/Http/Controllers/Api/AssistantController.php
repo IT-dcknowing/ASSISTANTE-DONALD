@@ -36,19 +36,20 @@ class AssistantController extends Controller
 
     public function bienvenue(SyntheseVocale $synthese): Response
     {
+        $fichierStatique = public_path('audio/voix-bienvenue.mp3');
+        if (is_file($fichierStatique)) {
+            return response((string) file_get_contents($fichierStatique), 200, [
+                'Content-Type' => 'audio/mpeg',
+                'Cache-Control' => 'public, max-age=86400',
+            ]);
+        }
+
         if (! $synthese->estConfiguree()) {
             return response()->noContent();
         }
 
-        $heure = now()->hour;
-        $texte = match (true) {
-            $heure < 12 => 'Bonjour Constant, bienvenue.',
-            $heure < 18 => 'Bon après-midi Constant, bienvenue.',
-            default => 'Bonsoir Constant, bienvenue.',
-        };
-
         try {
-            return response($synthese->synthetiser($texte), 200, [
+            return response($synthese->synthetiser('Assistante Donald.'), 200, [
                 'Content-Type' => 'audio/mpeg',
                 'Cache-Control' => 'public, max-age=3600',
             ]);

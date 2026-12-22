@@ -9,7 +9,7 @@
         : request()->routeIs($e['route'], $e['route'].'.*');
 @endphp
 <x-core::layouts.base :titre="$titre">
-<div class="min-h-screen lg:pl-[272px] pb-24 md:pb-0" x-data="{ menu: false }">
+<div class="min-h-screen lg:pl-[272px] {{ $pleinEcran ? '' : 'pb-24 md:pb-0' }}" x-data="{ menu: false }">
 
     {{-- Barre latérale (ordinateur) --}}
     <aside class="barre-laterale hidden lg:flex fixed inset-y-0 left-0 z-40 w-[272px] flex-col" aria-label="Navigation principale">

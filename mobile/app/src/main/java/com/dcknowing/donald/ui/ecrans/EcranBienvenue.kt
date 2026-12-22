@@ -1,9 +1,9 @@
 package com.dcknowing.donald.ui.ecrans
 
-import android.media.AudioAttributes
 import android.media.MediaPlayer
-import android.speech.tts.TextToSpeech
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -31,17 +31,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -52,9 +53,9 @@ import androidx.compose.ui.unit.sp
 import com.dcknowing.donald.R
 import kotlinx.coroutines.delay
 import java.util.Calendar
-import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 private val PoliceCalligraphiqueDonald = FontFamily(
@@ -62,15 +63,14 @@ private val PoliceCalligraphiqueDonald = FontFamily(
 )
 
 /**
- * Écran d'accueil animé Concept 2 (Champagne & Onde fluide, sans « IA »)
- * identique à la maquette validée, avec écriture calligraphique lettre par lettre
- * et voix clonée ElevenLabs de bienvenue.
+ * Écran d'accueil animé Concept 2 (Champagne & Onde fluide) :
+ * apparition calligraphique fluide de « Donald », puis lecture immédiate
+ * de la vraie voix clonée embarquée (« Assistante Donald »).
  */
 @Composable
 fun EcranBienvenue(visible: Boolean, surFin: () -> Unit) {
     val contexte = LocalContext.current
-    val motComplet = "Donald"
-    var lettresAffichees by remember { mutableIntStateOf(0) }
+    val progressionMot = remember { Animatable(0f) }
 
     val salutation = remember {
         val heure = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
@@ -81,60 +81,31 @@ fun EcranBienvenue(visible: Boolean, surFin: () -> Unit) {
         }
     }
 
-    // Lecture de la vraie voix clonée depuis le serveur (repli TTS uniquement hors ligne).
-    DisposableEffect(Unit) {
-        var player: MediaPlayer? = null
-        var tts: TextToSpeech? = null
-        var actif = true
+    // Lecture instantanée de la vraie voix clonée embarquée (aucun TTS robotique, aucun débordement sur la page suivante).
+    val lecteur = remember(contexte) {
+        runCatching { MediaPlayer.create(contexte, R.raw.voix_bienvenue) }.getOrNull()
+    }
 
-        val fallbackTts = {
-            if (actif) {
-                tts = TextToSpeech(contexte) { statut ->
-                    if (actif && statut == TextToSpeech.SUCCESS) {
-                        tts?.language = Locale.FRENCH
-                        tts?.speak("Donald, bienvenue Constant.", TextToSpeech.QUEUE_FLUSH, null, "donald_bienvenue")
-                    }
-                }
-            }
-        }
-
-        runCatching {
-            player = MediaPlayer().apply {
-                setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                        .setUsage(AudioAttributes.USAGE_ASSISTANT)
-                        .build(),
-                )
-                setDataSource("https://donald.dc-knowing.com/passerelle/v1/voix/bienvenue")
-                setOnPreparedListener { mp -> if (actif) mp.start() }
-                setOnErrorListener { _, _, _ ->
-                    fallbackTts()
-                    true
-                }
-                prepareAsync()
-            }
-        }.onFailure {
-            fallbackTts()
-        }
-
+    DisposableEffect(lecteur) {
         onDispose {
-            actif = false
-            runCatching { player?.release() }
             runCatching {
-                tts?.stop()
-                tts?.shutdown()
+                if (lecteur?.isPlaying == true) lecteur.stop()
+                lecteur?.release()
             }
         }
     }
 
-    // Écriture fluide lettre par lettre puis pause pour écouter la voix clonée.
+    // Apparition calligraphique fluide (950 ms), puis lecture de « Assistante Donald », puis fermeture propre.
     LaunchedEffect(Unit) {
-        for (i in 1..motComplet.length) {
-            delay(220)
-            lettresAffichees = i
+        progressionMot.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 950, easing = FastOutSlowInEasing),
+        )
+        runCatching { lecteur?.start() }
+        delay(2200)
+        runCatching {
+            if (lecteur?.isPlaying == true) lecteur.stop()
         }
-        delay(2700)
         surFin()
     }
 
@@ -142,11 +113,11 @@ fun EcranBienvenue(visible: Boolean, surFin: () -> Unit) {
     val phase by transition.animateFloat(
         initialValue = 0f,
         targetValue = (2f * Math.PI).toFloat(),
-        animationSpec = infiniteRepeatable(tween(2200, easing = LinearEasing), RepeatMode.Restart),
+        animationSpec = infiniteRepeatable(tween(2000, easing = LinearEasing), RepeatMode.Restart),
         label = "phase",
     )
 
-    AnimatedVisibility(visible = visible, exit = fadeOut(tween(600))) {
+    AnimatedVisibility(visible = visible, exit = fadeOut(tween(500))) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -156,7 +127,6 @@ fun EcranBienvenue(visible: Boolean, surFin: () -> Unit) {
                     ),
                 ),
         ) {
-            // Grille de points champagne + halo radial doré central + paillettes dorées
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val pas = 22.dp.toPx()
                 var x = pas / 2f
@@ -183,8 +153,7 @@ fun EcranBienvenue(visible: Boolean, surFin: () -> Unit) {
                     radius = size.width * 0.68f,
                 )
 
-                // Paillettes dorées autour de la fin du mot une fois tracé
-                if (lettresAffichees >= motComplet.length) {
+                if (progressionMot.value > 0.92f) {
                     val cx = size.width * 0.72f
                     val cy = size.height * 0.42f
                     listOf(
@@ -192,7 +161,6 @@ fun EcranBienvenue(visible: Boolean, surFin: () -> Unit) {
                         Offset(cx + 26.dp.toPx(), cy - 4.dp.toPx()) to 1.4.dp.toPx(),
                         Offset(cx + 4.dp.toPx(), cy + 16.dp.toPx()) to 1.6.dp.toPx(),
                         Offset(cx + 34.dp.toPx(), cy + 10.dp.toPx()) to 1.2.dp.toPx(),
-                        Offset(cx - 10.dp.toPx(), cy + 22.dp.toPx()) to 1.3.dp.toPx(),
                     ).forEach { (pt, r) ->
                         drawCircle(Color(0x99D4AF37), radius = r, center = pt)
                     }
@@ -208,27 +176,40 @@ fun EcranBienvenue(visible: Boolean, surFin: () -> Unit) {
             ) {
                 Spacer(Modifier.weight(1f))
 
-                Text(
-                    text = motComplet.take(lettresAffichees),
-                    style = TextStyle(
-                        fontSize = 84.sp,
-                        fontFamily = PoliceCalligraphiqueDonald,
-                        fontWeight = FontWeight.Bold,
-                        brush = Brush.horizontalGradient(
-                            colors = listOf(
-                                Color(0xFF141414),
-                                Color(0xFF1C1810),
-                                Color(0xFF9E740C),
-                                Color(0xFFD4AF37),
-                                Color(0xFFF3CF55),
+                // Révélation calligraphique fluide de gauche à droite
+                Box(
+                    modifier = Modifier
+                        .clipToBounds()
+                        .alpha(0.3f + 0.7f * progressionMot.value)
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints)
+                            val largeurVisible = (placeable.width * progressionMot.value).roundToInt().coerceAtLeast(1)
+                            layout(largeurVisible, placeable.height) {
+                                placeable.placeRelative(0, 0)
+                            }
+                        },
+                ) {
+                    Text(
+                        text = "Donald",
+                        style = TextStyle(
+                            fontSize = 84.sp,
+                            fontFamily = PoliceCalligraphiqueDonald,
+                            fontWeight = FontWeight.Bold,
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(
+                                    Color(0xFF141414),
+                                    Color(0xFF1C1810),
+                                    Color(0xFF9E740C),
+                                    Color(0xFFD4AF37),
+                                    Color(0xFFF3CF55),
+                                ),
                             ),
                         ),
-                    ),
-                )
+                    )
+                }
 
                 Spacer(Modifier.height(10.dp))
 
-                // Onde fluide dorée symétrique (ruban rempli + filets lumineux)
                 Canvas(modifier = Modifier.fillMaxWidth(0.84f).height(56.dp)) {
                     val centreY = size.height / 2f
                     val couches = listOf(

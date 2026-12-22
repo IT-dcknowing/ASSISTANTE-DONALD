@@ -117,7 +117,7 @@
             </div>
 
             {{-- Zone de saisie, en bas, comme dans Claude --}}
-            <div class="px-3 md:px-6 pb-3 md:pb-5 pt-2">
+            <div class="px-3 md:px-6 pb-2 md:pb-5 pt-1">
                 <div class="max-w-3xl mx-auto">
                     <p x-cloak x-show="erreurMicro" x-text="erreurMicro" class="text-sm text-alerte mb-2 px-1" role="alert"></p>
                     <form class="composeur" :class="ecoute && 'ecoute'" @submit.prevent="envoyer()">

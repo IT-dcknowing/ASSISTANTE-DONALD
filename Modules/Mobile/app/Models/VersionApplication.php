@@ -45,7 +45,7 @@ class VersionApplication extends Model
 
     public function nomFichier(): string
     {
-        return 'donalde-'.preg_replace('/[^0-9A-Za-z.\-]/', '', $this->version).'.apk';
+        return 'assistante-donald-'.preg_replace('/[^0-9A-Za-z.\-]/', '', $this->version).'.apk';
     }
 
     public function tailleLisible(): string

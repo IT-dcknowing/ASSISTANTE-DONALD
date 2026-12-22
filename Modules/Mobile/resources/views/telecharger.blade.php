@@ -29,7 +29,6 @@
             <li>Autorisez l’installation depuis cette source si Android le demande.</li>
             <li>Connectez-vous avec vos identifiants Donald (et votre code de double authentification).</li>
         </ol>
-        <p class="aide mt-4 break-all"><x-core::icone nom="bouclier" taille="12" /> Empreinte SHA-256 : <code>{{ $version->sha256 }}</code></p>
     @else
         <div class="mt-6 carte p-5 text-center">
             <x-core::icone nom="horloge" />

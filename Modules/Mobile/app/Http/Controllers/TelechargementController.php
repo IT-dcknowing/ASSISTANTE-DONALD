@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Modules\Mobile\Models\VersionApplication;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -19,7 +20,7 @@ class TelechargementController extends Controller
         return view('mobile::telecharger', ['version' => VersionApplication::courante()]);
     }
 
-    public function fichier(): StreamedResponse
+    public function fichier(): BinaryFileResponse|StreamedResponse
     {
         $version = VersionApplication::courante() ?? abort(404);
         $disque = Storage::disk(config('mobile.apk.disque', 'local'));
@@ -27,10 +28,25 @@ class TelechargementController extends Controller
 
         $version->increment('telechargements');
 
-        return $disque->download($version->fichier, $version->nomFichier(), [
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(0);
+        }
+        while (ob_get_level() > 0) {
+            @ob_end_clean();
+        }
+
+        $entetes = [
             'Content-Type' => 'application/vnd.android.package-archive',
             'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'no-store',
-        ]);
+            'Cache-Control' => 'no-store, no-transform',
+            'Accept-Ranges' => 'bytes',
+        ];
+
+        $chemin = $disque->path($version->fichier);
+        if (is_file($chemin)) {
+            return response()->download($chemin, $version->nomFichier(), $entetes);
+        }
+
+        return $disque->download($version->fichier, $version->nomFichier(), $entetes);
     }
 }

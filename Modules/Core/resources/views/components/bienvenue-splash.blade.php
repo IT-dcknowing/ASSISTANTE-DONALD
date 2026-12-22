@@ -62,6 +62,13 @@
         background-clip: text;
         color: transparent;
         letter-spacing: 0.01em;
+        clip-path: inset(0 100% 0 0);
+        animation: donald-ecrire 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes donald-ecrire {
+        from { clip-path: inset(0 100% 0 0); opacity: 0.35; }
+        to { clip-path: inset(0 0% 0 0); opacity: 1; }
     }
 
     .donald-splash-onde {
@@ -114,7 +121,7 @@
 <div id="donald-splash-web" hidden aria-hidden="true">
     <div aria-hidden="true"></div>
     <div class="donald-splash-centre">
-        <div id="donald-splash-mot" class="donald-splash-mot"></div>
+        <div id="donald-splash-mot" class="donald-splash-mot">Donald</div>
         <canvas id="donald-splash-onde" class="donald-splash-onde" width="720" height="112"></canvas>
         <p class="donald-splash-sous-titre">Assistante Générale · Cabinet DC-KNOWING</p>
     </div>
@@ -134,33 +141,24 @@
     }
 
     const ecran = document.getElementById('donald-splash-web');
-    const motEl = document.getElementById('donald-splash-mot');
     const canvas = document.getElementById('donald-splash-onde');
-    if (!ecran || !motEl || !canvas) return;
+    if (!ecran || !canvas) return;
 
     ecran.hidden = false;
     ecran.setAttribute('aria-hidden', 'false');
 
-    const mot = 'Donald';
-    let index = 0;
-    const ecrire = () => {
-        if (index < mot.length) {
-            index += 1;
-            motEl.textContent = mot.slice(0, index);
-            setTimeout(ecrire, 210);
-        }
+    // Voix clonée ElevenLabs (« Assistante Donald ») dès la fin de l'apparition du mot
+    const audio = new Audio('{{ asset('audio/voix-bienvenue.mp3') }}');
+    const jouerVoix = () => {
+        audio.play().catch(() => {
+            const debloquer = () => {
+                if (!ecran.classList.contains('cache')) audio.play().catch(() => {});
+                window.removeEventListener('pointerdown', debloquer);
+            };
+            window.addEventListener('pointerdown', debloquer, { once: true });
+        });
     };
-    ecrire();
-
-    // Voix clonée ElevenLabs (lecture immédiate ou au premier clic si le navigateur bloque l'autoplay)
-    const audio = new Audio('/passerelle/v1/voix/bienvenue');
-    audio.play().catch(() => {
-        const debloquer = () => {
-            audio.play().catch(() => {});
-            window.removeEventListener('pointerdown', debloquer);
-        };
-        window.addEventListener('pointerdown', debloquer, { once: true });
-    });
+    setTimeout(jouerVoix, 900);
 
     // Onde dorée fluide symétrique identique au mobile
     const ctx = canvas.getContext('2d');
@@ -216,6 +214,7 @@
 
     const fermer = () => {
         if (ecran.classList.contains('cache')) return;
+        try { audio.pause(); audio.currentTime = 0; } catch (_) {}
         ecran.classList.add('cache');
         setTimeout(() => {
             actif = false;
