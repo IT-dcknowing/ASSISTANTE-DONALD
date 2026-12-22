@@ -96,6 +96,7 @@ export default ({ urlEnvoyer, urlVoix, conversation = null, messages = [] }) => 
             const message = (texte ?? this.saisie).trim();
             const pieces = texte === null ? [...this.fichiers] : [];
             if ((!message && pieces.length === 0) || this.envoiEnCours) return;
+            arreterParole();
             // Envoi manuel : on vide le champ et réinitialise la dictée sans couper le micro.
             if (texte === null) {
                 clearTimeout(minuteurSilence);
@@ -134,13 +135,21 @@ export default ({ urlEnvoyer, urlVoix, conversation = null, messages = [] }) => 
                     window.history.replaceState(window.history.state, '', adresse);
                 }
                 this.messages.push({ role: 'assistant', contenu: donnees.reponse, actions: donnees.actions || [] });
+                this.envoiEnCours = false;
                 this.$nextTick(() => this.defiler());
-                if (this.voixActive) await this.dire(donnees.reponse);
+                if (this.voixActive) this.dire(donnees.reponse);
             } catch (erreur) {
                 this.messages.push({ role: 'assistant', contenu: "Je n'ai pas pu traiter la demande : " + erreur.message, erreur: true });
             } finally {
                 this.envoiEnCours = false;
                 this.$nextTick(() => this.defiler());
+            }
+        },
+
+        basculerVoix() {
+            this.voixActive = !this.voixActive;
+            if (!this.voixActive) {
+                arreterParole();
             }
         },
 

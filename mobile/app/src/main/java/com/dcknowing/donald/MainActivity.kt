@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import com.dcknowing.donald.ui.ecrans.EcranBienvenue
 import com.dcknowing.donald.ui.theme.FondDonald
 import com.dcknowing.donald.ui.theme.GrisTexte
 import com.dcknowing.donald.ui.theme.NoirDonald
@@ -60,6 +61,7 @@ class MainActivity : ComponentActivity() {
 
     private var progression by mutableIntStateOf(0)
     private var horsLigne by mutableStateOf(false)
+    private var afficherBienvenue by mutableStateOf(true)
 
     private val lanceurFichier = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val uris = WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data)
@@ -223,6 +225,8 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+
+                    EcranBienvenue(visible = afficherBienvenue, surFin = { afficherBienvenue = false })
                 }
             }
         }

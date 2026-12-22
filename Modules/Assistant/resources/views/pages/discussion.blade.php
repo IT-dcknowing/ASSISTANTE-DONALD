@@ -69,7 +69,7 @@
                         {{ $moteurPret ? 'Prête' : 'Moteur à brancher (clé API)' }} · {{ $voixClonee ? 'voix clonée' : 'voix du navigateur' }}
                     </p>
                 </div>
-                <button type="button" class="btn btn-texte btn-icone" @click="voixActive = !voixActive" :aria-label="voixActive ? 'Couper la voix de Donald' : 'Activer la voix de Donald'" :title="voixActive ? 'Donald lit ses réponses à voix haute' : 'Donald ne parle pas'">
+                <button type="button" class="btn btn-texte btn-icone" @click="basculerVoix()" :aria-label="voixActive ? 'Couper la voix de Donald' : 'Activer la voix de Donald'" :title="voixActive ? 'Donald lit ses réponses à voix haute' : 'Donald ne parle pas'">
                     <template x-if="voixActive"><x-core::icone nom="son" /></template>
                     <template x-if="!voixActive"><x-core::icone nom="muet" /></template>
                 </button>
@@ -161,7 +161,7 @@
                                     <span class="sm:hidden" x-text="mainsLibres ? 'Arrêter' : 'Mains libres'"></span>
                                 </button>
                             </template>
-                            <button type="button" class="seg !min-h-[32px] text-xs" :class="voixActive && 'actif'" @click="voixActive = !voixActive" :aria-pressed="voixActive"
+                            <button type="button" class="seg !min-h-[32px] text-xs" :class="voixActive && 'actif'" @click="basculerVoix()" :aria-pressed="voixActive"
                                     title="Activer ou couper la lecture vocale des réponses de Donald">
                                 <x-core::icone nom="son" taille="14" />
                                 <span x-text="voixActive ? 'Voix activée' : 'Voix muette'"></span>
