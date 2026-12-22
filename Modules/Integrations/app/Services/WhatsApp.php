@@ -3,10 +3,13 @@
 namespace Modules\Integrations\Services;
 
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Modules\Core\Models\AuditLog;
 use Modules\Core\Models\Setting;
+use Modules\Integrations\Models\MessageWhatsApp;
 
 /**
  * Client de l'API WhatsApp Cloud.
@@ -19,6 +22,8 @@ use Modules\Core\Models\Setting;
 class WhatsApp
 {
     private const DERNIER_MESSAGE = 'whatsapp.dernier_message_proprietaire';
+
+    public function __construct(private ClientInfobip $infobip) {}
 
     public function noterMessageProprietaire(): void
     {
@@ -64,16 +69,17 @@ class WhatsApp
 
     /**
      * @param  list<string>  $parametres  Variables {{1}}, {{2}}… du corps du modèle.
+     * @param  ?string  $langue  Code langue du modèle ; à défaut, celui réglé dans la console.
      */
-    public function envoyerModele(string $numero, string $modele, array $parametres): void
+    public function envoyerModele(string $numero, string $modele, array $parametres, ?string $langue = null): void
     {
-        $this->client()->post(config('integrations.whatsapp.numero_id').'/messages', [
+        $this->client(1)->post(config('integrations.whatsapp.numero_id').'/messages', [
             'messaging_product' => 'whatsapp',
             'to' => preg_replace('/\D/', '', $numero),
             'type' => 'template',
             'template' => [
                 'name' => $modele,
-                'language' => ['code' => (string) config('integrations.whatsapp.langue_modele', 'fr')],
+                'language' => ['code' => $langue ?: (string) config('integrations.whatsapp.langue_modele', 'fr')],
                 'components' => [[
                     'type' => 'body',
                     'parameters' => array_map(fn (string $p): array => ['type' => 'text', 'text' => self::variableDeModele($p)], $parametres),
@@ -127,13 +133,13 @@ class WhatsApp
             'text' => ['body' => Str::limit($texte, 4000)],
         ];
 
-        $reponse = $this->client()->post(config('integrations.whatsapp.numero_id').'/messages', $payload);
+        $reponse = $this->client(1)->post(config('integrations.whatsapp.numero_id').'/messages', $payload);
 
         // Si une autre application (ex. Infobip / WhatsApp Business App) contrôle le fil (#131070), on tente de reprendre le contrôle puis on réessaie, sinon on bascule sur l'API Infobip WhatsApp si configurée.
         if ($reponse->status() === 400 && str_contains($reponse->body(), '131070')) {
             $this->reprendreControle($dest);
-            $reponse = $this->client()->post(config('integrations.whatsapp.numero_id').'/messages', $payload);
-            if ($reponse->status() === 400 && str_contains($reponse->body(), '131070') && $this->envoyerViaInfobip($dest, $texte)) {
+            $reponse = $this->client(1)->post(config('integrations.whatsapp.numero_id').'/messages', $payload);
+            if ($reponse->status() === 400 && str_contains($reponse->body(), '131070') && $this->infobip->envoyerWhatsApp($dest, $texte)) {
                 return;
             }
         }
@@ -141,26 +147,45 @@ class WhatsApp
         $reponse->throw();
     }
 
-    private function envoyerViaInfobip(string $destinataire, string $texte): bool
+    /**
+     * Le correspondant a-t-il écrit à Donald depuis moins de 24 h (texte libre autorisé par Meta) ?
+     */
+    public function aEcritRecemment(string $numero): bool
     {
-        $cle = (string) config('integrations.infobip.cle_api');
-        $base = rtrim((string) config('integrations.infobip.base_url'), '/');
-        if ($cle === '' || $base === '') {
-            return false;
+        return MessageWhatsApp::query()
+            ->where('numero', preg_replace('/\D/', '', $numero))
+            ->where('direction', 'entrant')
+            ->where('recu_le', '>=', now()->subDay())
+            ->exists();
+    }
+
+    /**
+     * Message à un correspondant : texte libre, puis modèle approuvé si Meta
+     * refuse le texte (erreur 4xx : rien n'est parti). Consigné dans la page WhatsApp.
+     */
+    public function envoyerATiers(string $numero, string $texte): void
+    {
+        $modele = trim((string) config('integrations.whatsapp.modele_rituel'));
+        $type = 'text';
+
+        try {
+            $this->envoyerTexte($numero, $texte);
+        } catch (RequestException $exception) {
+            if ($modele === '' || mb_strlen($texte) > 900 || ! $exception->response->clientError()) {
+                throw $exception;
+            }
+            $this->envoyerModele($numero, $modele, ['Donald', $texte]);
+            $type = 'template';
         }
 
-        $expediteur = preg_replace('/\D/', '', (string) config('integrations.infobip.whatsapp_expediteur', '22574529052'));
-        $reponse = Http::withHeaders([
-            'Authorization' => "App {$cle}",
-            'Content-Type' => 'application/json',
-            'Accept' => 'application/json',
-        ])->timeout(20)->post("{$base}/whatsapp/1/message/text", [
-            'from' => $expediteur,
-            'to' => $destinataire,
-            'content' => ['text' => Str::limit($texte, 4000)],
+        MessageWhatsApp::query()->create([
+            'direction' => 'sortant',
+            'numero' => preg_replace('/\D/', '', $numero),
+            'type' => $type,
+            'contenu' => $texte,
+            'recu_le' => now(),
         ]);
-
-        return $reponse->successful();
+        AuditLog::noter('whatsapp.tiers_envoye', details: ['destinataire' => $numero, 'mode' => $type], acteur: 'donalde');
     }
 
     public function reprendreControle(string $numero): void
@@ -199,10 +224,10 @@ class WhatsApp
             $typeWa => $bloc,
         ];
 
-        $reponse = $this->client()->post(config('integrations.whatsapp.numero_id').'/messages', $payload);
+        $reponse = $this->client(1)->post(config('integrations.whatsapp.numero_id').'/messages', $payload);
         if ($reponse->status() === 400 && str_contains($reponse->body(), '131070')) {
             $this->reprendreControle($dest);
-            $reponse = $this->client()->post(config('integrations.whatsapp.numero_id').'/messages', $payload);
+            $reponse = $this->client(1)->post(config('integrations.whatsapp.numero_id').'/messages', $payload);
         }
         $reponse->throw();
     }
@@ -220,11 +245,14 @@ class WhatsApp
         return Storage::disk('local')->path($chemin);
     }
 
-    private function client(): PendingRequest
+    /**
+     * Un envoi n'est jamais retenté : après une coupure, le message a pu partir.
+     */
+    private function client(int $essais = 2): PendingRequest
     {
         return Http::withToken((string) config('integrations.whatsapp.jeton'))
             ->baseUrl('https://graph.facebook.com/'.config('integrations.whatsapp.version').'/')
             ->timeout(30)
-            ->retry(2, 500, throw: false);
+            ->retry($essais, 500, throw: false);
     }
 }

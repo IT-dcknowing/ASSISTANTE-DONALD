@@ -13,6 +13,7 @@ use Modules\Assistant\Services\Consignes;
 use Modules\Assistant\Services\ExecuteurOutils;
 use Modules\Assistant\Services\MoteurClaude;
 use Modules\Assistant\Services\MoteurNonConfigure;
+use Modules\Assistant\Services\PiecesJointes;
 use Modules\Assistant\Services\SyntheseElevenLabs;
 use Modules\Assistant\Services\SyntheseNavigateur;
 use Modules\Assistant\Services\TranscriptionElevenLabs;
@@ -43,7 +44,7 @@ class AssistantServiceProvider extends ModuleServiceProvider
         parent::register();
 
         $this->app->bind(MoteurDonalde::class, function ($app): MoteurDonalde {
-            $moteur = new MoteurClaude($app['config']->get('assistant.claude'), $app->make(ExecuteurOutils::class), $app->make(Consignes::class));
+            $moteur = new MoteurClaude($app['config']->get('assistant.claude'), $app->make(ExecuteurOutils::class), $app->make(Consignes::class), $app->make(PiecesJointes::class));
 
             return $moteur->estConfigure() ? $moteur : new MoteurNonConfigure;
         });

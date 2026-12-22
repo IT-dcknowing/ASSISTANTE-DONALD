@@ -5,13 +5,16 @@ namespace Modules\Messages\Services;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Modules\Core\Models\AuditLog;
+use Modules\Integrations\Services\ClientInfobip;
+use Modules\Integrations\Services\WhatsApp;
 use Modules\Messages\Enums\StatutEnvoi;
 use Modules\Messages\Jobs\ExpedierEnvoi;
 use Modules\Messages\Models\Envoi;
 
 /**
  * Validation et expédition des envois. Un envoi ne part qu'une fois validé par
- * l'utilisateur, avec le serveur d'e-mail réglé dans la console d'administration.
+ * l'utilisateur, avec le serveur d'e-mail, Infobip (SMS) ou WhatsApp réglés dans
+ * la console d'administration.
  */
 class Expedition
 {
@@ -32,9 +35,13 @@ class Expedition
             : null;
     }
 
-    public function estConfiguree(): bool
+    public function estConfiguree(string $canal = 'mail'): bool
     {
-        return $this->mailer() !== null && filled(config('mail.from.address'));
+        return match ($canal) {
+            'sms' => app(ClientInfobip::class)->estConfigure(),
+            'whatsapp' => app(WhatsApp::class)->estConfigure(),
+            default => $this->mailer() !== null && filled(config('mail.from.address')),
+        };
     }
 
     /**
@@ -69,8 +76,8 @@ class Expedition
 
         AuditLog::noter('envoi.valide', $envoi, ['destinataire' => $envoi->destinataire_adresse, 'depuis' => $messageValidationId ? 'discussion' : 'application']);
 
-        if (! $this->estConfiguree()) {
-            return ['envoye' => false, 'message' => self::NON_CONFIGURE];
+        if (! $this->estConfiguree($envoi->canal)) {
+            return ['envoye' => false, 'message' => $envoi->canal === 'mail' ? self::NON_CONFIGURE : 'Ce canal n’est pas encore configuré dans la console : le message n’est pas parti.'];
         }
 
         // Envoi synchrone immédiat pour partir même sans worker queue:work sur hébergement mutualisé.
@@ -78,9 +85,15 @@ class Expedition
 
         $envoi->refresh();
         if ($envoi->statut === StatutEnvoi::Echec) {
-            return ['envoye' => false, 'message' => 'Échec d’envoi SMTP : '.($envoi->erreur ?: 'vérifiez les réglages SMTP.')];
+            return ['envoye' => false, 'message' => $envoi->canal === 'mail'
+                ? 'Échec d’envoi SMTP : '.($envoi->erreur ?: 'vérifiez les réglages SMTP.')
+                : 'Échec de l’envoi : '.$envoi->erreur];
         }
 
-        return ['envoye' => true, 'message' => "Message envoyé à {$envoi->destinataire()}."];
+        $reserve = $envoi->canal === 'whatsapp' && ! app(WhatsApp::class)->aEcritRecemment($envoi->destinataire_adresse)
+            ? ' Attention : ce correspondant n’a pas écrit à Donald depuis 24 h, WhatsApp peut donc refuser de remettre un message libre.'
+            : '';
+
+        return ['envoye' => true, 'message' => "Message envoyé à {$envoi->destinataire()}.{$reserve}"];
     }
 }

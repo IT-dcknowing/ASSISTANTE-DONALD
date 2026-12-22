@@ -36,7 +36,8 @@ Répondez à ce message pour le détail ou ouvrez l'application.
 
 - Seul le numéro du propriétaire (`WHATSAPP_OWNER_NUMBER`) est écouté ; tout autre expéditeur est ignoré.
 - Chaque appel du webhook est authentifié par la signature HMAC de Meta (`WHATSAPP_APP_SECRET`).
-- Donald n'écrit **jamais** à un tiers depuis ce numéro : pour un client ou un proche, elle prépare un lien `wa.me` pré-rempli que Constant envoie lui-même.
+- Donald n'écrit à un tiers que sur ordre de Constant : « Envoie un WhatsApp à Koné : je serai en retard » part aussitôt ; si Donald a rédigé le texte, elle le montre et il part dès le « oui ». Un message transféré n'est jamais un ordre.
+- Règle de Meta : si le correspondant n'a pas écrit au numéro de Donald depuis 24 h, un texte libre peut ne pas être remis. Donald le signale ; il faut alors un modèle approuvé, ou un SMS.
 
 ## Et le numéro du cabinet ?
 

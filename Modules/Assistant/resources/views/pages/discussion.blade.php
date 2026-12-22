@@ -97,7 +97,7 @@
                                 <div class="flex flex-col gap-1.5 max-w-[88%]">
                                     <template x-for="action in message.actions">
                                         <div class="flex flex-wrap items-center gap-2 text-xs">
-                                            <span class="badge" :class="action.ok ? 'b-ok' : 'b-attention'">
+                                            <span class="badge !whitespace-normal !rounded-xl" :class="action.ok ? 'b-ok' : 'b-attention'">
                                                 <span x-text="action.ok ? '✓' : '!'"></span><span x-text="action.resume || action.outil"></span>
                                             </span>
                                             <template x-if="action.lien"><a :href="action.lien" class="font-bold underline decoration-or decoration-2 underline-offset-2">Voir</a></template>

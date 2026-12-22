@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Modules\Core\Enums\Role;
+use Modules\Integrations\Models\MessageWhatsApp;
 use Tests\TestCase;
 
 class WhatsAppInterfaceTest extends TestCase
@@ -46,5 +47,18 @@ class WhatsAppInterfaceTest extends TestCase
             'numero' => '2250778941955',
             'contenu' => 'Bonjour depuis Donald.',
         ]);
+    }
+
+    public function test_au_dela_de_cent_messages_les_plus_recents_restent_affiches_dans_l_ordre(): void
+    {
+        foreach (range(1, 130) as $i) {
+            MessageWhatsApp::query()->create(['direction' => 'entrant', 'numero' => '2250778941955', 'type' => 'text', 'contenu' => "Message numéro {$i}.", 'recu_le' => now()]);
+        }
+
+        $this->actingAs(User::factory()->create(['role' => Role::Proprietaire, 'actif' => true]))
+            ->get(route('integrations.whatsapp.index', ['numero' => '2250778941955']))
+            ->assertOk()
+            ->assertSeeInOrder(['Message numéro 31.', 'Message numéro 129.', 'Message numéro 130.'])
+            ->assertDontSee('Message numéro 30.');
     }
 }

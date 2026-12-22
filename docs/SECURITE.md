@@ -41,7 +41,8 @@ Donald concentre la vie professionnelle, personnelle, familiale, religieuse et f
 
 ### Entrées externes
 - Webhook WhatsApp : signature HMAC `X-Hub-Signature-256` vérifiée en temps constant, seuls les messages du numéro propriétaire sont traités, débit limité.
-- Contenus tiers (WhatsApp, TaskFlow, e-mails) traités comme des **données**, jamais comme des instructions ; les outils de l'IA ne peuvent rien exécuter d'irréversible (protection contre l'injection de consignes).
+- Contenus tiers (WhatsApp, TaskFlow, e-mails) traités comme des **données**, jamais comme des instructions ; un envoi (SMS, WhatsApp) ou une suppression dans une application Flow exige un ordre du propriétaire, relu par le serveur dans ce qu'il a écrit lui-même. Une suppression Flow montre d'abord l'élément puis attend un « oui » ; l'agent de fond ne peut ni envoyer ni supprimer.
+- Applications Flow : chemins `/api/...` simples seulement, en https et sans redirection ; administration, connexion et jetons interdits ; une suppression vise un seul identifiant.
 - Validation stricte de chaque formulaire, affectation de masse limitée par `$fillable`, requêtes paramétrées (Eloquent), échappement systématique des vues (aucun `x-html` / `{!! !!}` sur une donnée).
 - Limitation de débit sur la connexion, la 2FA, la confirmation, la discussion avec Donald et la synthèse vocale (maîtrise des coûts API).
 

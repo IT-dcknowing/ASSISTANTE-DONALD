@@ -227,7 +227,7 @@
             </div>
 
             {{-- Messages --}}
-            <div class="flex-1 overflow-y-auto p-5 flex flex-col gap-2 max-h-[460px]">
+            <div class="flex-1 overflow-y-auto p-5 flex flex-col gap-2 max-h-[460px]" x-init="$nextTick(() => $el.scrollTop = $el.scrollHeight)">
                 @forelse($messages as $m)
                     @if($m->direction === 'sortant')
                         <div class="max-w-[78%] self-end px-3.5 py-2 rounded-xl rounded-tr-none text-sm shadow-sm"
@@ -267,7 +267,7 @@
 
                     <div x-show="mode === 'modele'" x-cloak class="grid sm:grid-cols-3 gap-2">
                         <input name="modele" value="{{ old('modele', $modeleDefaut ?: 'hello_world') }}" placeholder="Nom du modèle" class="saisie text-sm bg-white">
-                        <input name="langue" value="{{ old('langue', 'fr') }}" placeholder="Langue (fr / en_US)" class="saisie text-sm bg-white">
+                        <input name="langue" value="{{ old('langue', $langueDefaut) }}" placeholder="Langue (fr / en_US)" class="saisie text-sm bg-white">
                         <input name="variables" value="{{ old('variables') }}" placeholder="Variables (var1 | var2)" class="saisie text-sm bg-white">
                     </div>
 

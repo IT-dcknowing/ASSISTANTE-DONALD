@@ -12,7 +12,7 @@ use Modules\Messages\Models\Envoi;
 use Modules\Messages\Services\Expedition;
 
 /**
- * Page « Envois » : e-mails préparés par Donald, à valider, envoyés ou refusés,
+ * Page « Envois » : e-mails, SMS et WhatsApp préparés par Donald, à valider, envoyés ou refusés,
  * et activité récente de Donald.
  */
 class EnvoisController extends Controller
@@ -54,10 +54,11 @@ class EnvoisController extends Controller
             return back()->with('alerte', 'Ce message a déjà été traité.');
         }
 
+        $parMail = $envoi->canal === 'mail';
         $donnees = $request->validate([
             'destinataire_nom' => ['nullable', 'string', 'max:255'],
-            'destinataire_adresse' => ['required', 'email', 'max:255'],
-            'objet' => ['required', 'string', 'max:255'],
+            'destinataire_adresse' => $parMail ? ['required', 'email', 'max:255'] : ['required', 'regex:/^\d{8,15}$/'],
+            'objet' => $parMail ? ['required', 'string', 'max:255'] : ['exclude'],
             'corps' => ['required', 'string', 'max:20000'],
         ]);
 

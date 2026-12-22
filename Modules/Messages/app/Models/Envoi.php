@@ -13,7 +13,7 @@ use Modules\Messages\Enums\StatutEnvoi;
 use Modules\Tiers\Models\Tiers;
 
 /**
- * Message préparé pour un correspondant (e-mail), validé par l'utilisateur puis envoyé.
+ * Message préparé pour un correspondant (e-mail, SMS ou WhatsApp), validé par l'utilisateur puis envoyé.
  *
  * @property int $id
  * @property string $canal

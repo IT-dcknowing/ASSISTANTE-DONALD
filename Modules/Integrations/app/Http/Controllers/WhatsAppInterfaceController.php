@@ -46,7 +46,7 @@ class WhatsAppInterfaceController extends Controller
         }
 
         $messages = $numeroActif !== ''
-            ? MessageWhatsApp::query()->where('numero', $numeroActif)->orderBy('id')->limit(100)->get()
+            ? MessageWhatsApp::query()->where('numero', $numeroActif)->latest('id')->limit(100)->get()->reverse()->values()
             : collect();
 
         $contacts = $this->contactsSynchronises();
@@ -57,6 +57,7 @@ class WhatsAppInterfaceController extends Controller
         return view('integrations::pages.whatsapp', [
             'configure' => $whatsApp->estConfigure(),
             'modeleDefaut' => (string) config('integrations.whatsapp.modele_rituel'),
+            'langueDefaut' => (string) config('integrations.whatsapp.langue_modele', 'fr'),
             'webhookUrl' => url('/passerelle/webhooks/whatsapp'),
             'conversations' => $conversations,
             'contacts' => $contacts,
@@ -184,7 +185,7 @@ class WhatsAppInterfaceController extends Controller
                     ->filter(fn (string $v): bool => $v !== '')
                     ->values()
                     ->all();
-                $langue = trim((string) ($donnees['langue'] ?? '')) ?: 'fr';
+                $langue = trim((string) ($donnees['langue'] ?? '')) ?: null;
                 $modele = trim((string) $donnees['modele']);
                 $whatsApp->envoyerModele($numero, $modele, $vars, $langue);
                 $contenuEnregistre = "[Modèle : {$modele}] ".($vars !== [] ? implode(' · ', $vars) : '');

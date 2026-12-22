@@ -41,7 +41,10 @@ class ModifierTacheTaskFlow implements OutilDonalde
             return ['ok' => false, 'resume' => "TASKFLOW n'est pas encore connecté."];
         }
 
-        $id = $parametres['id'];
+        $id = (int) ($parametres['id'] ?? 0);
+        if ($id < 1) {
+            return ['ok' => false, 'resume' => 'Identifiant de tâche TASKFLOW invalide.'];
+        }
         unset($parametres['id']);
         $tache = $this->taskFlow->modifierTache($id, $parametres);
 

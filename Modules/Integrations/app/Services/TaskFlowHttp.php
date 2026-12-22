@@ -4,9 +4,9 @@ namespace Modules\Integrations\Services;
 
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
-use InvalidArgumentException;
 use Modules\Core\Models\AuditLog;
 use Modules\Integrations\Contracts\TaskFlow;
+use RuntimeException;
 
 class TaskFlowHttp implements TaskFlow
 {
@@ -47,50 +47,37 @@ class TaskFlowHttp implements TaskFlow
 
     public function modifierTache(int|string $id, array $donnees): array
     {
-        $reponse = $this->client()->put("/api/tasks/{$id}", $donnees)->throw()->json();
+        $reponse = $this->client()->put('/api/tasks/'.rawurlencode((string) $id), $donnees)->throw()->json();
         $tache = $reponse['data'] ?? $reponse;
         AuditLog::noter('taskflow.tache_modifiee', details: ['id' => $id], acteur: 'donalde');
 
         return is_array($tache) ? $tache : [];
     }
 
+    public function tache(int|string $id): array
+    {
+        $reponse = $this->client()->get('/api/tasks/'.rawurlencode((string) $id))->throw()->json();
+        $tache = $reponse['data'] ?? $reponse;
+
+        return is_array($tache) ? $tache : [];
+    }
+
     public function supprimerTache(int|string $id): bool
     {
-        $this->client()->delete("/api/tasks/{$id}")->throw();
+        $reponse = $this->client()->delete('/api/tasks/'.rawurlencode((string) $id))->throw();
+        if (! $reponse->successful()) {
+            throw new RuntimeException('TASKFLOW n’a pas confirmé la suppression.');
+        }
         AuditLog::noter('taskflow.tache_supprimee', details: ['id' => $id], acteur: 'donalde');
 
         return true;
-    }
-
-    public function requete(string $methode, string $chemin, array $donnees = []): array
-    {
-        $methode = strtoupper($methode);
-        $chemin = '/'.ltrim($chemin, '/');
-        if (preg_match('/super[-_]?admin|console/i', $chemin)) {
-            throw new InvalidArgumentException('Accès super administrateur interdit depuis Donald.');
-        }
-
-        $reponse = match ($methode) {
-            'GET' => $this->client()->get($chemin, $donnees),
-            'POST' => $this->client()->post($chemin, $donnees),
-            'PUT' => $this->client()->put($chemin, $donnees),
-            'PATCH' => $this->client()->patch($chemin, $donnees),
-            'DELETE' => $this->client()->delete($chemin, $donnees),
-            default => throw new InvalidArgumentException("Méthode HTTP non supportée : {$methode}"),
-        };
-
-        $resultat = $reponse->throw()->json();
-        if ($methode !== 'GET') {
-            AuditLog::noter('taskflow.action', details: ['methode' => $methode, 'chemin' => $chemin], acteur: 'donalde');
-        }
-
-        return is_array($resultat) ? $resultat : [];
     }
 
     private function client(): PendingRequest
     {
         return Http::withToken((string) config('integrations.applications.taskflow.jeton'))
             ->baseUrl(rtrim((string) config('integrations.applications.taskflow.url'), '/'))
+            ->withoutRedirecting()
             ->acceptJson()
             ->timeout(15);
     }

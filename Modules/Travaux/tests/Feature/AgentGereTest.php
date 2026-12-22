@@ -108,7 +108,7 @@ class AgentGereTest extends TestCase
         $this->assertSame([['name' => 'web_fetch', 'enabled' => false], ['name' => 'web_search', 'enabled' => false]], array_map(fn (array $c): array => array_intersect_key($c, array_flip(['name', 'enabled'])), $boite['configs']));
         $outils = array_column(array_slice($creation['tools'], 1), 'name');
         $this->assertContains('creer_tache', $outils);
-        $this->assertNotContains('supprimer_tache', $outils);
+        $this->assertSame([], preg_grep('/^(supprimer|envoyer)_/', $outils));
         $this->assertSame('custom', $creation['tools'][1]['type']);
         $this->assertArrayHasKey('input_schema', $creation['tools'][1]);
 

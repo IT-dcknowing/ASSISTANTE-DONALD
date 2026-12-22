@@ -8,7 +8,7 @@ namespace Modules\Assistant\Support;
 final class Reponse
 {
     /**
-     * @param  list<array{outil: string, resume: ?string, ok: bool, boutons: list<array{libelle: string, url: string}>, lien: ?string}>  $actions
+     * @param  list<array{outil: string, resume: ?string, ok: bool, boutons: list<array{libelle: string, url: string}>, lien: ?string, a_valider?: bool, reference?: ?int}>  $actions
      */
     public function __construct(
         public readonly string $texte,
