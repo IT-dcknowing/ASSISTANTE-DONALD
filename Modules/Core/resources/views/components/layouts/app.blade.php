@@ -54,11 +54,12 @@
     {{-- Barre du haut --}}
     <header class="sticky top-0 z-30 verre border-b border-trait" style="padding-top: env(safe-area-inset-top)">
         <div class="max-w-[1200px] mx-auto px-4 md:px-6 min-h-[64px] flex items-center gap-3">
+            <button type="button" class="btn btn-texte btn-icone flex-none -ml-2 lg:hidden" @click="menu = true" aria-label="Ouvrir le menu"><x-core::icone nom="menu" /></button>
             <a href="{{ $accueil }}" class="text-black no-underline flex-none lg:hidden" aria-label="Accueil Donald">
                 <x-core::marque compacte />
             </a>
-            <p class="hidden lg:block font-display font-extrabold text-lg m-0 truncate" data-zone="titre">{{ $titre }}</p>
-            <div class="flex items-center gap-1 ml-auto" data-zone="actions-haut">
+            <p class="font-display font-extrabold text-base md:text-lg m-0 truncate" data-zone="titre">{{ $titre }}</p>
+            <div class="flex items-center gap-1 ml-auto flex-none" data-zone="actions-haut">
                 @if($console)
                     <span class="badge b-noir hidden sm:inline-flex"><x-core::icone nom="serveur" taille="14" class="text-or" /> Console de la plateforme</span>
                 @else
@@ -77,7 +78,6 @@
                         {{ str($utilisateur?->name ?? 'D')->substr(0, 1)->upper() }}
                     @endif
                 </a>
-                <button type="button" class="btn btn-texte btn-icone lg:hidden" @click="menu = true" aria-label="Ouvrir le menu"><x-core::icone nom="menu" /></button>
             </div>
         </div>
     </header>

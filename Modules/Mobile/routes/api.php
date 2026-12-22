@@ -17,6 +17,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::post('/connexion/double-auth', [AuthentificationController::class, 'doubleAuth'])->name('double-auth');
     });
     Route::get('/version', [AppareilsController::class, 'version'])->middleware('throttle:30,1')->name('version');
+    Route::get('/voix/bienvenue', [AssistantController::class, 'bienvenue'])->middleware('throttle:30,1')->name('voix.bienvenue');
 
     Route::middleware(['jeton-mobile', 'throttle:120,1'])->group(function () {
         Route::get('/moi', [AuthentificationController::class, 'moi'])->name('moi');

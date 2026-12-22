@@ -5,8 +5,11 @@ namespace Modules\Mobile\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Modules\Assistant\Contracts\SyntheseVocale;
 use Modules\Assistant\Models\Conversation;
 use Modules\Assistant\Services\Donald;
+use Throwable;
 
 /**
  * Parler à Donald depuis le mobile (texte ; la voix est transcrite sur l'appareil).
@@ -29,5 +32,28 @@ class AssistantController extends Controller
             'reponse' => $reponse->contenu,
             'actions' => $reponse->actions ?? [],
         ]);
+    }
+
+    public function bienvenue(SyntheseVocale $synthese): Response
+    {
+        if (! $synthese->estConfiguree()) {
+            return response()->noContent();
+        }
+
+        $heure = now()->hour;
+        $texte = match (true) {
+            $heure < 12 => 'Bonjour Constant, bienvenue.',
+            $heure < 18 => 'Bon après-midi Constant, bienvenue.',
+            default => 'Bonsoir Constant, bienvenue.',
+        };
+
+        try {
+            return response($synthese->synthetiser($texte), 200, [
+                'Content-Type' => 'audio/mpeg',
+                'Cache-Control' => 'public, max-age=3600',
+            ]);
+        } catch (Throwable) {
+            return response()->noContent();
+        }
     }
 }

@@ -13,7 +13,7 @@
         <form method="POST" action="{{ route('assistant.envoyer') }}" class="carte p-2 pl-4 flex items-center gap-2 mb-8 apparait" data-saisie-libre>
             @csrf
             <x-core::icone nom="donalde" class="text-or-brun" />
-            <input name="message" class="flex-1 min-w-0 bg-transparent outline-none text-[15px] py-3" placeholder="Saisie libre : « RDV banque NSIA jeudi 10h »" autocomplete="off" required>
+            <input name="message" class="flex-1 min-w-0 bg-transparent outline-none text-[15px] py-3" placeholder="Écrivez ou dictez une tâche, un rendez-vous, un courriel…" autocomplete="off" required>
             <button type="button" class="btn btn-blanc btn-icone" data-dictee aria-label="Dicter"><x-core::icone nom="micro" /></button>
             <button class="btn btn-noir"><span class="hidden sm:inline">Confier à Donald</span><x-core::icone nom="fleche" /></button>
         </form>
