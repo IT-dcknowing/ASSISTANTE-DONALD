@@ -21,7 +21,13 @@
                     @forelse($drives as $drive)
                         <div class="flex items-center justify-between gap-2 text-sm">
                             <span class="truncate">{{ $drive->email ?: $drive->libelle }}</span>
-                            <span class="badge b-ok">Connecté</span>
+                            <div class="flex items-center gap-1.5 flex-none">
+                                <span class="badge b-ok">Connecté</span>
+                                <form method="POST" action="{{ route('core.mes-connexions.delier', ['drive', $drive->id]) }}">
+                                    @csrf
+                                    <button class="btn btn-blanc btn-sm text-alerte">Délier</button>
+                                </form>
+                            </div>
                         </div>
                     @empty
                         <p class="aide m-0">Aucun Drive connecté.</p>
@@ -47,7 +53,13 @@
                     @forelse($boitesGoogle as $boite)
                         <div class="flex items-center justify-between gap-2 text-sm">
                             <span class="truncate">{{ $boite->identifiant }}</span>
-                            <span class="badge b-ok">Connecté</span>
+                            <div class="flex items-center gap-1.5 flex-none">
+                                <span class="badge b-ok">Connecté</span>
+                                <form method="POST" action="{{ route('core.mes-connexions.delier', ['boite', $boite->id]) }}">
+                                    @csrf
+                                    <button class="btn btn-blanc btn-sm text-alerte">Délier</button>
+                                </form>
+                            </div>
                         </div>
                     @empty
                         <p class="aide m-0">Aucun compte Gmail connecté.</p>
@@ -70,13 +82,29 @@
                 </a>
 
                 <div class="border-t border-trait pt-3 flex flex-col gap-2 text-sm">
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between gap-2">
                         <span>Agenda principal</span>
-                        <span class="badge {{ $agendaConnecte ? 'b-ok' : 'b-neutre' }}">{{ $agendaConnecte ? 'Connecté' : 'Non connecté' }}</span>
+                        <div class="flex items-center gap-1.5">
+                            <span class="badge {{ $agendaConnecte ? 'b-ok' : 'b-neutre' }}">{{ $agendaConnecte ? 'Connecté' : 'Non connecté' }}</span>
+                            @if($agendaConnecte)
+                                <form method="POST" action="{{ route('core.mes-connexions.delier', ['agenda', 1]) }}">
+                                    @csrf
+                                    <button class="btn btn-blanc btn-sm text-alerte">Délier</button>
+                                </form>
+                            @endif
+                        </div>
                     </div>
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between gap-2">
                         <span>Agenda secondaire</span>
-                        <span class="badge {{ $agendaSecondaire ? 'b-ok' : 'b-neutre' }}">{{ $agendaSecondaire ? 'Connecté' : 'Optionnel' }}</span>
+                        <div class="flex items-center gap-1.5">
+                            <span class="badge {{ $agendaSecondaire ? 'b-ok' : 'b-neutre' }}">{{ $agendaSecondaire ? 'Connecté' : 'Optionnel' }}</span>
+                            @if($agendaSecondaire)
+                                <form method="POST" action="{{ route('core.mes-connexions.delier', ['agenda', 2]) }}">
+                                    @csrf
+                                    <button class="btn btn-blanc btn-sm text-alerte">Délier</button>
+                                </form>
+                            @endif
+                        </div>
                     </div>
                 </div>
             </div>
@@ -105,11 +133,19 @@
                         @if($boite->derniere_erreur)
                             <p class="text-xs text-alerte m-0 line-clamp-2">{{ $boite->derniere_erreur }}</p>
                         @endif
-                        <button type="button"
-                                class="btn {{ $ok ? 'btn-blanc' : 'btn-or' }} btn-sm w-full"
-                                @click="boiteDck = { id: {{ $boite->id }}, libelle: @js($boite->libelle), identifiant: @js($boite->identifiant), action: @js(route('core.mes-connexions.dck.mot-de-passe', $boite)) }">
-                            <x-core::icone nom="cle" taille="15" /> {{ $ok ? 'Modifier le mot de passe' : 'Mettre le mot de passe' }}
-                        </button>
+                        <div class="flex items-center gap-2">
+                            <button type="button"
+                                    class="btn {{ $ok ? 'btn-blanc' : 'btn-or' }} btn-sm flex-1"
+                                    @click="boiteDck = { id: {{ $boite->id }}, libelle: @js($boite->libelle), identifiant: @js($boite->identifiant), action: @js(route('core.mes-connexions.dck.mot-de-passe', $boite)) }">
+                                <x-core::icone nom="cle" taille="15" /> {{ $ok ? 'Modifier le mot de passe' : 'Mettre le mot de passe' }}
+                            </button>
+                            @if($ok)
+                                <form method="POST" action="{{ route('core.mes-connexions.delier', ['boite-dck', $boite->id]) }}">
+                                    @csrf
+                                    <button class="btn btn-blanc btn-sm text-alerte">Délier</button>
+                                </form>
+                            @endif
+                        </div>
                     </div>
                 @empty
                     <p class="aide m-0">Aucune boîte DC-KNOWING configurée par le Super Admin.</p>

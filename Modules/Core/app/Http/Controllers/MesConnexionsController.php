@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\Administration\Models\DriveGoogle;
 use Modules\Core\Models\AuditLog;
+use Modules\Core\Models\Setting;
 use Modules\Courriels\Models\BoiteMailConfig;
 use Modules\Courriels\Services\ClientImap;
 use Throwable;
@@ -60,5 +61,28 @@ class MesConnexionsController extends Controller
 
             return back()->with('alerte', "Mot de passe enregistré pour « {$boite->identifiant} », mais le serveur mail a répondu : {$e->getMessage()}");
         }
+    }
+
+    public function delier(string $type, string $id): RedirectResponse
+    {
+        match ($type) {
+            'drive' => DriveGoogle::query()->findOrFail($id)->delete(),
+            'boite' => BoiteMailConfig::query()->where('fournisseur', 'google')->findOrFail($id)->delete(),
+            'boite-dck' => BoiteMailConfig::query()->where('fournisseur', '!=', 'google')->findOrFail($id)->update([
+                'mot_de_passe' => null,
+                'actif' => false,
+                'derniere_erreur' => null,
+            ]),
+            'agenda' => Setting::ecrire(
+                $id === '2' ? 'agenda.google.refresh_token_2' : 'agenda.google.refresh_token',
+                null,
+                chiffre: true,
+            ),
+            default => abort(404),
+        };
+
+        AuditLog::noter('connexion.deliee', null, ['type' => $type, 'id' => $id]);
+
+        return back()->with('succes', 'Connexion déliée.');
     }
 }

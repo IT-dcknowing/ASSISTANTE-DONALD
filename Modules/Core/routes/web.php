@@ -32,6 +32,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/google/oauth/callback', [GoogleOAuthController::class, 'callback'])->name('google.oauth.callback');
     Route::get('/mes-connexions', [MesConnexionsController::class, 'index'])->middleware('can:lire-courriels')->name('core.mes-connexions');
     Route::post('/mes-connexions/boite-dck/{boite}/mot-de-passe', [MesConnexionsController::class, 'sauverMotDePasseDck'])->middleware('can:lire-courriels')->name('core.mes-connexions.dck.mot-de-passe');
+    Route::post('/mes-connexions/delier/{type}/{id}', [MesConnexionsController::class, 'delier'])->middleware('can:lire-courriels')->name('core.mes-connexions.delier');
     Route::get('/', fn () => redirect()->route('taches.index'))->name('core.accueil');
     Route::get('/aujourd-hui', AujourdhuiController::class)->name('core.aujourdhui');
     Route::middleware('can:suivre')->prefix('a-suivre')->name('core.suivi')->group(function () {

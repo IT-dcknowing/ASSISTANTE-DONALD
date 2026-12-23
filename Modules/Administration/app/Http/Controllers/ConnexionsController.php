@@ -63,6 +63,20 @@ class ConnexionsController extends Controller
         return redirect()->route('admin.connexions.index', $parametres)->with('succes', 'Connexion « '.$connexions->catalogue()[$service]['libelle'].' » enregistrée.');
     }
 
+    public function delier(Request $request, Connexions $connexions, string $service): RedirectResponse
+    {
+        $champs = $connexions->catalogue()[$service]['champs'] ?? abort(404);
+
+        $connexions->enregistrer($service, [], array_keys($champs), $request->user()->id);
+
+        $parametres = array_filter([
+            'section' => $request->input('_section'),
+            'sous' => $request->input('_sous'),
+        ]);
+
+        return redirect()->route('admin.connexions.index', $parametres)->with('succes', 'Connexion « '.$connexions->catalogue()[$service]['libelle'].' » déliée.');
+    }
+
     public function reveler(Request $request, Connexions $connexions): JsonResponse
     {
         $donnees = $request->validate(['cle' => ['required', 'string', 'max:120']]);

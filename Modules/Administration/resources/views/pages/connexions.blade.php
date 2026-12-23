@@ -166,9 +166,22 @@
                                     @else
                                         <span></span>
                                     @endif
-                                    <button class="btn btn-noir btn-sm"><x-core::icone nom="cadenas" /> Enregistrer</button>
+                                    @php($estConnecte = collect($service['champs'])->contains(fn ($c) => ($c['source'] ?? 'absent') !== 'absent'))
+                                    <div class="flex items-center gap-2">
+                                        @if($estConnecte)
+                                            <button type="submit" form="delier-{{ $cle }}" class="btn btn-blanc btn-sm text-alerte">Délier</button>
+                                        @endif
+                                        <button class="btn btn-noir btn-sm"><x-core::icone nom="cadenas" /> Enregistrer</button>
+                                    </div>
                                 </div>
                             </form>
+                            @if($estConnecte)
+                                <form id="delier-{{ $cle }}" method="POST" action="{{ route('admin.connexions.delier', $cle) }}" class="hidden">
+                                    @csrf
+                                    <input type="hidden" name="_section" value="{{ $idSection }}">
+                                    <input type="hidden" name="_sous" value="{{ $cle }}">
+                                </form>
+                            @endif
                         @endif
                     @endforeach
                 </div>
