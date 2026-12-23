@@ -1,5 +1,5 @@
 <x-core::layouts.app titre="Donald" plein-ecran>
-    <div class="h-full flex"
+    <div class="flex-1 min-h-0 h-full flex"
          x-data="donaldeDiscussion({ urlEnvoyer: @js(route('assistant.envoyer')), urlVoix: @js(route('assistant.voix')), conversation: @js($conversation?->id), messages: @js($messages) })">
 
         {{-- Historique des discussions (à gauche, comme dans Claude) --}}
@@ -53,7 +53,7 @@
         </aside>
 
         {{-- Discussion --}}
-        <section class="flex-1 min-w-0 flex flex-col">
+        <section class="flex-1 min-w-0 min-h-0 h-full flex flex-col">
             <header class="flex items-center gap-2 px-3 md:px-5 py-2 border-b border-trait bg-white/70">
                 <button type="button" class="btn btn-texte btn-icone lg:hidden" @click="listeOuverte = true" aria-label="Voir les discussions"><x-core::icone nom="menu" /></button>
                 @php($photoDonald = \Modules\Core\Models\Setting::lire('donald.avatar_chemin'))

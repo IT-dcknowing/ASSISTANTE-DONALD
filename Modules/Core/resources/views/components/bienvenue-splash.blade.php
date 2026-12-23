@@ -6,6 +6,11 @@
         $heure < 18 => "Bon après-midi {$prenom} · Prêt pour votre après-midi ?",
         default => "Bonsoir {$prenom} · Prêt pour votre soirée ?",
     };
+    $momentAudio = match (true) {
+        $heure < 12 => 'matin',
+        $heure < 18 => 'apresmidi',
+        default => 'soir',
+    };
 @endphp
 
 <style nonce="{{ Vite::cspNonce() }}">
@@ -150,8 +155,8 @@
     ecran.hidden = false;
     ecran.setAttribute('aria-hidden', 'false');
 
-    // Voix clonée ElevenLabs (« Assistante Donald ») dès la fin de l'apparition du mot
-    const audio = new Audio('{{ asset('audio/voix-bienvenue.mp3') }}');
+    // Voix clonée ElevenLabs (Bonjour / Bon après-midi / Bonsoir Constant) dès la fin de l'apparition du mot
+    const audio = new Audio('{{ asset("audio/voix-bienvenue-{$momentAudio}.mp3") }}');
     const jouerVoix = () => {
         audio.play().catch(() => {
             const debloquer = () => {

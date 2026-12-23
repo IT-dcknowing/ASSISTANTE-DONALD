@@ -72,18 +72,18 @@ fun EcranBienvenue(visible: Boolean, surFin: () -> Unit) {
     val contexte = LocalContext.current
     val progressionMot = remember { Animatable(0f) }
 
-    val salutation = remember {
+    val (salutation, resAudio) = remember {
         val heure = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         when {
-            heure < 12 -> "Bonjour Constant · Prêt pour votre journée ?"
-            heure < 18 -> "Bon après-midi Constant · Prêt pour votre après-midi ?"
-            else -> "Bonsoir Constant · Prêt pour votre soirée ?"
+            heure < 12 -> "Bonjour Constant · Prêt pour votre journée ?" to R.raw.voix_bienvenue_matin
+            heure < 18 -> "Bon après-midi Constant · Prêt pour votre après-midi ?" to R.raw.voix_bienvenue_apresmidi
+            else -> "Bonsoir Constant · Prêt pour votre soirée ?" to R.raw.voix_bienvenue_soir
         }
     }
 
-    // Lecture instantanée de la vraie voix clonée embarquée (aucun TTS robotique, aucun débordement sur la page suivante).
-    val lecteur = remember(contexte) {
-        runCatching { MediaPlayer.create(contexte, R.raw.voix_bienvenue) }.getOrNull()
+    // Lecture instantanée de la vraie voix clonée embarquée selon l'heure (aucun TTS robotique).
+    val lecteur = remember(contexte, resAudio) {
+        runCatching { MediaPlayer.create(contexte, resAudio) }.getOrNull()
     }
 
     DisposableEffect(lecteur) {
