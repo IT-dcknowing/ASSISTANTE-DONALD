@@ -18,18 +18,26 @@ class TacheController extends Controller
     public function index(Request $request): View
     {
         $pole = Pole::tryFrom((string) $request->query('pole'));
-        $vue = in_array($request->query('vue'), ['jour', 'ouvertes', 'faites', 'toutes'], true) ? $request->query('vue') : 'ouvertes';
+        $vue = in_array($request->query('vue'), ['semaine', 'jour', 'ouvertes', 'faites', 'toutes'], true) ? $request->query('vue') : 'semaine';
+        $debut = Carbon::parse($request->query('semaine', now()->toDateString()))->startOfWeek();
+        $fin = $debut->copy()->endOfWeek();
 
-        $taches = Tache::query()
+        $base = Tache::query()
             ->when($pole, fn ($q) => $q->where('pole', $pole))
             ->when($vue === 'jour', fn ($q) => $q->duJour())
-            ->when($vue === 'ouvertes', fn ($q) => $q->ouvertes())
+            ->when($vue === 'ouvertes' || $vue === 'semaine', fn ($q) => $q->ouvertes())
             ->when($vue === 'faites', fn ($q) => $q->where('statut', StatutTache::Faite))
             ->parPriorite()
-            ->paginate(30)
-            ->withQueryString();
+            ->get();
 
-        return view('taches::pages.index', compact('taches', 'pole', 'vue'));
+        $tachesParJour = $base
+            ->filter(fn (Tache $t) => $t->echeance_at && $t->echeance_at->between($debut, $fin))
+            ->groupBy(fn (Tache $t) => $t->echeance_at->toDateString());
+
+        $enRetard = $base->filter(fn (Tache $t) => $t->statut !== StatutTache::Faite && $t->echeance_at && $t->echeance_at->lt($debut));
+        $sansDate = $base->filter(fn (Tache $t) => ! $t->echeance_at);
+
+        return view('taches::pages.index', compact('tachesParJour', 'enRetard', 'sansDate', 'pole', 'vue', 'debut', 'fin'));
     }
 
     public function store(TacheRequest $request): RedirectResponse

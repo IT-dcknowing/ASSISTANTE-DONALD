@@ -72,8 +72,8 @@ class DiscussionTest extends TestCase
         $supprimee->ajouter('assistant', 'Bonjour !');
 
         $this->get(route('assistant.index', ['conversation' => $gardee->id]))->assertOk()
-            ->assertSee(route('assistant.conversations.supprimer', $supprimee), false)
-            ->assertSee('data-confirmer', false);
+            ->assertSee(route('assistant.conversations.supprimer.post', $supprimee), false)
+            ->assertDontSee('data-confirmer', false);
 
         $this->delete(route('assistant.conversations.supprimer', $supprimee), ['ouverte' => $gardee->id])
             ->assertRedirect(route('assistant.index', ['conversation' => $gardee->id]))

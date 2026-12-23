@@ -37,7 +37,7 @@
                                      @keydown.escape.stop="menu = false; $refs.bouton.focus()"
                                      @keydown.arrow-down.prevent="deplacer(1)" @keydown.arrow-up.prevent="deplacer(-1)">
                                     <button type="button" role="menuitem" class="menu-element" @click="menu = false; renommer = true"><x-core::icone nom="crayon" taille="15" /> Renommer</button>
-                                    <form method="POST" action="{{ route('assistant.conversations.supprimer.post', $c) }}" data-confirmer="Supprimer la discussion « {{ $c->titre ?? 'Discussion' }} » et tous ses messages ?">
+                                    <form method="POST" action="{{ route('assistant.conversations.supprimer.post', $c) }}">
                                         @csrf
                                         <input type="hidden" name="ouverte" value="{{ $conversation?->id }}">
                                         <button role="menuitem" class="menu-element text-alerte"><x-core::icone nom="poubelle" taille="15" /> Supprimer</button>
