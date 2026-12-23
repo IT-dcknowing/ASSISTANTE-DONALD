@@ -42,14 +42,13 @@ class MesConnexionsController extends Controller
         $boite->update([
             'mot_de_passe' => $donnees['mot_de_passe'],
             'actif' => true,
-            'derniere_erreur' => null,
         ]);
 
         AuditLog::noter('courriels.boite_mot_de_passe_mis_a_jour', $boite, ['identifiant' => $boite->identifiant]);
 
         try {
             $imap->listerDossiers(
-                hote: (string) $boite->hote,
+                hote: (string) $boite->serveur,
                 port: (int) ($boite->port ?: 993),
                 identifiant: (string) $boite->identifiant,
                 secret: $donnees['mot_de_passe'],
@@ -57,8 +56,6 @@ class MesConnexionsController extends Controller
 
             return back()->with('succes', "Boîte « {$boite->identifiant} » connectée avec succès.");
         } catch (Throwable $e) {
-            $boite->update(['derniere_erreur' => $e->getMessage()]);
-
             return back()->with('alerte', "Mot de passe enregistré pour « {$boite->identifiant} », mais le serveur mail a répondu : {$e->getMessage()}");
         }
     }
@@ -71,7 +68,6 @@ class MesConnexionsController extends Controller
             'boite-dck' => BoiteMailConfig::query()->where('fournisseur', '!=', 'google')->findOrFail($id)->update([
                 'mot_de_passe' => null,
                 'actif' => false,
-                'derniere_erreur' => null,
             ]),
             'agenda' => Setting::ecrire(
                 $id === '2' ? 'agenda.google.refresh_token_2' : 'agenda.google.refresh_token',

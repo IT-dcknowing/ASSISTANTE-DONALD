@@ -121,7 +121,7 @@
 
             <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 @forelse($boitesDck as $boite)
-                    @php($ok = $boite->actif && blank($boite->derniere_erreur) && filled($boite->mot_de_passe))
+                    @php($ok = $boite->actif && filled($boite->mot_de_passe))
                     <div class="border border-trait rounded-xl p-4 flex flex-col gap-3 bg-white">
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
@@ -130,9 +130,6 @@
                             </div>
                             <span class="badge {{ $ok ? 'b-ok' : 'b-attention' }}">{{ $ok ? 'Connectée' : 'À connecter' }}</span>
                         </div>
-                        @if($boite->derniere_erreur)
-                            <p class="text-xs text-alerte m-0 line-clamp-2">{{ $boite->derniere_erreur }}</p>
-                        @endif
                         <div class="flex items-center gap-2">
                             <button type="button"
                                     class="btn {{ $ok ? 'btn-blanc' : 'btn-or' }} btn-sm flex-1"
