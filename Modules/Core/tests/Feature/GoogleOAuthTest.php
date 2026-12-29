@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Http;
 use Modules\Administration\Models\DriveGoogle;
 use Modules\Core\Enums\Role;
 use Modules\Courriels\Models\BoiteMailConfig;
+use Modules\Courriels\Services\Boites;
 use Tests\TestCase;
 
 class GoogleOAuthTest extends TestCase
@@ -25,7 +26,8 @@ class GoogleOAuthTest extends TestCase
         $reponse = $this->actingAs($admin)->get(route('google.oauth.rediriger', 'drive'));
         $reponse->assertRedirectContains('https://accounts.google.com/o/oauth2/v2/auth');
 
-        $etat = session('google_oauth_state');
+        parse_str((string) parse_url((string) $reponse->headers->get('Location'), PHP_URL_QUERY), $demande);
+        $etat = $demande['state'];
 
         Http::fake([
             'oauth2.googleapis.com/token' => Http::response([
@@ -53,6 +55,8 @@ class GoogleOAuthTest extends TestCase
 
     public function test_proprietaire_peut_connecter_mail_google_en_un_clic(): void
     {
+        $this->mock(Boites::class)->shouldReceive('essayer')->once();
+
         config([
             'agenda.google.client_id' => 'client-id-google',
             'agenda.google.client_secret' => 'client-secret-google',
@@ -62,7 +66,8 @@ class GoogleOAuthTest extends TestCase
         $reponse = $this->actingAs($proprietaire)->get(route('google.oauth.rediriger', 'mail'));
         $reponse->assertRedirectContains('https://accounts.google.com/o/oauth2/v2/auth');
 
-        $etat = session('google_oauth_state');
+        parse_str((string) parse_url((string) $reponse->headers->get('Location'), PHP_URL_QUERY), $demande);
+        $etat = $demande['state'];
 
         Http::fake([
             'oauth2.googleapis.com/token' => Http::response([

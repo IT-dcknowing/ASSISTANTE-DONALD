@@ -65,7 +65,7 @@ return [
         ],
         'google' => [
             'libelle' => 'Google Agenda',
-            'description' => 'Un calendrier par pôle, synchronisé (jusqu’à 2 comptes Google : ex. @gmail.com et @dcknowing.com).',
+            'description' => 'Application Google commune à l’agenda, aux mails et aux Drive. Deux comptes au maximum pour l’agenda ; ils se relient depuis la page Connexions du propriétaire.',
             'icone' => 'agenda',
             'champs' => [
                 'agenda.google.client_id' => ['libelle' => 'Client ID', 'secret' => false],
@@ -185,6 +185,15 @@ return [
                 'courriels.imap.identifiant' => ['libelle' => 'Adresse e-mail (identifiant)', 'secret' => false, 'placeholder' => 'constant@dc-knowing.com'],
                 'courriels.imap.mot_de_passe' => ['libelle' => 'Mot de passe d’application', 'secret' => true],
                 'courriels.imap.dossier' => ['libelle' => 'Dossier à lire', 'secret' => false, 'placeholder' => 'INBOX'],
+            ],
+        ],
+        'microsoft' => [
+            'libelle' => 'Microsoft (Hotmail, Outlook.com)',
+            'description' => 'Application à créer une seule fois dans Microsoft Entra, pour lire les boîtes Hotmail et Outlook.com : Microsoft n’y accepte plus de mot de passe.',
+            'icone' => 'mail',
+            'champs' => [
+                'courriels.microsoft.client_id' => ['libelle' => 'ID d’application (client)', 'secret' => false],
+                'courriels.microsoft.client_secret' => ['libelle' => 'Secret client (colonne « Valeur »)', 'secret' => true],
             ],
         ],
         'mail' => [

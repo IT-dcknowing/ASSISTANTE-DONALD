@@ -111,7 +111,8 @@ class SynchroGoogle implements SynchroCalendrier
 
     private function calendrierDe(Evenement $evenement): string
     {
-        return urlencode($evenement->google_calendrier ?? $this->config['calendriers'][$evenement->pole->value] ?? 'primary');
+        // Une ligne GOOGLE_CALENDAR_… laissée vide dans le .env donne une chaîne vide, pas null.
+        return urlencode($evenement->google_calendrier ?: ($this->config['calendriers'][$evenement->pole->value] ?? null) ?: 'primary');
     }
 
     private function acces(Evenement $evenement): string

@@ -3,6 +3,8 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Courriels\Http\Controllers\BoitesMailController;
 use Modules\Courriels\Http\Controllers\CourrielsController;
+use Modules\Courriels\Http\Controllers\EffacementController;
+use Modules\Courriels\Http\Controllers\MicrosoftOAuthController;
 
 Route::middleware(['auth', 'can:lire-courriels'])->prefix('courriels')->name('courriels.')->group(function () {
     Route::get('/', [CourrielsController::class, 'index'])->name('index');
@@ -20,5 +22,15 @@ Route::middleware(['auth', 'can:gerer-boites-mail'])->prefix('courriels/boites')
     Route::post('/', [BoitesMailController::class, 'store'])->name('store');
     Route::post('/dossiers', [BoitesMailController::class, 'dossiers'])->middleware('throttle:20,1')->name('dossiers');
     Route::post('/{boite}/basculer', [BoitesMailController::class, 'basculer'])->name('basculer');
-    Route::delete('/{boite}', [BoitesMailController::class, 'destroy'])->name('destroy');
+});
+
+// Le propriétaire et le super administrateur peuvent effacer une boîte ; la page ne montre que des nombres.
+Route::middleware(['auth', 'can:effacer-boite-mail', 'confirmation'])->prefix('courriels/boites')->name('courriels.boites.')->group(function () {
+    Route::get('/{boite}/effacer', [EffacementController::class, 'confirmer'])->whereNumber('boite')->name('effacer');
+    Route::delete('/{boite}', [EffacementController::class, 'destroy'])->whereNumber('boite')->name('destroy');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/microsoft/oauth/rediriger/{boite}', [MicrosoftOAuthController::class, 'rediriger'])->whereNumber('boite')->name('microsoft.oauth.rediriger');
+    Route::get('/microsoft/oauth/callback', [MicrosoftOAuthController::class, 'callback'])->name('microsoft.oauth.callback');
 });

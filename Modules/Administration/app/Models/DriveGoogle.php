@@ -22,6 +22,7 @@ class DriveGoogle extends Model
         'refresh_token',
         'dossier_id',
         'actif',
+        'acces_refuse',
     ];
 
     protected function casts(): array
@@ -30,6 +31,7 @@ class DriveGoogle extends Model
             'client_secret' => 'encrypted',
             'refresh_token' => 'encrypted',
             'actif' => 'boolean',
+            'acces_refuse' => 'boolean',
         ];
     }
 }

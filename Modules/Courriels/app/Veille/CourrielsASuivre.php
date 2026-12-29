@@ -9,28 +9,22 @@ use Modules\Core\Support\ActionProposee;
 use Modules\Core\Support\PointAttention;
 use Modules\Courriels\Enums\SuiviCourriel;
 use Modules\Courriels\Enums\UrgenceCourriel;
-use Modules\Courriels\Models\BoiteMailConfig;
 use Modules\Courriels\Models\Courriel;
 use Modules\Courriels\Models\PropositionCourriel;
 use Modules\Courriels\Services\Decisions;
 use Modules\Courriels\Services\Releve;
 
 /**
- * Courriels qui attendent un retour ou une décision, et boîtes qui ne se
- * relèvent plus (sans quoi leur silence passerait inaperçu).
+ * Courriels qui attendent un retour ou une décision.
  */
 class CourrielsASuivre implements SourceDePoints
 {
     public const ALERTE_SUSPECT = 'Message suspect, vérifiez l’expéditeur avant toute action.';
 
-    private const HEURES_BOITE_MUETTE = 6;
-
     public function __construct(private Decisions $decisions) {}
 
     public function points(): iterable
     {
-        yield from $this->boitesMuettes();
-
         $delai = max(1, (int) Setting::lire('suivi.delai_reponse', 48));
         $invisibles = Releve::envoyesInvisibles();
         $courriels = Courriel::query()->aDecider()->parEcheance()
@@ -113,30 +107,5 @@ class CourrielsASuivre implements SourceDePoints
             $courriel->urgence === UrgenceCourriel::Basse => null,
             default => $courriel->recu_le?->copy()->addHours($haute ? intdiv($delai + 1, 2) : $delai),
         };
-    }
-
-    /**
-     * @return iterable<PointAttention>
-     */
-    private function boitesMuettes(): iterable
-    {
-        $limite = now()->subHours(self::HEURES_BOITE_MUETTE);
-        $boites = BoiteMailConfig::query()->where('actif', true)
-            ->where(fn ($q) => $q->where('derniere_releve_at', '<', $limite)
-                ->orWhere(fn ($q) => $q->whereNull('derniere_releve_at')->where('created_at', '<', $limite)))
-            ->get();
-
-        foreach ($boites as $boite) {
-            yield new PointAttention(
-                cle: "boite:{$boite->id}:".($boite->derniere_releve_at?->format('YmdHi') ?? 'jamais'),
-                titre: "Je ne lis plus la boîte « {$boite->libelle} »",
-                lien: route('core.mes-connexions'),
-                detail: ($boite->derniere_releve_at ? 'Dernière lecture '.$boite->derniere_releve_at->diffForHumans().'. ' : 'Elle n’a jamais pu être lue. ')
-                    .($boite->fournisseur === 'google' ? 'Reconnectez le compte Gmail depuis Connexions.' : 'Le mot de passe ou le serveur est à vérifier par l’équipe technique.'),
-                haute: true,
-                rappelDes: now(),
-                relanceHeures: 24,
-            );
-        }
     }
 }

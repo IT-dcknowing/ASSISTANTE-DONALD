@@ -1,177 +1,141 @@
 <x-core::layouts.app titre="Connexions">
-    <div x-data="{ boiteDck: null }">
-        <x-core::titre surtitre="Mes accès" titre="Connecter vos comptes en 1 clic" sous="Reliez vos comptes Google (Drive, Gmail, Agenda) en 1 clic ou saisissez simplement le mot de passe de vos boîtes DC-KNOWING." />
+    @php
+        $enAttente = $comptes->filter(fn (array $c): bool => ! in_array($c['etat']->value, ['connectee', 'en_pause'], true))->count();
+        $ouvert = old('boite') !== null ? $comptes->first(fn (array $c): bool => (string) $c['boite']->id === (string) old('boite')) : null;
+        $fiche = fn ($compte): array => [
+            'id' => $compte['boite']->id,
+            'adresse' => $compte['boite']->identifiant,
+            'serveur' => $compte['boite']->serveur,
+            'port' => $compte['boite']->port,
+            'google' => $compte['google'],
+            'suggere' => $compte['suggere'],
+            'action' => route('core.mes-connexions.mot-de-passe', $compte['boite']),
+        ];
+    @endphp
 
-        <div class="grid md:grid-cols-3 gap-6 items-start">
-            {{-- 1. Google Drive --}}
-            <div class="carte p-6 flex flex-col gap-4">
-                <div class="flex items-start gap-3">
-                    <span class="avatar-carre"><x-core::icone nom="dossier" /></span>
-                    <div>
-                        <h2 class="text-lg m-0">Google Drive</h2>
-                        <p class="aide m-0">Permet à Donalde de consulter et classer vos documents.</p>
+    <div x-data="{ boite: @js($ouvert ? [...$fiche($ouvert), 'serveur' => old('serveur'), 'port' => old('port')] : null), reglages: @js($errors->hasAny(['serveur', 'port'])), ouvrir(fiche) { this.reglages = false; this.boite = fiche; } }">
+        <x-core::titre surtitre="Mes accès" titre="Vos comptes" :sous="match (true) {
+            $comptes->isEmpty() => 'Aucune adresse n’est encore préparée.',
+            $enAttente === 0 => 'Tout est connecté. Je lis vos messages toutes les dix minutes.',
+            default => 'Un geste par adresse : un clic pour Google et Microsoft, votre mot de passe pour les autres.',
+        }">
+            <x-slot:actions>
+                @if($comptes->contains(fn (array $c): bool => $c['boite']->aUnAcces()) || $autres !== [])
+                    <form method="POST" action="{{ route('core.mes-connexions.verifier') }}">@csrf<button class="btn btn-blanc"><x-core::icone nom="report" /> Vérifier maintenant</button></form>
+                @endif
+            </x-slot:actions>
+        </x-core::titre>
+
+        <section class="carte" data-comptes>
+            @forelse($comptes as $compte)
+                @php
+                    $boite = $compte['boite'];
+                    $connectee = $compte['etat']->value === 'connectee';
+                    $verbe = $boite->aUnAcces() ? 'Reconnecter' : 'Connecter';
+                    $style = $connectee ? 'btn-blanc' : 'btn-or';
+                    $bloque = ($compte['google'] && ! $pret['google']) || ($compte['microsoft'] && ! $pret['microsoft']);
+                @endphp
+                <div class="p-5 {{ $loop->last ? '' : 'border-b border-trait' }} flex flex-wrap items-center gap-x-5 gap-y-3">
+                    <span class="avatar-carre flex-none"><x-core::icone nom="mail" /></span>
+                    <div class="flex-1 min-w-[220px]">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-bold break-all">{{ $boite->identifiant }}</span>
+                            <span class="badge {{ $compte['etat']->badge() }}">{{ $compte['etat']->libelle() }}</span>
+                        </div>
+                        <p class="aide mt-1 mb-0">{{ $boite->etatEnClair() }}</p>
+                        @if($compte['acces'] !== [])
+                            <div class="flex flex-wrap gap-1.5 mt-2">
+                                @foreach($compte['acces'] as $acces)
+                                    <span class="badge {{ $acces['badge'] }}">{{ $acces['nom'] }} : {{ $acces['etat'] }}</span>
+                                @endforeach
+                            </div>
+                        @endif
                     </div>
-                </div>
 
-                <a href="{{ route('google.oauth.rediriger', ['cible' => 'drive', 'retour' => 'admin']) }}" class="btn btn-or w-full">
-                    <x-core::icone nom="plus" /> Connecter un Google Drive
-                </a>
+                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                        @if($bloque)
+                            <p class="aide m-0 max-w-[220px]">L’application {{ $compte['google'] ? 'Google' : 'Microsoft' }} n’est pas encore réglée par l’équipe technique.</p>
+                        @elseif($compte['google'] || $compte['microsoft'])
+                            <a href="{{ $compte['google'] ? route('google.oauth.rediriger', ['cible' => 'compte', 'boite' => $boite->id, 'retour' => 'admin']) : route('microsoft.oauth.rediriger', $boite) }}"
+                               class="btn {{ $style }} btn-sm flex-1" data-navigation="complete" data-sans-prechargement>
+                                {{ $verbe }} avec {{ $compte['google'] ? 'Google' : 'Microsoft' }}
+                            </a>
+                        @else
+                            <button type="button" class="btn {{ $style }} btn-sm flex-1" @click="ouvrir(@js($fiche($compte)))"><x-core::icone nom="cle" taille="15" /> {{ $boite->aUnAcces() ? 'Changer le mot de passe' : 'Mettre le mot de passe' }}</button>
+                        @endif
 
-                <div class="border-t border-trait pt-3 flex flex-col gap-2">
-                    @forelse($drives as $drive)
-                        <div class="flex items-center justify-between gap-2 text-sm">
-                            <span class="truncate">{{ $drive->email ?: $drive->libelle }}</span>
-                            <div class="flex items-center gap-1.5 flex-none">
-                                <span class="badge b-ok">Connecté</span>
-                                <form method="POST" action="{{ route('core.mes-connexions.delier', ['drive', $drive->id]) }}">
-                                    @csrf
-                                    <button class="btn btn-blanc btn-sm text-alerte">Délier</button>
-                                </form>
+                        <div class="relative" x-data="{ menu: false }" @click.outside="menu = false" @keydown.escape="menu = false">
+                            <button type="button" class="btn btn-texte btn-sm btn-icone" @click="menu = ! menu" :aria-expanded="menu" aria-label="Autres choix pour {{ $boite->identifiant }}"><x-core::icone nom="points" /></button>
+                            <div x-cloak x-show="menu" x-transition.opacity role="menu" class="menu-deroulant !min-w-[250px]">
+                                @if($compte['google'])
+                                    <button type="button" role="menuitem" class="menu-element" @click="menu = false; ouvrir(@js($fiche($compte)))"><x-core::icone nom="cle" taille="15" /> Utiliser un mot de passe d’application</button>
+                                @endif
+                                @if($boite->aUnAcces())
+                                    <form method="POST" action="{{ route('core.mes-connexions.delier', ['compte', $boite->id]) }}" data-confirmer="Déconnecter {{ $boite->identifiant }} ? Les messages déjà lus restent dans Donalde.">@csrf<button role="menuitem" class="menu-element"><x-core::icone nom="sortir" taille="15" /> Déconnecter</button></form>
+                                @endif
+                                <a href="{{ route('courriels.boites.effacer', $boite) }}" role="menuitem" class="menu-element text-alerte no-underline" data-sans-prechargement><x-core::icone nom="poubelle" taille="15" /> Supprimer avec ses messages</a>
                             </div>
                         </div>
-                    @empty
-                        <p class="aide m-0">Aucun Drive connecté.</p>
-                    @endforelse
-                </div>
-            </div>
-
-            {{-- 2. Gmail --}}
-            <div class="carte p-6 flex flex-col gap-4">
-                <div class="flex items-start gap-3">
-                    <span class="avatar-carre"><x-core::icone nom="courriel" /></span>
-                    <div>
-                        <h2 class="text-lg m-0">Mail Google (Gmail)</h2>
-                        <p class="aide m-0">Permet à Donalde de lire et résumer vos boîtes Gmail.</p>
                     </div>
                 </div>
+            @empty
+                <x-core::vide icone="mail" texte="L’équipe technique prépare vos adresses ici. Vous pouvez déjà relier un compte Google." />
+            @endforelse
+        </section>
 
-                <a href="{{ route('google.oauth.rediriger', ['cible' => 'mail', 'retour' => 'admin']) }}" class="btn btn-or w-full">
-                    <x-core::icone nom="plus" /> Connecter un compte Gmail
-                </a>
-
-                <div class="border-t border-trait pt-3 flex flex-col gap-2">
-                    @forelse($boitesGoogle as $boite)
-                        <div class="flex items-center justify-between gap-2 text-sm">
-                            <span class="truncate">{{ $boite->identifiant }}</span>
-                            <div class="flex items-center gap-1.5 flex-none">
-                                <span class="badge b-ok">Connecté</span>
-                                <form method="POST" action="{{ route('core.mes-connexions.delier', ['boite', $boite->id]) }}">
-                                    @csrf
-                                    <button class="btn btn-blanc btn-sm text-alerte">Délier</button>
-                                </form>
-                            </div>
-                        </div>
-                    @empty
-                        <p class="aide m-0">Aucun compte Gmail connecté.</p>
-                    @endforelse
-                </div>
-            </div>
-
-            {{-- 3. Google Agenda --}}
-            <div class="carte p-6 flex flex-col gap-4">
-                <div class="flex items-start gap-3">
-                    <span class="avatar-carre"><x-core::icone nom="agenda" /></span>
-                    <div>
-                        <h2 class="text-lg m-0">Google Agenda</h2>
-                        <p class="aide m-0">Synchronise vos rendez-vous avec votre calendrier Google.</p>
+        @if($autres !== [])
+            <section class="carte mt-6 overflow-hidden">
+                <div class="p-5 border-b border-trait"><h2 class="text-base m-0">Autres accès Google</h2><p class="aide m-0 mt-1">Reliés à un compte qui n’est pas dans la liste ci-dessus.</p></div>
+                @foreach($autres as $acces)
+                    <div class="ligne">
+                        <x-core::icone :nom="$acces['type'] === 'agenda' ? 'agenda' : 'dossier'" />
+                        <span class="flex-1 min-w-0"><span class="font-bold block truncate">{{ $acces['nom'] }}</span><span class="aide block truncate">{{ $acces['adresse'] }}</span></span>
+                        <span class="badge {{ $acces['refuse'] ? 'b-alerte' : 'b-ok' }}">{{ $acces['refuse'] ? 'À reconnecter' : 'Relié' }}</span>
+                        <form method="POST" action="{{ route('core.mes-connexions.delier', [$acces['type'], $acces['id']]) }}" data-confirmer="Délier {{ $acces['nom'] }} ({{ $acces['adresse'] }}) ?">@csrf<button class="btn btn-blanc btn-sm text-alerte">Délier</button></form>
                     </div>
-                </div>
+                @endforeach
+            </section>
+        @endif
 
-                <a href="{{ route('google.oauth.rediriger', ['cible' => 'agenda', 'retour' => 'admin']) }}" class="btn btn-or w-full">
-                    <x-core::icone nom="plus" /> Connecter un Google Agenda
-                </a>
+        @if($pret['google'])
+            <p class="mt-6 text-sm muted">Un autre compte Google à relier ?
+                <a href="{{ route('google.oauth.rediriger', ['cible' => 'compte', 'retour' => 'admin']) }}" class="font-bold text-black" data-navigation="complete" data-sans-prechargement>Choisir le compte</a>
+            </p>
+        @endif
 
-                <div class="border-t border-trait pt-3 flex flex-col gap-2 text-sm">
-                    <div class="flex items-center justify-between gap-2">
-                        <span>Agenda principal</span>
-                        <div class="flex items-center gap-1.5">
-                            <span class="badge {{ $agendaConnecte ? 'b-ok' : 'b-neutre' }}">{{ $agendaConnecte ? 'Connecté' : 'Non connecté' }}</span>
-                            @if($agendaConnecte)
-                                <form method="POST" action="{{ route('core.mes-connexions.delier', ['agenda', 1]) }}">
-                                    @csrf
-                                    <button class="btn btn-blanc btn-sm text-alerte">Délier</button>
-                                </form>
-                            @endif
-                        </div>
-                    </div>
-                    <div class="flex items-center justify-between gap-2">
-                        <span>Agenda secondaire</span>
-                        <div class="flex items-center gap-1.5">
-                            <span class="badge {{ $agendaSecondaire ? 'b-ok' : 'b-neutre' }}">{{ $agendaSecondaire ? 'Connecté' : 'Optionnel' }}</span>
-                            @if($agendaSecondaire)
-                                <form method="POST" action="{{ route('core.mes-connexions.delier', ['agenda', 2]) }}">
-                                    @csrf
-                                    <button class="btn btn-blanc btn-sm text-alerte">Délier</button>
-                                </form>
-                            @endif
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- Boîtes professionnelles DC-KNOWING (saisie directe du mot de passe par l'Admin) --}}
-        <div class="carte p-6 mt-6">
-            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-                <div>
-                    <h3 class="text-base m-0">Boîtes professionnelles DC-KNOWING</h3>
-                    <p class="aide m-0">Pré-configurées par l’équipe technique : cliquez sur une boîte pour saisir ou mettre à jour son mot de passe.</p>
-                </div>
-            </div>
-
-            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                @forelse($boitesDck as $boite)
-                    @php($ok = $boite->actif && filled($boite->mot_de_passe))
-                    <div class="border border-trait rounded-xl p-4 flex flex-col gap-3 bg-white">
-                        <div class="flex items-start justify-between gap-2">
-                            <div class="min-w-0">
-                                <p class="font-bold text-sm truncate m-0">{{ $boite->libelle }}</p>
-                                <p class="aide truncate m-0">{{ $boite->identifiant }}</p>
-                            </div>
-                            <span class="badge {{ $ok ? 'b-ok' : 'b-attention' }}">{{ $ok ? 'Connectée' : 'À connecter' }}</span>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <button type="button"
-                                    class="btn {{ $ok ? 'btn-blanc' : 'btn-or' }} btn-sm flex-1"
-                                    @click="boiteDck = { id: {{ $boite->id }}, libelle: @js($boite->libelle), identifiant: @js($boite->identifiant), action: @js(route('core.mes-connexions.dck.mot-de-passe', $boite)) }">
-                                <x-core::icone nom="cle" taille="15" /> {{ $ok ? 'Modifier le mot de passe' : 'Mettre le mot de passe' }}
-                            </button>
-                            @if($ok)
-                                <form method="POST" action="{{ route('core.mes-connexions.delier', ['boite-dck', $boite->id]) }}">
-                                    @csrf
-                                    <button class="btn btn-blanc btn-sm text-alerte">Délier</button>
-                                </form>
-                            @endif
-                        </div>
-                    </div>
-                @empty
-                    <p class="aide m-0">Aucune boîte DC-KNOWING configurée par le Super Admin.</p>
-                @endforelse
-            </div>
-        </div>
-
-        {{-- Pop-up mot de passe boîte DC-KNOWING --}}
-        <div x-cloak x-show="boiteDck" x-transition.opacity class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" @click.self="boiteDck = null" @keydown.escape.window="boiteDck = null">
-            <div class="carte w-full max-w-md p-6 bg-white shadow-2xl" x-show="boiteDck" x-transition>
+        {{-- Mot de passe d'une boîte --}}
+        <div x-cloak x-show="boite" x-transition.opacity class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" @click.self="boite = null" @keydown.escape.window="boite = null">
+            <div class="carte w-full max-w-md p-6 max-h-[90vh] overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="titre-mot-de-passe">
                 <div class="flex items-start justify-between gap-3 mb-4">
-                    <div>
-                        <p class="micro m-0">Boîte DC-KNOWING</p>
-                        <h3 class="text-lg m-0 mt-1" x-text="boiteDck?.identifiant"></h3>
+                    <div class="min-w-0">
+                        <p class="micro m-0" x-text="boite?.google ? 'Mot de passe d’application' : 'Mot de passe de la messagerie'"></p>
+                        <h3 id="titre-mot-de-passe" class="text-lg m-0 mt-1 break-all" x-text="boite?.adresse"></h3>
                     </div>
-                    <button type="button" class="btn btn-texte btn-icone" @click="boiteDck = null" aria-label="Fermer"><x-core::icone nom="fermer" /></button>
+                    <button type="button" class="btn btn-texte btn-sm btn-icone" @click="boite = null" aria-label="Fermer"><x-core::icone nom="fermer" /></button>
                 </div>
 
-                <form method="POST" :action="boiteDck?.action" class="flex flex-col gap-4">
+                <form method="POST" :action="boite?.action" class="flex flex-col gap-4">
                     @csrf
-                    <div>
-                        <label for="mot-de-passe-dck" class="libelle">Mot de passe de la messagerie</label>
-                        <input id="mot-de-passe-dck" name="mot_de_passe" type="password" required autocomplete="new-password"
-                               class="saisie" placeholder="Saisissez le mot de passe de cette adresse"
-                               x-effect="boiteDck && $nextTick(() => $el.focus())">
+                    <input type="hidden" name="boite" :value="boite?.id">
+                    <p class="aide m-0" x-show="boite?.google">Google donne ce code de 16 lettres dans votre compte : Sécurité, Validation en deux étapes, Mots de passe des applications. Il ouvre les mails, pas l’agenda ni le Drive.</p>
+                    <x-core::champ nom="mot_de_passe" libelle="Mot de passe" type="password" requis autocomplete="new-password" />
+                    <div class="rounded-xl border border-trait p-3" x-show="! boite?.google">
+                        <button type="button" class="flex w-full items-center justify-between gap-2 text-sm font-bold text-left" @click="reglages = ! reglages" :aria-expanded="reglages">
+                            <span class="min-w-0 truncate">Serveur : <span x-text="boite?.serveur"></span></span>
+                            <span class="aide" x-text="reglages ? 'Masquer' : 'Modifier'"></span>
+                        </button>
+                        <p class="aide m-0 mt-1" x-show="boite?.suggere">Nom proposé d’après votre adresse. Je le vérifie avant d’envoyer le mot de passe.</p>
+                        <div x-show="reglages" class="mt-3 flex flex-col gap-3">
+                            <div class="grid grid-cols-[1fr_90px] gap-3">
+                                <x-core::champ nom="serveur" libelle="Serveur entrant" ::value="boite?.serveur" x-on:input="boite.serveur = $event.target.value" requis />
+                                <x-core::champ nom="port" libelle="Port" type="number" ::value="boite?.port" requis />
+                            </div>
+                            <p class="aide m-0">Dans cPanel : Comptes de messagerie, puis « Connecter des appareils » en face de l’adresse. Recopiez la ligne « Serveur entrant ».</p>
+                        </div>
                     </div>
                     <div class="flex justify-end gap-2">
-                        <button type="button" class="btn btn-blanc" @click="boiteDck = null">Annuler</button>
-                        <button class="btn btn-noir"><x-core::icone nom="check" /> Enregistrer et connecter</button>
+                        <button type="button" class="btn btn-blanc" @click="boite = null">Annuler</button>
+                        <button class="btn btn-noir"><x-core::icone nom="check" /> Essayer et connecter</button>
                     </div>
                 </form>
             </div>

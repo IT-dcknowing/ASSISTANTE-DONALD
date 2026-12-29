@@ -2,15 +2,20 @@
 
 namespace Modules\Courriels\Services;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Modules\Core\Models\Setting;
 use Modules\Courriels\Contracts\BoiteAvecEnvoyes;
 use Modules\Courriels\Contracts\BoiteMail;
+use Modules\Courriels\Exceptions\AccesRefuse;
+use Modules\Courriels\Exceptions\ServeurInjoignable;
 use Modules\Courriels\Models\BoiteMailConfig;
+use Modules\Courriels\Models\CopieCourriel;
 use Modules\Courriels\Models\Courriel;
 use Modules\Courriels\Models\CourrielEnvoye;
 use Modules\Courriels\Support\MessageMime;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -19,7 +24,10 @@ use Throwable;
  */
 class Releve
 {
-    public function __construct(private BoiteMail $boite) {}
+    /** Un accès refusé n'est retenté que de loin en loin : trop d'essais feraient bloquer l'adresse du serveur. */
+    private const HEURES_AVANT_NOUVEL_ESSAI = 6;
+
+    public function __construct(private BoiteMail $boite, private Boites $boites) {}
 
     /**
      * @return int Nombre de nouveaux courriels rangés
@@ -45,24 +53,35 @@ class Releve
         /** @var list<array{0: BoiteMail, 1: ?BoiteMailConfig}> $boites */
         $boites = $this->boite->estConfiguree() ? [[$this->boite, null]] : [];
         foreach (BoiteMailConfig::query()->where('actif', true)->get() as $boiteConfig) {
-            $boites[] = [new ClientImap($boiteConfig->versConfigImap(), (int) config('courriels.releve.taille_max', 15_000_000)), $boiteConfig];
+            if ($boiteConfig->aUnAcces() && ! $this->attendUneReconnexion($boiteConfig)) {
+                $boites[] = [$this->boites->lecteur($boiteConfig), $boiteConfig];
+            }
         }
 
         $total = 0;
         $lues = 0;
         $panne = null;
         foreach ($boites as [$boite, $boiteConfig]) {
-            try {
-                $total += $this->releverDepuis($boite, $boiteConfig);
-                $boiteConfig?->forceFill(['derniere_releve_at' => now()])->saveQuietly();
+            // Le planificateur et la page Connexions peuvent demander la même boîte au même moment.
+            $verrou = Cache::lock('courriels.releve.'.md5($boiteConfig?->dossierCle() ?? $boite->dossier()), 600);
+            if (! $verrou->get()) {
                 $lues++;
-            } catch (Throwable $exception) {
-                report($exception);
-                $panne = $exception;
 
                 continue;
             }
-            $this->releverEnvoyes($boite, $boiteConfig?->dossierCle() ?? $boite->dossier());
+
+            try {
+                $total += $this->releverDepuis($boite, $boiteConfig);
+                $boiteConfig?->forceFill(['derniere_releve_at' => now(), 'acces_refuse' => false, 'erreur' => null, 'erreur_le' => null])->saveQuietly();
+                $lues++;
+                $this->releverEnvoyes($boite, $boiteConfig?->dossierCle() ?? $boite->dossier());
+            } catch (Throwable $exception) {
+                report($exception);
+                $boiteConfig?->noterEchec($this->enClair($exception), $exception instanceof AccesRefuse);
+                $panne = $exception;
+            } finally {
+                $verrou->release();
+            }
         }
 
         if ($lues === 0 && $panne !== null) {
@@ -70,6 +89,22 @@ class Releve
         }
 
         return $total;
+    }
+
+    private function attendUneReconnexion(BoiteMailConfig $boite): bool
+    {
+        return $boite->acces_refuse && $boite->erreur_le?->gt(now()->subHours(self::HEURES_AVANT_NOUVEL_ESSAI)) === true;
+    }
+
+    /**
+     * Les pannes de lecture ont une phrase faite pour l'écran ; une panne
+     * interne (base, fichier) reste dans le journal technique.
+     */
+    private function enClair(Throwable $exception): string
+    {
+        return get_class($exception) === RuntimeException::class || $exception instanceof AccesRefuse || $exception instanceof ServeurInjoignable
+            ? $exception->getMessage()
+            : 'La lecture s’est arrêtée sur une erreur interne, notée dans le journal technique.';
     }
 
     /**
@@ -128,59 +163,93 @@ class Releve
     public function releverDepuis(BoiteMail $boite, ?BoiteMailConfig $boiteConfig = null): int
     {
         $dossier = $boiteConfig ? $boiteConfig->dossierCle() : $boite->dossier();
-        $dernierUid = Courriel::query()->where('dossier', $dossier)->max('uid');
+        $dernierUid = max((int) Courriel::query()->where('dossier', $dossier)->max('uid'), (int) $boiteConfig?->dernier_uid);
 
         $messages = $boite->relever(
-            $dernierUid !== null ? (int) $dernierUid : null,
+            $dernierUid > 0 ? $dernierUid : null,
             today()->subDays((int) config('courriels.releve.premiers_jours', 7)),
             (int) config('courriels.releve.maximum', 100),
         );
 
         $nouveaux = 0;
         foreach ($messages as $message) {
-            if (Courriel::query()->where('dossier', $dossier)->where('uid', $message['uid'])->exists()) {
-                continue;
-            }
-
-            $donnees = MessageMime::analyser($message['brut']);
-
-            if ($donnees['message_id'] !== null && Courriel::query()->where('message_id', $donnees['message_id'])->exists()) {
-                continue;
-            }
-
-            $courriel = Courriel::query()->create([
-                ...$donnees,
-                'boite_mail_id' => $boiteConfig?->id,
-                'dossier' => $dossier,
-                'uid' => $message['uid'],
-                'recu_le' => $donnees['recu_le'] ?? now(),
-                'extrait' => Str::limit((string) preg_replace('/\s+/', ' ', $donnees['corps']), 290),
-            ]);
-
-            $pieces = [];
-            // Le message a atteint la taille maximale : son dernier document est coupé.
-            $incomplet = strlen($message['brut']) >= (int) config('courriels.releve.taille_max', 15_000_000);
-            foreach (MessageMime::piecesJointes($message['brut']) as $index => $piece) {
-                $nomFichier = preg_replace('/[^A-Za-z0-9._-]/', '_', $piece['nom']) ?: "piece_{$index}";
-                $chemin = "courriels-pieces/{$courriel->id}/{$index}_{$nomFichier}";
-                Storage::disk('local')->put($chemin, $piece['contenu']);
-                $pieces[] = [
-                    'nom' => $piece['nom'],
-                    'type' => $piece['type'],
-                    'taille' => $piece['taille'],
-                    'chemin' => $chemin,
-                ];
-            }
-            if ($pieces !== []) {
-                if ($incomplet) {
-                    $pieces[array_key_last($pieces)]['incomplet'] = true;
-                }
-                $courriel->update(['pieces_jointes' => $pieces]);
-            }
-
-            $nouveaux++;
+            $nouveaux += $this->ranger($message, $dossier, $boiteConfig) ? 1 : 0;
+            // Un doublon n'est pas rangé, mais il est vu : la relève suivante repart après lui.
+            $boiteConfig?->forceFill(['dernier_uid' => max((int) $boiteConfig->dernier_uid, $message['uid'])])->saveQuietly();
         }
 
         return $nouveaux;
+    }
+
+    /**
+     * @param  array{uid: int, brut: string}  $message
+     * @return bool vrai si un nouveau courriel a été rangé
+     */
+    private function ranger(array $message, string $dossier, ?BoiteMailConfig $boiteConfig): bool
+    {
+        if (Courriel::query()->where('dossier', $dossier)->where('uid', $message['uid'])->exists()) {
+            return false;
+        }
+
+        $donnees = MessageMime::analyser($message['brut']);
+
+        $dejaRange = $donnees['message_id'] === null ? null : Courriel::query()->where('message_id', $donnees['message_id'])->first();
+        if ($dejaRange !== null) {
+            if ($boiteConfig !== null && $dejaRange->boite_mail_id !== $boiteConfig->id) {
+                CopieCourriel::query()->firstOrCreate(['dossier' => $dossier, 'uid' => $message['uid']], ['courriel_id' => $dejaRange->id, 'boite_mail_id' => $boiteConfig->id]);
+            }
+
+            return false;
+        }
+
+        $place = ['boite_mail_id' => $boiteConfig?->id, 'dossier' => $dossier, 'uid' => $message['uid']];
+        try {
+            $courriel = Courriel::query()->create([
+                ...$donnees,
+                ...$place,
+                'recu_le' => $donnees['recu_le'] ?? now(),
+                'extrait' => Str::limit((string) preg_replace('/\s+/u', ' ', $donnees['corps']), 290),
+            ]);
+        } catch (Throwable $exception) {
+            // Un seul message illisible ne doit pas arrêter toute la boîte : sa place est gardée, avec un mot d'explication.
+            // Si même cela échoue, la panne vient de la base et la relève s'arrête ici.
+            report($exception);
+            $texte = 'Ce message n’a pas pu être lu ici. Ouvrez-le dans votre messagerie.';
+            Courriel::query()->create([...$place, 'expediteur_email' => 'inconnu', 'sujet' => 'Message illisible', 'recu_le' => now(), 'corps' => $texte, 'extrait' => $texte]);
+
+            return true;
+        }
+
+        try {
+            $this->rangerPieces($courriel, $message['brut']);
+        } catch (Throwable $exception) {
+            report($exception);
+        }
+
+        return true;
+    }
+
+    private function rangerPieces(Courriel $courriel, string $brut): void
+    {
+        $pieces = [];
+        // Le message a atteint la taille maximale : son dernier document est coupé.
+        $incomplet = strlen($brut) >= (int) config('courriels.releve.taille_max', 15_000_000);
+        foreach (MessageMime::piecesJointes($brut) as $index => $piece) {
+            $nomFichier = preg_replace('/[^A-Za-z0-9._-]/', '_', $piece['nom']) ?: "piece_{$index}";
+            $chemin = "{$courriel->dossierPieces()}/{$index}_{$nomFichier}";
+            Storage::disk('local')->put($chemin, $piece['contenu']);
+            $pieces[] = [
+                'nom' => $piece['nom'],
+                'type' => $piece['type'],
+                'taille' => $piece['taille'],
+                'chemin' => $chemin,
+            ];
+        }
+        if ($pieces !== []) {
+            if ($incomplet) {
+                $pieces[array_key_last($pieces)]['incomplet'] = true;
+            }
+            $courriel->update(['pieces_jointes' => $pieces]);
+        }
     }
 }
