@@ -151,6 +151,44 @@
     /* Lignes de liste */
     .ligne { display: flex; gap: 14px; align-items: center; padding: 14px 16px; border-bottom: 1px dashed #E0E0E0; }
     .ligne:last-child { border-bottom: 0; }
+    /* Ligne dont toute la surface ouvre la fiche ; ses autres boutons passent au-dessus. */
+    .ligne-ouvrable { position: relative; transition: background .15s; } .ligne-ouvrable:hover { background: #FEF9E7; }
+    .ligne-lien { color: #000000; text-decoration: none; overflow-wrap: anywhere; } .ligne-lien::after { content: ""; position: absolute; inset: 0; }
+    .ligne-lien:focus-visible { box-shadow: none; } .ligne-ouvrable:has(.ligne-lien:focus-visible) { box-shadow: inset 0 0 0 2px #000000; }
+
+    /* Carte d'un jour (tâches, agenda) : des titres sur une ligne, la carte entière ouvre le jour */
+    .carte-jour { display: flex; flex-direction: column; min-width: 0; color: #000000; text-decoration: none; }
+    .carte-jour-tete { display: flex; align-items: center; gap: 12px; padding: 16px; }
+    .carte-jour-pastille { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 12px; font: italic 800 20px var(--font-display); }
+    .carte-jour-lignes { display: flex; flex-direction: column; padding: 6px 16px 14px; border-top: 1px solid #E0E0E0; }
+    .carte-jour-ligne { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 6px 0; font-size: 14px; font-weight: 600; }
+    .carte-jour-ligne.fait { color: #6B6B6B; font-weight: 500; } .carte-jour-ligne.fait .truncate { text-decoration: line-through; } .carte-jour-ligne.fait .feu { opacity: .35; }
+    .carte-jour-ligne time { flex: none; font: 700 12px var(--font-mono); }
+    .carte-jour-reste { padding-top: 6px; font-size: 13px; font-weight: 700; color: #5C4300; }
+    .carte-jour-vide { padding: 12px 16px 16px; border-top: 1px solid #E0E0E0; }
+    @media (max-width: 767px) { .carte-jour-vide { display: none; } .carte-jour-tete { padding: 12px 14px; } .carte-jour-pastille { width: 42px; height: 42px; } }
+
+    /* Ligne qui se déplie (À suivre) : délai, titre court, puis le détail et les gestes */
+    .deplie { border-bottom: 1px dashed #E0E0E0; } .deplie:last-child { border-bottom: 0; }
+    .deplie > summary { display: flex; align-items: center; gap: 14px; padding: 13px 16px; list-style: none; cursor: pointer; } .deplie > summary::-webkit-details-marker { display: none; }
+    .deplie > summary:hover, .deplie[open] > summary { background: #FEF9E7; } .deplie > summary:focus-visible { box-shadow: inset 0 0 0 2px #000000; }
+    .deplie b { display: block; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; } .deplie small { display: block; font-size: 12.5px; color: #525252; }
+    .deplie-delai { flex: none; justify-content: center; min-width: 158px; }
+    .deplie-chevron { color: #525252; transition: transform .2s; } .deplie[open] .deplie-chevron { transform: rotate(180deg); }
+    .deplie-corps { padding: 4px 16px 18px 188px; background: #FEF9E7; overflow-wrap: anywhere; } .deplie-corps > p + p { margin-top: 6px; }
+    .deplie-suite > summary { padding: 14px 16px; border-top: 1px dashed #E0E0E0; font-size: 14px; font-weight: 700; cursor: pointer; } .deplie-suite > summary:hover { background: #FEF9E7; }
+    @media (max-width: 767px) { .deplie > summary { flex-wrap: wrap; gap: 6px 10px; position: relative; padding-right: 42px; } .deplie-delai { min-width: 0; order: -1; } .deplie > summary > .flex-1 { flex-basis: 100%; } .deplie-chevron { position: absolute; right: 14px; top: 16px; } .deplie-corps { padding-left: 16px; } }
+
+    /* Repères d'une fiche (tâche, rendez-vous) */
+    .fiche-reperes { display: grid; grid-template-columns: 96px 1fr; gap: 10px 12px; margin: 0; font-size: 14px; } .fiche-reperes dt { color: #525252; } .fiche-reperes dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+
+    /* Rendez-vous automatiques (Réglages) */
+    .reglage-rdv { display: flex; align-items: flex-start; gap: 14px; padding: 18px 20px; border-bottom: 1px dashed #E0E0E0; scroll-margin-top: 90px; } .reglage-rdv:last-child { border-bottom: 0; } .reglage-rdv:target { background: #FEF9E7; }
+    .reglage-rdv-icone { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 12px; background: #FFD700; border: 1px solid #000000; }
+    .bascule { flex: none; position: relative; width: 48px; height: 28px; cursor: pointer; } .bascule input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+    .bascule span { position: absolute; inset: 0; border-radius: 999px; background: #C9C9C9; transition: background .2s; pointer-events: none; } .bascule span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
+    .bascule input:checked + span { background: #000000; } .bascule input:checked + span::after { transform: translateX(20px); background: #FFD700; } .bascule input:focus-visible + span { box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 6px #000000; }
+
     .coche { width: 26px; height: 26px; border-radius: 9px; border: 1.5px solid #000000; display: grid; place-items: center; background: #FFFFFF; cursor: pointer; flex: none; transition: background .2s; }
     .coche:hover { background: #FEF9E7; }
     .coche.faite { background: #000000; color: #FFD700; }

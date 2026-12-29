@@ -28,8 +28,8 @@ class MettreAJourTache implements OutilDonalde
             'type' => 'object',
             'properties' => [
                 'id' => ['type' => 'integer'],
-                'titre' => ['type' => 'string'],
-                'description' => ['type' => 'string'],
+                'titre' => ['type' => 'string', 'description' => 'Titre court, 60 caractères au plus'],
+                'description' => ['type' => 'string', 'description' => 'Détail complet : il remplace l’ancien, reprends ce qui reste vrai (lister_taches avec id)'],
                 'pole' => ['type' => 'string', 'enum' => array_column(Pole::cases(), 'value')],
                 'interlocuteur' => ['type' => 'string'],
                 'statut' => ['type' => 'string', 'enum' => array_column(StatutTache::cases(), 'value')],
@@ -70,6 +70,6 @@ class MettreAJourTache implements OutilDonalde
 
         AuditLog::noter('tache.modifiee', $tache, $parametres, 'donalde');
 
-        return ['ok' => true, 'resume' => "« {$tache->titre} » : {$tache->statut->libelle()}".($tache->echeance_at ? ', échéance '.$tache->echeance_at->translatedFormat('j F H\hi') : '').'.'];
+        return ['ok' => true, 'resume' => "« {$tache->titre} » : {$tache->statut->libelle()}".($tache->echeance_at ? ', échéance '.$tache->echeance_at->translatedFormat('j F H\hi') : '').'.', 'lien' => route('taches.show', $tache)];
     }
 }

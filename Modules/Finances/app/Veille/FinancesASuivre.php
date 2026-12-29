@@ -17,13 +17,14 @@ class FinancesASuivre implements SourceDePoints
 {
     public function points(): iterable
     {
-        $paiements = PaiementRecurrent::query()->where('actif', true)->orderBy('prochaine_echeance')->get()->filter->estARappeler();
+        $paiements = PaiementRecurrent::query()->where('actif', true)->orderBy('prochaine_echeance')->get()
+            ->filter(fn (PaiementRecurrent $p): bool => $p->estARappeler() || $p->joursRestants() <= 10);
 
         foreach ($paiements as $paiement) {
             $jours = $paiement->joursRestants();
 
             yield new PointAttention(
-                cle: "paiement:{$paiement->id}:{$paiement->prochaine_echeance->format('Ymd')}",
+                cle: "paiement:{$paiement->id}:{$paiement->prochaine_echeance->format('Ymd')}".($paiement->estARappeler() ? '' : ':en-vue'),
                 titre: "{$paiement->libelle} : ".Fcfa::format($paiement->montant),
                 lien: route('finances.paiements.index'),
                 detail: match (true) {
@@ -32,7 +33,9 @@ class FinancesASuivre implements SourceDePoints
                     default => 'À payer avant le '.$paiement->prochaine_echeance->translatedFormat('l j F'),
                 },
                 haute: $jours <= 0,
-                rappelDes: $paiement->prochaine_echeance->copy()->startOfDay(),
+                rappelDes: $paiement->estARappeler() ? $paiement->prochaine_echeance->copy()->startOfDay() : null,
+                echeance: $paiement->prochaine_echeance,
+                aVenir: ! $paiement->estARappeler(),
             );
         }
 

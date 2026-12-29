@@ -4,6 +4,8 @@ namespace Modules\Integrations\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Notifications\ChannelManager;
+use Modules\Core\Http\Controllers\ReglagesController;
+use Modules\Core\Models\Setting;
 use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
 use Modules\Core\Support\Veilles;
@@ -97,6 +99,16 @@ class IntegrationsServiceProvider extends ModuleServiceProvider
             ->timezone(config('app.timezone'))
             ->withoutOverlapping()
             ->name('donalde-equipe');
+
+        // À l'heure dite, sans attendre la relève suivante.
+        Setting::relire();
+        if (Setting::actif('equipe.rapport_actif')) {
+            $schedule->command(ReleverEquipe::class)
+                ->weeklyOn((int) ReglagesController::valeur('equipe.rapport_jour') % 7, ReglagesController::valeur('equipe.rapport_heure'))
+                ->timezone(config('app.timezone'))
+                ->withoutOverlapping()
+                ->name('donalde-equipe-rapport');
+        }
         $schedule->command('model:prune', ['--model' => [RapportEquipe::class]])->dailyAt('03:20')->name('donalde-purge-rapports-equipe');
     }
 }

@@ -49,6 +49,6 @@ class RestaurerTache implements OutilDonalde
         $tache->restore();
         AuditLog::noter('tache.restauree', $tache, ['titre' => $tache->titre], 'donalde');
 
-        return ['ok' => true, 'id' => $tache->id, 'resume' => "Tâche « {$tache->titre} » récupérée.", 'lien' => route('taches.edit', $tache)];
+        return ['ok' => true, 'id' => $tache->id, 'resume' => "Tâche « {$tache->titre} » récupérée.", 'lien' => route('taches.show', $tache)];
     }
 }

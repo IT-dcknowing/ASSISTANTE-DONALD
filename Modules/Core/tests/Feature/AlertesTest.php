@@ -96,7 +96,7 @@ class AlertesTest extends TestCase
             $contenu = $this->dechiffrer($requete->body());
             $this->assertSame('Rendez-vous à 14h30', $contenu['titre']);
             $this->assertStringNotContainsString('NSIA', json_encode($contenu));
-            $this->assertSame('/agenda', $contenu['lien']);
+            $this->assertSame('/agenda/1', $contenu['lien']);
             $this->assertFalse($contenu['silencieux']);
 
             [$jeton, $cle] = sscanf($requete->header('Authorization')[0], 'vapid t=%[^,], k=%s');

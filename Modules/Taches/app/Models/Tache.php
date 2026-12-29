@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Modules\Core\Enums\Pole;
+use Modules\Core\Support\TempsRestant;
+use Modules\Core\Support\TitreCourt;
 use Modules\Taches\Database\Factories\TacheFactory;
 use Modules\Taches\Enums\Priorite;
 use Modules\Taches\Enums\StatutTache;
@@ -33,6 +35,9 @@ class Tache extends Model
     use HasFactory;
 
     use SoftDeletes;
+
+    /** Au-delà, un titre n'en est plus un. */
+    private const TITRE_MAX = 90;
 
     protected $table = 'taches';
 
@@ -63,6 +68,30 @@ class Tache extends Model
     protected static function newFactory(): TacheFactory
     {
         return TacheFactory::new();
+    }
+
+    /**
+     * Un titre dicté trop long devient un titre court ; le texte entier passe
+     * dans le détail. Les tâches déjà enregistrées ne sont pas réécrites :
+     * les listes affichent leur {@see TitreCourt()}.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Tache $tache): void {
+            if (! $tache->isDirty('titre') || mb_strlen((string) $tache->titre) <= self::TITRE_MAX) {
+                return;
+            }
+            $entier = trim($tache->titre);
+            $tache->titre = TitreCourt::de($entier);
+            if (! str_contains((string) $tache->description, $entier)) {
+                $tache->description = trim($entier."\n\n".$tache->description);
+            }
+        });
+    }
+
+    public function titreCourt(): string
+    {
+        return TitreCourt::de($this->titre);
     }
 
     #[Scope]
@@ -103,6 +132,27 @@ class Tache extends Model
     public function aUneHeure(): bool
     {
         return $this->echeance_at !== null && ! in_array($this->echeance_at->format('H:i'), ['00:00', '23:59'], true);
+    }
+
+    /**
+     * « mercredi 30 décembre à 12h00 », sans heure quand seul le jour compte.
+     */
+    public function quand(): ?string
+    {
+        return $this->echeance_at?->translatedFormat($this->aUneHeure() ? 'l j F à H\hi' : 'l j F');
+    }
+
+    public function reste(): ?TempsRestant
+    {
+        return $this->echeance_at === null ? null : new TempsRestant($this->echeance_at, $this->aUneHeure());
+    }
+
+    /**
+     * Page du jour où figure la tâche.
+     */
+    public function lienDuJour(): string
+    {
+        return route('taches.jour', $this->echeance_at?->toDateString() ?? 'sans-date');
     }
 
     public function marquerFaite(): void

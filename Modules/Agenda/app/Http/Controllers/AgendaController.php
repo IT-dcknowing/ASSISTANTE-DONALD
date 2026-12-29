@@ -17,15 +17,38 @@ class AgendaController extends Controller
     public function index(Request $request): View
     {
         $pole = Pole::tryFrom((string) $request->query('pole'));
-        $debut = Carbon::parse($request->query('semaine', now()->toDateString()))->startOfWeek();
+        $debut = $this->date($request->query('semaine'))->startOfWeek();
         $fin = $debut->copy()->endOfWeek();
 
-        $evenements = Evenement::query()->entre($debut, $fin)
+        $semaine = Evenement::query()->entre($debut, $fin)
             ->when($pole, fn ($q) => $q->where('pole', $pole))
-            ->get()
-            ->groupBy(fn (Evenement $e) => $e->debut_at->toDateString());
+            ->get();
+        // Un rendez-vous de plusieurs jours figure sur chacun d'eux.
+        $evenements = collect(range(0, 6))->mapWithKeys(function (int $rang) use ($debut, $semaine): array {
+            $jour = $debut->copy()->addDays($rang);
+
+            return [$jour->toDateString() => $semaine->filter->occupe($jour)->values()];
+        });
 
         return view('agenda::pages.index', compact('evenements', 'pole', 'debut', 'fin'));
+    }
+
+    public function jour(Request $request, string $jour): View
+    {
+        $pole = Pole::tryFrom((string) $request->query('pole'));
+        $date = $this->date($jour);
+
+        return view('agenda::pages.jour', [
+            'date' => $date,
+            'pole' => $pole,
+            'evenements' => Evenement::query()->entre($date->copy()->startOfDay(), $date->copy()->endOfDay())
+                ->when($pole, fn ($q) => $q->where('pole', $pole))->get()->filter->occupe($date)->values(),
+        ]);
+    }
+
+    public function show(Evenement $evenement): View
+    {
+        return view('agenda::pages.show', compact('evenement'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -43,10 +66,15 @@ class AgendaController extends Controller
 
     public function update(Request $request, Evenement $evenement): RedirectResponse
     {
-        $evenement->update($this->valider($request));
+        $evenement->fill($this->valider($request));
+        // Déplacé à la main : le plan du jour automatique ne doit plus y toucher.
+        if ($evenement->source === Evenement::SOURCE_PLAN) {
+            $evenement->source = 'donalde';
+        }
+        $evenement->save();
         AuditLog::noter('evenement.modifie', $evenement);
 
-        return back()->with('succes', 'Événement mis à jour.');
+        return redirect()->route('agenda.show', $evenement)->with('succes', 'Événement mis à jour.');
     }
 
     public function destroy(Evenement $evenement): RedirectResponse
@@ -54,7 +82,18 @@ class AgendaController extends Controller
         $evenement->delete();
         AuditLog::noter('evenement.supprime', $evenement);
 
-        return back()->with('succes', 'Événement retiré.');
+        // Sa fiche n'existe plus : retour au jour où il figurait.
+        $depuisLaFiche = strtok(url()->previous(), '?') === route('agenda.show', $evenement);
+
+        return ($depuisLaFiche ? redirect()->route('agenda.jour', $evenement->debut_at->toDateString()) : back())->with('succes', 'Événement retiré.');
+    }
+
+    /**
+     * Une date illisible dans l'adresse ramène à aujourd'hui.
+     */
+    private function date(mixed $texte): Carbon
+    {
+        return is_string($texte) && Carbon::canBeCreatedFromFormat($texte, 'Y-m-d') ? Carbon::createFromFormat('Y-m-d', $texte)->startOfDay() : today();
     }
 
     /**

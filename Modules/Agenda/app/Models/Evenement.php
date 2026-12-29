@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Modules\Agenda\Database\Factories\EvenementFactory;
 use Modules\Core\Enums\Pole;
+use Modules\Core\Support\TitreCourt;
 
 /**
  * @property int $id
@@ -19,6 +20,7 @@ use Modules\Core\Enums\Pole;
  * @property ?Carbon $fin_at
  * @property bool $toute_journee
  * @property ?string $lieu
+ * @property ?string $description
  * @property bool $creneau_protege
  * @property string $source
  * @property ?int $tache_id
@@ -86,6 +88,35 @@ class Evenement extends Model
     protected function rendezVous(Builder $query): void
     {
         $query->where('source', '!=', self::SOURCE_PLAN);
+    }
+
+    public function titreCourt(): string
+    {
+        return TitreCourt::de($this->titre);
+    }
+
+    /**
+     * Occupe-t-il ce jour, même commencé la veille ? Une fin à minuit pile ne compte pas pour le lendemain.
+     */
+    public function occupe(Carbon $jour): bool
+    {
+        $debut = $jour->copy()->startOfDay();
+
+        return $this->debut_at->lte($jour->copy()->endOfDay())
+            && ($this->debut_at->gte($debut) || ($this->toute_journee ? ($this->fin_at?->gte($debut) ?? false) : $this->finEffective()->gt($debut)));
+    }
+
+    /**
+     * « mercredi 30 décembre, 9h00–10h00 ».
+     */
+    public function quand(): string
+    {
+        $memeJour = $this->debut_at->isSameDay($this->finEffective());
+        if ($this->toute_journee) {
+            return $this->debut_at->translatedFormat('l j F').($this->fin_at && ! $memeJour ? ' au '.$this->fin_at->translatedFormat('l j F') : ', toute la journée');
+        }
+
+        return $this->debut_at->translatedFormat('l j F, H\hi').'–'.$this->finEffective()->translatedFormat($memeJour ? 'H\hi' : 'l j F, H\hi');
     }
 
     public function finEffective(): Carbon
