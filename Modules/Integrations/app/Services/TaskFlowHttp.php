@@ -59,6 +59,7 @@ class TaskFlowHttp implements TaskFlow
                 'email' => $this->texte($ligne['email'] ?? null, 190),
                 'service' => $this->texte($ligne['department'] ?? null, 120),
                 'actif' => (bool) ($ligne['active'] ?? true),
+                'soi' => ($ligne['self'] ?? false) === true,
             ];
         }
 

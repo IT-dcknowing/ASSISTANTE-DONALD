@@ -17,6 +17,7 @@ use Modules\Integrations\Models\RapportEquipe;
 use Modules\Integrations\Outils\CreerTacheTaskFlow;
 use Modules\Integrations\Outils\SuivreEquipe;
 use Modules\Integrations\Services\SuiviEquipe;
+use Modules\Integrations\Veille\EquipeASuivre;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -207,6 +208,43 @@ class SuiviEquipeTest extends TestCase
 
         $this->assertSame(1, $this->messagesEnvoyes());
         Http::assertSent(fn (Request $r): bool => str_ends_with($r->url(), '/api/donald/employees/1/messages') && str_contains((string) $r['message'], 'TVA novembre'));
+    }
+
+    public function test_le_compte_relie_n_est_pas_relance_mais_peut_recevoir_une_tache(): void
+    {
+        $this->reponses['/api/donald/employees'] = Http::response(['data' => [
+            ['id' => 1, 'name' => 'Constant Keyman', 'email' => null, 'department' => null, 'active' => true, 'self' => true],
+            ['id' => 2, 'name' => 'Koffi Yao', 'email' => null, 'department' => null, 'active' => true, 'self' => false],
+        ]]);
+        $this->artisan('donalde:equipe');
+
+        $page = $this->actingAs($this->constant)->get(route('integrations.equipe'))->assertOk();
+        $page->assertDontSee(route('integrations.equipe.relancer', 1))->assertSee(route('integrations.equipe.relancer', 2));
+        $this->post(route('integrations.equipe.relancer', 1))->assertSessionHas('alerte');
+        $this->assertSame(0, $this->messagesEnvoyes());
+
+        $point = collect(app(EquipeASuivre::class)->points())->first(fn ($p): bool => str_starts_with($p->cle, 'equipe:1:'));
+        $this->assertStringStartsWith('Vous : ', $point->titre);
+        $this->assertSame([], $point->actions);
+
+        $this->ecrit('Ajoute-moi une tâche dans TaskFlow : signer le bilan');
+        $this->assertTrue(app(CreerTacheTaskFlow::class)->executer(['title' => 'Signer le bilan', 'responsables' => ['moi']])['ok']);
+        Http::assertSent(fn (Request $r): bool => $r->method() === 'POST' && ($r['assignee_ids'] ?? null) === [1]);
+    }
+
+    public function test_une_erreur_du_serveur_ne_permet_pas_de_relancer_deux_fois(): void
+    {
+        $this->artisan('donalde:equipe');
+        $this->actingAs($this->constant);
+
+        $this->reponses['/api/donald/employees/1/messages'] = Http::response([], 500);
+        $this->post(route('integrations.equipe.relancer', 1))->assertSessionHas('alerte', fn (string $m): bool => str_contains($m, 'vérifiez dans sa messagerie'));
+        $this->post(route('integrations.equipe.relancer', 1))->assertSessionHas('alerte', fn (string $m): bool => str_contains($m, 'déjà été relancé'));
+
+        $this->reponses['/api/donald/employees/2/messages'] = Http::response([], 422);
+        $this->post(route('integrations.equipe.relancer', 2))->assertSessionHas('alerte', fn (string $m): bool => str_contains($m, 'rien n’est parti'));
+        unset($this->reponses['/api/donald/employees/2/messages']);
+        $this->post(route('integrations.equipe.relancer', 2))->assertSessionHas('succes');
     }
 
     public function test_dans_la_discussion_seul_un_ordre_ecrit_relance(): void

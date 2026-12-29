@@ -6,7 +6,9 @@ namespace Modules\Integrations\Contracts;
  * Connecteur TASKFLOW (tâches et collaborateurs du cabinet, hors espace super
  * administrateur). Contrat commun : /api/donald/… (docs/GUIDE-API-APPLICATIONS-FLOW.md).
  *
- * @phpstan-type Personne array{id: int, nom: string, email: ?string, service: ?string, actif: bool}
+ * « soi » : le compte TASKFLOW au nom duquel Donalde agit.
+ *
+ * @phpstan-type Personne array{id: int, nom: string, email: ?string, service: ?string, actif: bool, soi: bool}
  * @phpstan-type Tache array{id: int, titre: string, statut: string, statut_libelle: ?string, priorite: ?string, debut: ?string, echeance: ?string, terminee_le: ?string, creee_le: ?string, client: ?string, projet: ?string, responsables: list<array{id: int, nom: string}>}
  */
 interface TaskFlow

@@ -30,7 +30,7 @@ class CreerTacheTaskFlow implements OutilDonalde
                 'description' => ['type' => 'string', 'description' => 'Description ou consignes de la tâche.'],
                 'due_date' => ['type' => 'string', 'description' => 'Date d’échéance (YYYY-MM-DD).'],
                 'priority' => ['type' => 'string', 'enum' => ['low', 'medium', 'high'], 'description' => 'Priorité.'],
-                'responsables' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Noms des collaborateurs à qui confier la tâche, tels que l’utilisateur les a dits.'],
+                'responsables' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Noms des collaborateurs à qui confier la tâche, tels que l’utilisateur les a dits. Pour l’utilisateur lui-même : « moi ».'],
             ],
             'required' => ['title'],
         ];
@@ -85,6 +85,10 @@ class CreerTacheTaskFlow implements OutilDonalde
         $mots = array_filter(explode(' ', $cle($nom)));
         if ($mots === []) {
             return [];
+        }
+
+        if (in_array(implode(' ', $mots), ['moi', 'moi meme', 'me'], true)) {
+            return array_values(array_filter($this->actifs(), fn (array $e): bool => $e['soi']));
         }
 
         $proches = array_values(array_filter($this->actifs(), fn (array $e): bool => array_diff($mots, explode(' ', $cle($e['nom']))) === []));
