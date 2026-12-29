@@ -12,7 +12,6 @@ use Modules\Core\Support\ContexteOutils;
 use Modules\Integrations\Contracts\TaskFlow;
 use Modules\Integrations\Outils\AgirApplicationFlow;
 use Modules\Integrations\Outils\ConsulterTaskFlow;
-use Modules\Integrations\Outils\CreerTacheTaskFlow;
 use Modules\Integrations\Outils\ModifierTacheTaskFlow;
 use Modules\Integrations\Outils\SupprimerTacheTaskFlow;
 use Modules\Integrations\Services\BaseFlow;
@@ -113,7 +112,6 @@ class TaskFlowBaseTest extends TestCase
         app(ContexteOutils::class)->definir(1, 1, $this->constant, 'Crée une tâche dans TaskFlow, puis supprime la tâche 1');
 
         foreach ([
-            [CreerTacheTaskFlow::class, ['title' => 'Nouvelle', 'responsables' => ['Awa']]],
             [ModifierTacheTaskFlow::class, ['id' => 1, 'status' => 'done']],
             [SupprimerTacheTaskFlow::class, ['id' => 1]],
             [AgirApplicationFlow::class, ['application' => 'taskflow', 'methode' => 'POST', 'chemin' => '/api/donald/tasks']],

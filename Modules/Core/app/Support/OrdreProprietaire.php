@@ -232,6 +232,14 @@ final class OrdreProprietaire
     }
 
     /**
+     * La personne demande elle-même que ce soit aussi dans l'outil du cabinet.
+     */
+    public function citeTaskFlow(): bool
+    {
+        return preg_match('/\b(?:task ?flow|tache ?flux|taches? flux|(?:des|les) deux cotes)\b/', self::normaliser($this->texte)) === 1;
+    }
+
+    /**
      * Ordre complet dans une seule phrase : « Envoie un SMS à Koné : je serai en retard. »
      * Le canal et le destinataire sont dans la consigne, le texte est dicté mot pour mot.
      *
