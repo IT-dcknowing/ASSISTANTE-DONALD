@@ -76,7 +76,7 @@
                 <a href="{{ route('assistant.index') }}" class="btn btn-texte btn-icone lg:hidden" aria-label="Nouvelle discussion"><x-core::icone nom="plus" /></a>
             </header>
 
-            <div class="flex-1 overflow-y-auto" x-ref="fil">
+            <div class="flex-1 min-h-0 overflow-y-auto" x-ref="fil" @scroll.passive="suivreDefilement()">
                 <div class="max-w-3xl mx-auto px-4 md:px-6 py-6 flex flex-col gap-4 min-h-full">
                     <template x-if="messages.length === 0">
                         <div class="m-auto text-center max-w-md flex flex-col items-center gap-4 py-8">
@@ -117,7 +117,7 @@
             </div>
 
             {{-- Zone de saisie, en bas, comme dans Claude --}}
-            <div class="px-3 md:px-6 pb-2 md:pb-5 pt-1">
+            <div class="px-3 md:px-6 pb-6 md:pb-5 pt-1 [.clavier-ouvert_&]:pb-2">
                 <div class="max-w-3xl mx-auto">
                     <p x-cloak x-show="erreurMicro" x-text="erreurMicro" class="text-sm text-alerte mb-2 px-1" role="alert"></p>
                     <form class="composeur" :class="ecoute && 'ecoute'" @submit.prevent="envoyer()">

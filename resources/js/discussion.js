@@ -24,6 +24,9 @@ export default ({ urlEnvoyer, urlVoix, conversation = null, messages = [] }) => 
     let phrase = '';
     let enArret = false;
     let reinitialiserDictée = () => {};
+    // Fil de messages : suit le dernier message quand sa hauteur change (clavier, champ agrandi).
+    let observateurFil = null;
+    let auDernierMessage = true;
 
     return {
         messages,
@@ -41,17 +44,29 @@ export default ({ urlEnvoyer, urlVoix, conversation = null, messages = [] }) => 
         listeOuverte: false,
 
         init() {
-            this.$nextTick(() => this.defiler());
+            this.$nextTick(() => {
+                this.defiler();
+                if (!window.ResizeObserver || !this.$refs.fil) return;
+                observateurFil = new ResizeObserver(() => auDernierMessage && this.defiler());
+                observateurFil.observe(this.$refs.fil);
+            });
         },
 
         destroy() {
+            observateurFil?.disconnect();
             this.arreterMicro();
             arreterParole();
         },
 
+        /** Va au dernier message ; une discussion vide reste en haut, sinon l'accueil est coupé. */
         defiler() {
             const zone = this.$refs.fil;
-            if (zone) zone.scrollTop = zone.scrollHeight;
+            if (zone && this.messages.length > 0) zone.scrollTop = zone.scrollHeight;
+        },
+
+        suivreDefilement() {
+            const zone = this.$refs.fil;
+            auDernierMessage = zone.scrollHeight - zone.scrollTop - zone.clientHeight < 60;
         },
 
         /** La zone de saisie grandit avec le texte, jusqu'à une limite. */

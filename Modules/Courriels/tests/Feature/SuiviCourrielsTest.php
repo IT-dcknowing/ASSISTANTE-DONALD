@@ -67,14 +67,14 @@ class SuiviCourrielsTest extends TestCase
                 return true;
             }
 
-            public function analyser(array $courriel, array $reperes = []): ?array
+            public function analyser(array $courriel, array $reperes = [], array $documents = []): ?array
             {
-                $this->test->lectures[] = compact('courriel', 'reperes');
+                $this->test->lectures[] = compact('courriel', 'reperes', 'documents');
 
                 return $this->analyse instanceof MoteurInjoignable ? throw $this->analyse : $this->analyse;
             }
 
-            public function detailler(string $expediteur, string $sujet, string $corps, ?string $question = null): ?string
+            public function detailler(string $expediteur, string $sujet, string $corps, ?string $question = null, array $documents = []): ?string
             {
                 return "Compte rendu ({$question})";
             }
@@ -308,21 +308,73 @@ class SuiviCourrielsTest extends TestCase
         $this->assertStringContainsString('je ne vois pas les messages envoyés', $this->app->make(Suivi::class)->points()->first()->detail);
     }
 
-    public function test_une_urgence_est_signalee_aussitot_et_une_demande_simple_apres_le_delai(): void
+    public function test_la_nuit_seule_l_urgence_est_annoncee_et_le_reste_attend_le_matin(): void
     {
+        $this->travelTo('2026-12-22 23:00:00');
         $urgent = Courriel::factory()->aTraiter(AttenduCourriel::Action, UrgenceCourriel::Haute)->create(['recu_le' => now()->subHour(), 'signal' => SignalCourriel::Fiscal, 'expediteur_nom' => 'DGI']);
-        Courriel::factory()->aTraiter()->create(['recu_le' => now()->subHours(20), 'expediteur_nom' => 'Awa']);
+        Courriel::factory()->aTraiter()->create(['recu_le' => now()->subHour(), 'expediteur_nom' => 'Awa']);
 
-        $this->artisan('donald:notifications:verifier', ['--rappels' => true]);
+        $this->artisan('donald:notifications:verifier');
         $alerte = $this->proprietaire->notifications()->sole();
         $this->assertStringStartsWith('Alerte fiscale : DGI', $alerte->data['titre']);
         $this->assertSame(route('courriels.show', $urgent), $alerte->data['lien']);
 
-        $this->travel(30)->hours();
+        $this->travelTo('2026-12-23 07:00:00');
+        $this->artisan('donald:notifications:verifier');
+        $this->artisan('donald:notifications:verifier');
+        $this->assertCount(1, $this->annonces('Awa'));
+
+        // Sans retour, un rappel après 48 h, sans jamais répéter à chaque passage.
+        $this->travelTo('2026-12-25 10:00:00');
         $this->artisan('donald:notifications:verifier', ['--rappels' => true]);
         $this->artisan('donald:notifications:verifier', ['--rappels' => true]);
-        $this->assertSame(2, $this->proprietaire->notifications()->count());
-        $this->assertStringStartsWith('Awa', $this->proprietaire->notifications()->get()->pluck('data.titre')->reject(fn ($t) => str_starts_with($t, 'Alerte'))->sole());
+        $this->assertSame(3, $this->proprietaire->notifications()->count());
+    }
+
+    public function test_chaque_courriel_est_annonce_avec_tout_ce_qu_il_faut_savoir(): void
+    {
+        Courriel::factory()->aTraiter()->create([
+            'expediteur_nom' => 'CNPS', 'recu_le' => '2026-12-22 09:05:00', 'echeance_le' => '2026-12-31', 'explication' => "La CNPS réclame 450 000 FCFA.\nSans paiement, des pénalités.",
+            'documents' => [['nom' => 'avis.pdf', 'contenu' => 'Avis de cotisation du 4e trimestre.', 'probleme' => null], ['nom' => 'plan.dwg', 'contenu' => null, 'probleme' => 'format non pris en charge']],
+        ]);
+        Courriel::factory()->create(['expediteur_nom' => 'Awa', 'sujet' => 'Merci', 'explication' => 'Awa vous remercie.', 'categorie' => CategorieCourriel::Client, 'analyse_le' => now(), 'recu_le' => now()->subHour()]);
+        Courriel::factory()->create(['expediteur_nom' => 'Promo', 'categorie' => CategorieCourriel::Infolettre, 'analyse_le' => now(), 'recu_le' => now()->subHour()]);
+
+        $this->artisan('donald:notifications:verifier');
+
+        $this->assertSame(2, $this->proprietaire->notifications()->count(), 'Pas d’annonce pour une infolettre.');
+        $cnps = $this->annonces('CNPS')[0]['message'];
+        foreach (['Échéance : jeudi 31 décembre 2026', 'Reçu le mardi 22 décembre 2026 à 09h05, de CNPS', '450 000 FCFA', 'avis.pdf : Avis de cotisation', 'plan.dwg : non lu (format non pris en charge)'] as $attendu) {
+            $this->assertStringContainsString($attendu, $cnps);
+        }
+        $this->assertStringContainsString('Awa vous remercie.', $this->annonces('Mail de Awa · Merci')[0]['message']);
+
+        // Une échéance se rappelle la veille puis le jour même.
+        foreach (['2026-12-28 10:00', '2026-12-30 10:00', '2026-12-31 10:00', '2027-01-02 10:00'] as $moment) {
+            $this->travelTo($moment);
+            $this->artisan('donald:notifications:verifier', ['--rappels' => true]);
+        }
+        $this->assertCount(3, $this->annonces('CNPS'));
+    }
+
+    public function test_les_courriels_a_traiter_sont_ranges_par_echeance(): void
+    {
+        foreach ([['Loin', '2027-02-10', 'haute'], ['Sans date', null, 'haute'], ['Demain', '2026-12-23', 'basse'], ['Passé', '2026-12-20', 'normale']] as [$nom, $echeance, $urgence]) {
+            Courriel::factory()->aTraiter(urgence: UrgenceCourriel::from($urgence))->create(['expediteur_nom' => $nom, 'sujet' => "Objet {$nom}", 'echeance_le' => $echeance, 'recu_le' => '2026-12-21 08:30:00']);
+        }
+
+        $liste = $this->app->make(Outils::class)->get('lire_courriels')->executer(['a_traiter' => true]);
+        $this->assertSame(['Passé', 'Demain', 'Loin', 'Sans date'], array_column($liste['courriels_par_echeance'], 'expediteur'));
+
+        $this->actingAs($this->proprietaire)->get(route('courriels.index', ['a_traiter' => 1]))->assertOk()
+            ->assertSeeInOrder(['Échéance dépassée', 'Objet Passé', 'Dans les 7 jours', 'Objet Demain', 'Plus tard', 'Objet Loin', 'Sans échéance', 'Objet Sans date'])
+            ->assertSee('reçu le lundi 21 décembre 2026 à 08h30');
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function annonces(string $debut): array
+    {
+        return $this->proprietaire->notifications()->get()->pluck('data')->filter(fn (array $d): bool => str_starts_with($d['titre'], $debut))->values()->all();
     }
 
     public function test_une_boite_qui_ne_se_releve_plus_est_signalee(): void
@@ -374,7 +426,7 @@ class SuiviCourrielsTest extends TestCase
         $proposition = PropositionCourriel::factory()->rendezVous()->create(['courriel_id' => $courriel->id, 'titre' => 'RDV banque']);
 
         $liste = $outils->get('lire_courriels')->executer(['a_traiter' => true]);
-        $this->assertSame($proposition->id, $liste['expediteurs'][0]['courriels'][0]['propositions'][0]['proposition_id']);
+        $this->assertSame($proposition->id, $liste['courriels_par_echeance'][0]['propositions'][0]['proposition_id']);
 
         // Hors discussion (agent de fond, rituel) : refus.
         $demande = ['proposition_id' => $proposition->id, 'decision' => 'accepter', 'date' => '2026-12-29T15:00'];

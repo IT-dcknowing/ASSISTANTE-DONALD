@@ -1,5 +1,5 @@
 <x-core::layouts.app titre="Mail">
-    <x-core::titre surtitre="Boîte mail" titre="Vos courriels" sous="Donald lit vos boîtes mail toutes les 10 minutes, sans rien y envoyer, déplacer ni supprimer. Il classe et résume chaque message, repère ce qu’on attend de vous et propose la suite.">
+    <x-core::titre surtitre="Boîte mail" titre="Vos courriels" sous="Donald lit vos boîtes mail toutes les 10 minutes, sans rien y envoyer, déplacer ni supprimer. Il lit chaque message et ses documents, les explique, les classe, repère ce qu’on attend de vous et propose la suite.">
         <x-slot:actions>
             @if($configuree)
                 <form method="POST" action="{{ route('courriels.relever') }}">@csrf<button class="btn btn-or btn-sm"><x-core::icone nom="report" taille="15" /> Relever maintenant</button></form>
@@ -60,13 +60,19 @@
             <button class="btn btn-blanc btn-sm">Filtrer</button>
         </form>
 
-        <span class="aide ml-auto">{{ $total }} courriel(s) · {{ $expediteurs->count() }} expéditeur(s)@if($derniere) · dernier relevé {{ \Illuminate\Support\Carbon::parse($derniere)->diffForHumans() }}@endif</span>
+        <span class="aide ml-auto">{{ $total }} courriel(s) @unless($aTraiter)· {{ $expediteurs->count() }} expéditeur(s)@endunless @if($derniere) · dernier relevé {{ \Illuminate\Support\Carbon::parse($derniere)->diffForHumans() }}@endif</span>
     </div>
 
     <div class="grid gap-4">
         @forelse($expediteurs as $email => $messages)
             @php($premier = $messages->first())
             <section class="carte">
+                @if($aTraiter)
+                <header class="p-5 border-b border-trait flex items-center justify-between gap-3">
+                    <h2 class="text-lg">{{ $email }}</h2>
+                    <span class="badge {{ $email === 'Échéance dépassée' ? 'b-alerte' : '' }}">{{ $messages->count() }}</span>
+                </header>
+                @else
                 <header class="p-5 border-b border-trait flex flex-wrap items-center gap-3">
                     <span class="grid place-items-center w-10 h-10 rounded-xl bg-or border border-black font-bold">{{ mb_strtoupper(mb_substr($premier->expediteur(), 0, 1)) }}</span>
                     <div class="flex-1 min-w-0">
@@ -80,6 +86,7 @@
                         <button class="btn btn-blanc btn-sm"><x-core::icone nom="donalde" taille="15" /> Synthétiser</button>
                     </form>
                 </header>
+                @endif
 
                 @if(session('synthese.expediteur') === $email)
                     <div class="p-5 border-b border-trait bg-or-pale">
@@ -93,6 +100,7 @@
                         <span class="aide w-16 flex-none pt-0.5">{{ $courriel->recu_le?->format('d/m H\hi') }}</span>
                         <div class="flex-1 min-w-0">
                             <a href="{{ route('courriels.show', $courriel) }}" class="block truncate font-bold text-black no-underline hover:underline">{{ $courriel->sujet ?: '(sans objet)' }}</a>
+                            @if($aTraiter)<p class="aide mt-1">{{ $courriel->expediteur() }} · reçu le {{ $courriel->recuEnClair() }}@if($courriel->echeance_le) · <b>échéance : {{ $courriel->echeanceEnClair() }}</b>@endif</p>@endif
                             <p class="text-sm mt-1 {{ $courriel->resume ? '' : 'muted' }}">{{ $courriel->apercu() }}</p>
                             @if($courriel->analyse_le)
                                 <div class="flex flex-wrap items-center gap-1.5 mt-2">@include('courriels::partials.etiquettes')</div>

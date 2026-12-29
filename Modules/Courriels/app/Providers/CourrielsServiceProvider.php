@@ -24,6 +24,7 @@ use Modules\Courriels\Outils\TraiterPropositionCourriel;
 use Modules\Courriels\Services\ClientImap;
 use Modules\Courriels\Services\ResumeurClaude;
 use Modules\Courriels\Veille\CourrielsASuivre;
+use Modules\Courriels\Veille\CourrielsRecus;
 use Modules\Courriels\Veille\EnvoisASuivre;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
@@ -51,11 +52,12 @@ class CourrielsServiceProvider extends ModuleServiceProvider
         // Résolution tardive : la console d'administration surcharge la configuration au démarrage.
         $this->app->bind(BoiteMail::class, fn (): BoiteMail => new ClientImap(
             config('courriels.imap'),
-            (int) config('courriels.releve.taille_max', 2_000_000),
+            (int) config('courriels.releve.taille_max', 15_000_000),
         ));
         $this->app->bind(Resumeur::class, fn (): Resumeur => new ResumeurClaude([
             'cle_api' => config('assistant.claude.cle_api'),
             'modele' => (string) config('assistant.claude.modele', 'claude-opus-5-5'),
+            'jetons_documents' => (int) config('courriels.documents.jetons_max', 150_000),
         ]));
     }
 
@@ -72,6 +74,7 @@ class CourrielsServiceProvider extends ModuleServiceProvider
 
         $veilles = $this->app->make(Veilles::class);
         $veilles->ajouter('courriels', 'Courriels', CourrielsASuivre::class, 20, externe: true);
+        $veilles->ajouter('courriels-recus', 'Courriels reçus, pour information', CourrielsRecus::class, 22, dansRituels: true, externe: true);
         $veilles->ajouter('envois', 'E-mails à envoyer', EnvoisASuivre::class, 21);
 
         $this->app->make(Rubriques::class)->ajouter('courriels', ['briefing'], function (string $rituel, Carbon $jour): ?array {

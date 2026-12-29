@@ -42,7 +42,7 @@ Désactiver un module dans `modules_statuses.json` retire proprement son menu, s
 
 | Domaine | Ce que Donald remarque | Prochaine étape proposée |
 | --- | --- | --- |
-| Mail | Demande sans réponse après 48 h (24 h si urgent) ou la veille de l'échéance ; boîte qui ne se relève plus ; e-mail préparé non envoyé | Tâche, rendez-vous ou réponse prête à relire |
+| Mail | Chaque nouveau message, annoncé une fois avec expéditeur, date et heure de réception, échéance et explication (hors infolettres ; entre 7h et 21h, urgences à toute heure) ; échéance rappelée la veille et le jour même (trois jours avant si urgent) ; demande sans échéance restée sans réponse après 48 h (24 h si urgent) ; boîte qui ne se relève plus ; e-mail préparé non envoyé | Tâche, rendez-vous ou réponse prête à relire |
 | Tâches | En retard ; « en attente » sans nouvelles depuis 7 jours | Reporter, abandonner, relancer |
 | Agenda | Rendez-vous imminent ; chevauchement dans les 7 jours | Ouvrir l'agenda |
 | Clients | Échéance à J-3 ou dépassée | En faire une tâche, marquer traitée |
@@ -65,7 +65,7 @@ Rien n'est exécuté sans un clic sur l'écran ou un ordre dans la discussion (`
 | **Finances** | 4 comptes FCFA (caisse cabinet, BOA, caisse perso, banque perso), mouvements, transferts dans un même périmètre, tirages plafonnés, paiements récurrents, budget avec feux ≤5 % / 5–15 % / >15 % | `proposer_mouvement`, `soldes_tresorerie`, `ajouter_paiement_recurrent` |
 | **PlanDeMatch** | Objectifs, projets (max 3 actifs par pôle), routines (1 seule en test, ancrée après 30 jours de chaîne), historique des changements avec raison | `pointer_routine` |
 | **Contacts** | Carnet par relation, aiguillage vers WhatsApp/SMS/mail/appel | `preparer_message` (lien pré-rempli, jamais d'envoi) |
-| **Courriels** | Relève IMAP en lecture seule toutes les 5 min ; chaque message est lu une fois : résumé, catégorie, urgence, ce qui est attendu, échéance, signal d'alerte, message suspect ; propositions à accepter ; demandes closes quand la réponse est vue dans les messages envoyés | `lire_courriels`, `lire_contenu_courriel`, `traiter_courriel`, `traiter_proposition_courriel` |
+| **Courriels** | Relève IMAP en lecture seule toutes les 10 min ; chaque message est lu une fois avec ses documents joints (PDF, images, Word, Excel, PowerPoint, texte) : résumé, explication complète, catégorie, urgence, ce qui est attendu, échéance, signal d'alerte, message suspect ; propositions à accepter ; demandes closes quand la réponse est vue dans les messages envoyés | `lire_courriels`, `lire_contenu_courriel`, `traiter_courriel`, `traiter_proposition_courriel` |
 | **Assistant** | Discussion écrite et vocale, mode mains libres, mémoire des conversations, voix clonée, consignes de prudence | Boucle d'outils (20 tours max) |
 | **Rituels** | Briefing 7h, relances toutes les 2h de 9h à 17h, rapport 18h30, préparation 21h ; envoi en notification et e-mail | — |
 | **Integrations** | Webhook WhatsApp (propriétaire uniquement, signature vérifiée, notes vocales transcrites), connecteur TaskFlow en lecture, écran « Connexions » | `consulter_taskflow` |
@@ -123,7 +123,7 @@ Utilisation réelle, réglage des heures et des consignes, relecture du journal 
 | Lot | Contenu |
 | --- | --- |
 | WhatsApp coexistence | Numéro WhatsApp Business relié à l'API (cahier §12), modèles de messages approuvés pour les relances hors 24h |
-| Mails | ✅ Lecture IMAP toutes les 5 min, tri, résumé, rappels et propositions. Reste : lire le contenu des pièces jointes |
+| Mails | ✅ Lecture IMAP toutes les 10 min, documents joints compris, tri par échéance, explication, annonce de chaque message, rappels et propositions |
 | Pièces jointes et archives | Classement Drive (cahier §11, §13), pièces à joindre et à envoyer |
 | TaskFlow | Bulle Donald dans TaskFlow, écriture après une semaine de lecture seule |
 | Mémoire | Base de connaissances (procédures, contacts clés, préférences) |

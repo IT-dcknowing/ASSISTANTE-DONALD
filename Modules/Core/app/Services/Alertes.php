@@ -152,7 +152,7 @@ class Alertes
             'id' => (string) $notification->id,
             'cle' => (string) ($donnees['cle'] ?? $notification->id),
             'titre' => Str::limit($titre, 120),
-            'texte' => Str::limit((string) ($donnees['resume'] ?? $donnees['message'] ?? ''), 700),
+            'texte' => Str::limit((string) ($donnees['resume'] ?? $donnees['message'] ?? ''), 1000),
             'discret' => Str::limit((string) ($donnees['discret'] ?? 'Donalde a une information pour vous'), 120),
             'lien' => self::chemin((string) ($donnees['lien'] ?? '')),
             'categorie' => $categorie,

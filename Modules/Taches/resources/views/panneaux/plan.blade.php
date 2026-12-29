@@ -8,7 +8,7 @@
             <a href="{{ route('taches.edit', $creneau['tache']) }}" class="ligne no-underline text-black hover:bg-or-pale">
                 <span class="font-mono text-sm flex-none w-[104px] {{ $creneau['fin']->isPast() ? 'muted' : '' }}">{{ $creneau['debut']->format('H\hi') }}–{{ $creneau['fin']->format('H\hi') }}</span>
                 <span class="flex-1 min-w-0 font-semibold truncate">{{ $creneau['tache']->titre }}</span>
-                <x-core::pole :pole="$creneau['tache']->pole" />
+                <span class="hidden sm:inline"><x-core::pole :pole="$creneau['tache']->pole" /></span>
             </a>
         @endforeach
     </section>
