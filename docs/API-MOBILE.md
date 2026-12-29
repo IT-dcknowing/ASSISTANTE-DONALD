@@ -1,4 +1,4 @@
-# API mobile Donald — v1
+# API mobile Donalde — v1
 
 Base : `https://<domaine>/<DONALDE_CHEMIN_API>/v1` (par défaut `/passerelle/v1`).
 Format JSON ; envoyer `Accept: application/json`. Dates ISO 8601, montants en FCFA entiers, fuseau `Africa/Abidjan`.
@@ -34,7 +34,7 @@ Seule l'empreinte SHA-256 du jeton est stockée : stockez-le côté Android dans
 | GET / POST | `/taches?filtre=jour\|ouvertes\|faites`, `/taches` | Liste, création `{titre, pole, priorite, echeance_at?, description?, interlocuteur?}` |
 | GET / PUT / DELETE | `/taches/{id}` | Détail, modification, suppression |
 | POST | `/taches/{id}/basculer`, `/taches/{id}/reporter {echeance?}` | Faite / à faire, report |
-| POST | `/donalde {texte, conversation_id?}` | Parler à Donald (20/min) ; renvoie `reponse` et `actions` proposées |
+| POST | `/donalde {texte, conversation_id?}` | Parler à Donalde (20/min) ; renvoie `reponse` et `actions` proposées |
 
 Erreurs de saisie : `422 {message, errors: {champ: [..]}}`.
 
@@ -48,3 +48,13 @@ Le super administrateur dépose l'APK dans la console : *Administration → Appl
 Lien public à partager : `https://<domaine>/application` (fichier : `/application/android`).
 Sur le VPS, autoriser l'envoi de gros fichiers : `client_max_body_size 160m;` (Nginx) et
 `upload_max_filesize` / `post_max_size` à 160M (PHP).
+
+## Alertes application fermée
+
+`GET /alertes?depuis=<date ISO de la relève précédente>` avec `Authorization: Bearer dna_…`.
+
+Ce jeton est distinct de celui du compte : il est remis à l'application par la page « Alertes » (`POST /alertes/android`, session ouverte), ne donne accès qu'à cette route, se retire depuis la même page et s'éteint après 90 jours sans contact.
+
+- `alertes` : notifications non lues depuis `depuis` (24 h au plus). `silencieux` pendant les heures sans son ; `discret` est le texte de l'écran verrouillé.
+- `a_programmer` : rappels des 72 prochaines heures (rendez-vous, tâches à heure fixe, plan du jour), que le téléphone fait sonner lui-même. Un rappel absent de la réponse suivante est annulé.
+- `maintenant` : à renvoyer dans `depuis` à la relève suivante.

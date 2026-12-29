@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Fichier d'un travail, conservé sur le disque privé : déposé par l'utilisateur
- * (entrée) ou produit par Donald (sortie).
+ * (entrée) ou produit par Donalde (sortie).
  *
  * @property int $id
  * @property int $travail_id

@@ -2,23 +2,63 @@
 
 namespace Modules\Taches\Veille;
 
+use Closure;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Carbon;
 use Modules\Core\Contracts\SourceDePoints;
+use Modules\Core\Contracts\SourceDeRappels;
 use Modules\Core\Support\ActionProposee;
 use Modules\Core\Support\PointAttention;
+use Modules\Core\Support\RappelPrevu;
 use Modules\Taches\Enums\Priorite;
 use Modules\Taches\Enums\StatutTache;
 use Modules\Taches\Models\Tache;
+use Modules\Taches\Services\PlanDuJour;
 
 /**
- * Tâches en retard et tâches « en attente » dont personne ne donne de
- * nouvelles. Celles du jour sont déjà dans le briefing et les relances.
+ * Tâches en retard, tâches « en attente » dont personne ne donne de nouvelles,
+ * et rappels à l'heure dite : tâche du jour qui a une heure, créneau du plan.
  */
-class TachesASuivre implements SourceDePoints
+class TachesASuivre implements SourceDePoints, SourceDeRappels
 {
     private const JOURS_SANS_NOUVELLES = 7;
 
+    private const MINUTES_AVANT = 30;
+
+    public function __construct(private PlanDuJour $plan) {}
+
     public function points(): iterable
     {
+        foreach ($this->alHeure(now(), now()->addMinutes(self::MINUTES_AVANT)) as $tache) {
+            yield new PointAttention(
+                cle: $this->cleHeure($tache),
+                titre: 'À faire pour '.$tache->echeance_at->format('H\hi').' : '.$tache->titre,
+                lien: route('taches.edit', $tache),
+                detail: $tache->interlocuteur ? 'Avec '.$tache->interlocuteur : null,
+                haute: true,
+                immediat: true,
+                actions: [$this->reporterADemain($tache)],
+                regler: $this->marquerFaite($tache),
+                discret: 'Tâche à terminer pour '.$tache->echeance_at->format('H\hi'),
+            );
+        }
+
+        foreach ($this->plan->creneaux() as $creneau) {
+            if ($creneau['debut']->isFuture() || $creneau['fin']->isPast()) {
+                continue;
+            }
+            yield new PointAttention(
+                cle: $this->cleCreneau($creneau),
+                titre: 'C’est le moment : '.$creneau['tache']->titre,
+                lien: route('taches.edit', $creneau['tache']),
+                detail: 'Je vous ai réservé ce créneau jusqu’à '.$creneau['fin']->format('H\hi'),
+                immediat: true,
+                actions: [$this->reporterADemain($creneau['tache'])],
+                regler: $this->marquerFaite($creneau['tache']),
+                discret: 'Votre prochaine tâche commence',
+            );
+        }
+
         $retards = Tache::query()->ouvertes()->where('echeance_at', '<', today())->parPriorite()->limit(30)->get();
         foreach ($retards as $tache) {
             yield $this->enRetard($tache);
@@ -33,10 +73,70 @@ class TachesASuivre implements SourceDePoints
         }
     }
 
+    public function rappels(Carbon $jusqua): iterable
+    {
+        foreach ($this->alHeure(now()->addMinutes(self::MINUTES_AVANT), $jusqua->copy()->addMinutes(self::MINUTES_AVANT)) as $tache) {
+            yield new RappelPrevu(
+                $this->cleHeure($tache),
+                $tache->echeance_at->copy()->subMinutes(self::MINUTES_AVANT),
+                'À faire pour '.$tache->echeance_at->format('H\hi').' : '.$tache->titre,
+                $tache->interlocuteur ? 'Avec '.$tache->interlocuteur : '',
+                'Tâche à terminer pour '.$tache->echeance_at->format('H\hi'),
+                route('taches.edit', $tache),
+            );
+        }
+
+        foreach ($this->plan->creneaux() as $creneau) {
+            if ($creneau['debut']->isFuture()) {
+                yield new RappelPrevu(
+                    $this->cleCreneau($creneau),
+                    $creneau['debut'],
+                    'C’est le moment : '.$creneau['tache']->titre,
+                    'Je vous ai réservé ce créneau jusqu’à '.$creneau['fin']->format('H\hi'),
+                    'Votre prochaine tâche commence',
+                    route('taches.edit', $creneau['tache']),
+                );
+            }
+        }
+    }
+
+    /**
+     * @return Collection<int, Tache>
+     */
+    private function alHeure(Carbon $debut, Carbon $fin): Collection
+    {
+        return Tache::query()->ouvertes()->whereBetween('echeance_at', [$debut, $fin])->orderBy('echeance_at')->limit(30)->get()
+            ->filter(fn (Tache $t): bool => $t->aUneHeure())->values();
+    }
+
+    private function cleHeure(Tache $tache): string
+    {
+        return "tache-heure:{$tache->id}:{$tache->echeance_at->format('YmdHi')}";
+    }
+
+    /**
+     * @param  array{tache: Tache, debut: Carbon, fin: Carbon}  $creneau
+     */
+    private function cleCreneau(array $creneau): string
+    {
+        return "tache-plan:{$creneau['tache']->id}:{$creneau['debut']->format('YmdHi')}";
+    }
+
+    private function reporterADemain(Tache $tache): ActionProposee
+    {
+        $demain = ($tache->echeance_at ?? today()->setTime(9, 0))->copy()->setDateFrom(today()->addDay());
+
+        return ActionProposee::parOutil('demain', 'Reporter à demain', 'mettre_a_jour_tache', ['id' => $tache->id, 'reporter_a' => $demain->toIso8601String()], 'report');
+    }
+
+    private function marquerFaite(Tache $tache): Closure
+    {
+        return ActionProposee::parOutil('faite', '', 'mettre_a_jour_tache', ['id' => $tache->id, 'statut' => StatutTache::Faite->value])->executer;
+    }
+
     private function enRetard(Tache $tache): PointAttention
     {
-        $demain = $tache->echeance_at->copy()->setDateFrom(today()->addDay());
-        $actions = [ActionProposee::parOutil('demain', 'Reporter à demain', 'mettre_a_jour_tache', ['id' => $tache->id, 'reporter_a' => $demain->toIso8601String()], 'report')];
+        $actions = [$this->reporterADemain($tache)];
         if ($tache->reports >= 2) {
             $actions[] = ActionProposee::parOutil('abandonner', 'Abandonner', 'mettre_a_jour_tache', ['id' => $tache->id, 'statut' => StatutTache::Abandonnee->value], 'fermer');
         }
@@ -50,7 +150,7 @@ class TachesASuivre implements SourceDePoints
             haute: in_array($tache->priorite, [Priorite::Urgente, Priorite::Haute], true),
             rappelDes: $tache->echeance_at->copy()->addDay()->startOfDay(),
             actions: $actions,
-            regler: ActionProposee::parOutil('faite', '', 'mettre_a_jour_tache', ['id' => $tache->id, 'statut' => StatutTache::Faite->value])->executer,
+            regler: $this->marquerFaite($tache),
         );
     }
 
@@ -66,7 +166,7 @@ class TachesASuivre implements SourceDePoints
             rappelDes: $tache->updated_at->copy()->addDays(self::JOURS_SANS_NOUVELLES),
             relanceHeures: 96,
             actions: [ActionProposee::parOutil('relancer', 'Prévoir la relance demain', 'mettre_a_jour_tache', ['id' => $tache->id, 'reporter_a' => today()->addDay()->setTime(9, 0)->toIso8601String()], 'report')],
-            regler: ActionProposee::parOutil('faite', '', 'mettre_a_jour_tache', ['id' => $tache->id, 'statut' => StatutTache::Faite->value])->executer,
+            regler: $this->marquerFaite($tache),
         );
     }
 }

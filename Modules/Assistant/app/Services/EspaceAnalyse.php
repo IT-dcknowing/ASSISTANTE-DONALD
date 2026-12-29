@@ -13,7 +13,7 @@ use Modules\Assistant\Support\TypeFichier;
 use Throwable;
 
 /**
- * Espace d'analyse de Donald : bac à sable de l'API Claude (sans accès à
+ * Espace d'analyse de Donalde : bac à sable de l'API Claude (sans accès à
  * Internet ni à notre serveur) où elle ouvre les fichiers joints, fait ses
  * calculs et fabrique PDF, tableaux, documents et graphiques.
  *
@@ -100,7 +100,7 @@ class EspaceAnalyse
                     $pieces[$i]['distant'] = $depot->id;
                     $pieces[$i]['distant_fin'] = time() + self::DUREE_DEPOT;
                 } catch (Throwable $exception) {
-                    Log::warning('Donald : fichier non déposé dans l’espace d’analyse', ['message' => $exception->getMessage()]);
+                    Log::warning('Donalde : fichier non déposé dans l’espace d’analyse', ['message' => $exception->getMessage()]);
                 }
             }
 
@@ -148,7 +148,7 @@ class EspaceAnalyse
                 $derniers[$infos->filename][] = $infos;
             } catch (Throwable $exception) {
                 $manquants++;
-                Log::warning('Donald : fichier produit introuvable', ['message' => $exception->getMessage()]);
+                Log::warning('Donalde : fichier produit introuvable', ['message' => $exception->getMessage()]);
             }
         }
 
@@ -165,7 +165,7 @@ class EspaceAnalyse
                 $pieces[] = $this->pieces->rangerProduit($client->files->download($infos->id), (string) $nom, $infos->mimeType);
             } catch (Throwable $exception) {
                 $manquants++;
-                Log::warning('Donald : fichier produit non récupéré', ['message' => $exception->getMessage()]);
+                Log::warning('Donalde : fichier produit non récupéré', ['message' => $exception->getMessage()]);
 
                 continue;
             }
@@ -187,7 +187,7 @@ class EspaceAnalyse
             try {
                 $client->files->delete($identifiant);
             } catch (Throwable $exception) {
-                Log::info('Donald : copie distante non effacée', ['message' => $exception->getMessage()]);
+                Log::info('Donalde : copie distante non effacée', ['message' => $exception->getMessage()]);
             }
         }
     }

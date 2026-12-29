@@ -78,7 +78,7 @@ class TravauxController extends Controller
         AuditLog::noter('travail.lance', $travail, ['fichiers' => $travail->entrees()->count()]);
         ExecuterTravail::dispatch($travail->id);
 
-        return redirect()->route('travaux.show', $travail)->with('succes', 'Travail confié à Donald : suivez l’avancement ici.');
+        return redirect()->route('travaux.show', $travail)->with('succes', 'Travail confié à Donalde : suivez l’avancement ici.');
     }
 
     public function show(Travail $travail): View

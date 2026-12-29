@@ -7,7 +7,7 @@ use Closure;
 use Modules\Core\Enums\Role;
 
 /**
- * Contexte de la demande en cours, transmis aux outils de Donald : la
+ * Contexte de la demande en cours, transmis aux outils de Donalde : la
  * conversation, le message qui a déclenché l'appel, son auteur vérifié et le
  * texte qu'il a réellement écrit (sans pièces jointes ni message transféré).
  * Vide hors d'une discussion (agent de fond, rituels, résumés).

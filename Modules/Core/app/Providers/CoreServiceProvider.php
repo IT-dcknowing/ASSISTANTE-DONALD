@@ -2,9 +2,12 @@
 
 namespace Modules\Core\Providers;
 
+use App\Models\User;
 use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Blade;
@@ -20,10 +23,12 @@ use Modules\Core\Http\Controllers\ReglagesController;
 use Modules\Core\Http\Middleware\ExigerConfirmationRecente;
 use Modules\Core\Http\Middleware\ExigerDoubleAuth;
 use Modules\Core\Http\Middleware\ReserveAuxAdministrateurs;
+use Modules\Core\Models\AppareilAlerte;
 use Modules\Core\Models\Mesure;
 use Modules\Core\Models\Setting;
 use Modules\Core\Outils\PointsASuivre;
 use Modules\Core\Outils\TraiterPoint;
+use Modules\Core\Services\Alertes;
 use Modules\Core\Services\Suivi;
 use Modules\Core\Support\ContexteOutils;
 use Modules\Core\Support\Fcfa;
@@ -82,6 +87,7 @@ class CoreServiceProvider extends ModuleServiceProvider
         $navigation->ajouter('reglages', 'Réglages', 'core.reglages', 'reglages', 95, groupe: 'systeme');
 
         $this->installerSuivi();
+        $this->installerAlertes();
 
         Blade::directive('fcfa', fn (string $expression): string => '<?php echo e('.Fcfa::class."::format($expression)); ?>");
 
@@ -93,7 +99,7 @@ class CoreServiceProvider extends ModuleServiceProvider
     }
 
     /**
-     * Suivi autonome : panneau d'accueil, outils de Donald et rubrique des
+     * Suivi autonome : panneau d'accueil, outils de Donalde et rubrique des
      * rituels. Les points des modules qui ont déjà leur rubrique n'y sont pas répétés.
      */
     private function installerSuivi(): void
@@ -118,12 +124,29 @@ class CoreServiceProvider extends ModuleServiceProvider
     }
 
     /**
+     * Tout ce qui entre dans la cloche, quel que soit le module, part aussi sur
+     * les appareils où le propriétaire a activé les alertes.
+     */
+    private function installerAlertes(): void
+    {
+        Event::listen(NotificationSent::class, function (NotificationSent $evenement): void {
+            if ($evenement->channel === 'database' && $evenement->notifiable instanceof User && $evenement->response instanceof DatabaseNotification) {
+                $this->app->make(Alertes::class)->diffuser($evenement->notifiable, $evenement->response);
+            }
+        });
+
+        $this->app->make(Panneaux::class)->ajouter('core.alertes', 'core::panneaux.alertes', fn (): array => [
+            'aActiver' => Gate::allows('suivre') && ! AppareilAlerte::query()->where('user_id', auth()->id())->exists(),
+        ], 1);
+    }
+
+    /**
      * Purge quotidienne des mesures et vérification autonome des notifications (tâches/agenda).
      */
     protected function configureSchedules(Schedule $schedule): void
     {
         $schedule->command('model:prune', ['--model' => [Mesure::class]])->dailyAt('03:10')->name('donald-purge-mesures');
-        $schedule->command(VerifierRappelsAutonomes::class)->everyFifteenMinutes()->withoutOverlapping()->name('donald-notifications-autonomes');
+        $schedule->command(VerifierRappelsAutonomes::class)->everyFiveMinutes()->withoutOverlapping()->name('donald-notifications-autonomes');
 
         foreach (['suivi.rappel_matin', 'suivi.rappel_apres_midi'] as $cle) {
             $schedule->command(VerifierRappelsAutonomes::class, ['--rappels'])

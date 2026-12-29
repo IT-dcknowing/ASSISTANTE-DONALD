@@ -1,5 +1,5 @@
 <x-core::layouts.app titre="Réunions">
-    <x-core::titre surtitre="Réunions" titre="Donald assiste à vos réunions" sous="Elle écoute pendant toute la réunion, même une journée entière, puis rédige le compte rendu : points abordés, décisions, actions, points en suspens." />
+    <x-core::titre surtitre="Réunions" titre="Donalde assiste à vos réunions" sous="Elle écoute pendant toute la réunion, même une journée entière, puis rédige le compte rendu : points abordés, décisions, actions, points en suspens." />
 
     @if($enCours)
         <a href="{{ route('reunions.show', $enCours) }}" class="carte p-5 mb-6 flex flex-wrap items-center gap-3 no-underline text-black hover:bg-or-pale">
@@ -17,7 +17,7 @@
                 <x-core::champ nom="titre" libelle="Réunion" placeholder="ex. Point mensuel du cabinet" maxlength="150" requis />
                 <x-core::champ nom="pole" libelle="Pôle" :options="\Modules\Core\Enums\Pole::options()" valeur="cabinet" requis />
                 <div class="md:col-span-2">
-                    <x-core::champ nom="participants" libelle="Participants" placeholder="ex. Constant, Awa (comptable), M. Koné (client)" maxlength="1000" aide="Facultatif : aide Donald à attribuer les actions." />
+                    <x-core::champ nom="participants" libelle="Participants" placeholder="ex. Constant, Awa (comptable), M. Koné (client)" maxlength="1000" aide="Facultatif : aide Donalde à attribuer les actions." />
                 </div>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-3 mt-5">
@@ -45,7 +45,7 @@
                 <span class="badge {{ $reunion->statut->badge() }}">{{ $reunion->statut->libelle() }}</span>
             </a>
         @empty
-            <x-core::vide icone="micro" texte="Aucune réunion pour l’instant. Lancez-en une : Donald prendra les notes." />
+            <x-core::vide icone="micro" texte="Aucune réunion pour l’instant. Lancez-en une : Donalde prendra les notes." />
         @endforelse
     </div>
     <div class="mt-4">{{ $reunions->links() }}</div>

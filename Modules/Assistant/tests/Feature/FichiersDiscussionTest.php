@@ -28,7 +28,7 @@ use Tests\TestCase;
 use ZipArchive;
 
 /**
- * Fichiers envoyés à Donald et fichiers qu'elle remet, avec une API Claude simulée.
+ * Fichiers envoyés à Donalde et fichiers qu'elle remet, avec une API Claude simulée.
  */
 class FichiersDiscussionTest extends TestCase
 {

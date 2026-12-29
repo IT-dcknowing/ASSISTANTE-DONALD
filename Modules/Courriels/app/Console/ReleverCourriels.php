@@ -22,7 +22,7 @@ class ReleverCourriels extends Command
     protected $signature = 'donald:courriels:relever
         {--sans-resume : Range les messages sans les faire lire par Claude}';
 
-    protected $description = 'Relève les nouveaux courriels du propriétaire et les fait classer et résumer par Donald';
+    protected $description = 'Relève les nouveaux courriels du propriétaire et les fait classer et résumer par Donalde';
 
     public function handle(BoiteMail $boite, Releve $releve, Tri $tri, Reponses $reponses, Suivi $suivi): int
     {

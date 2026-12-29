@@ -18,23 +18,23 @@ class ConnexionsController extends Controller
     {
         $connexions = [
             ['nom' => 'Cerveau Claude', 'role' => 'Compréhension, rédaction, appels d’outils', 'actif' => $moteur->estConfigure()],
-            ['nom' => 'Voix de Donald', 'role' => 'Voix clonée (ElevenLabs) — sinon voix du navigateur', 'actif' => filled(config('assistant.voix.cle_api')) && filled(config('assistant.voix.voix_id'))],
+            ['nom' => 'Voix de Donalde', 'role' => 'Voix clonée (ElevenLabs) — sinon voix du navigateur', 'actif' => filled(config('assistant.voix.cle_api')) && filled(config('assistant.voix.voix_id'))],
             ['nom' => 'Google Agenda', 'role' => 'Un calendrier par pôle, synchronisé', 'actif' => $calendrier->estConfiguree()],
-            ['nom' => 'WhatsApp', 'role' => 'Numéro API de Donald ↔ votre WhatsApp habituel (vous seul)', 'actif' => $whatsApp->estConfigure()],
+            ['nom' => 'WhatsApp', 'role' => 'Numéro API de Donalde ↔ votre WhatsApp habituel (vous seul)', 'actif' => $whatsApp->estConfigure()],
             ['nom' => 'E-mail', 'role' => 'Envoi des briefings et rapports', 'actif' => config('mail.default') !== 'log'],
         ];
 
         foreach (config('integrations.applications', []) as $application) {
             $connexions[] = [
                 'nom' => $application['nom'],
-                'role' => $application['role'].($application['disponible'] ? ' · lecture seule' : ' · bientôt'),
+                'role' => $application['role'].($application['disponible'] ? '' : ' · bientôt'),
                 'actif' => $application['disponible'] && filled($application['url']) && filled($application['jeton']),
             ];
         }
 
         $limites = [
-            'Facebook, TikTok, Instagram' => 'Les API ne donnent pas accès aux messages privés d’un compte personnel. Donald prépare les publications et les réponses ; vous publiez.',
-            'WhatsApp vers des tiers' => 'Donald ne contacte jamais un tiers seule : elle prépare un lien wa.me pré-rempli que vous envoyez.',
+            'Facebook, TikTok, Instagram' => 'Les API ne donnent pas accès aux messages privés d’un compte personnel. Donalde prépare les publications et les réponses ; vous publiez.',
+            'WhatsApp vers des tiers' => 'Donalde ne contacte jamais un tiers seule : elle prépare un lien wa.me pré-rempli que vous envoyez.',
         ];
 
         return view('integrations::pages.connexions', compact('connexions', 'limites'));

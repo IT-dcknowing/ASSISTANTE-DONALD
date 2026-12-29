@@ -21,7 +21,7 @@ class SuiviReponse
     {
         $this->message = $message;
         $this->debut = time();
-        $this->etape('Donald lit votre message');
+        $this->etape('Donalde lit votre message');
     }
 
     /**

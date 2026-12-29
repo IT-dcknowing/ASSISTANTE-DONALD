@@ -29,7 +29,7 @@ class InfobipSmsTest extends TestCase
     public function test_le_formulaire_sms_est_reserve_a_ceux_qui_gerent_les_envois(): void
     {
         Http::fake(['https://grd2me.api.infobip.com/sms/2/text/advanced' => Http::response(['messages' => [['messageId' => 'msg-1']]])]);
-        $sms = ['destinataire' => '2250700000000', 'message' => 'Bonjour depuis Donald'];
+        $sms = ['destinataire' => '2250700000000', 'message' => 'Bonjour depuis Donalde'];
 
         $this->actingAs(User::factory()->create(['role' => Role::Collaborateur, 'actif' => true]))
             ->post(route('integrations.sms.envoyer'), $sms)

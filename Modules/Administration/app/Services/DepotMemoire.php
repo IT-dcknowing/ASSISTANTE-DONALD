@@ -9,7 +9,7 @@ use Modules\Administration\Models\MemoireCategorie;
 use Modules\Administration\Models\MemoireEntree;
 
 /**
- * Gestion des mémoires cloisonnées de Donald : création d'identifiants uniques,
+ * Gestion des mémoires cloisonnées de Donalde : création d'identifiants uniques,
  * export en fichiers texte (.txt) et recherche multi-sources pour l'IA.
  */
 class DepotMemoire

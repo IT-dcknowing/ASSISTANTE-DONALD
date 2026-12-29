@@ -12,8 +12,8 @@ use Modules\Assistant\Services\Donald;
 use Throwable;
 
 /**
- * Parler à Donald depuis le mobile (texte ; la voix est transcrite sur l'appareil).
- * Donald propose : les actions sensibles restent à valider par l'utilisateur.
+ * Parler à Donalde depuis le mobile (texte ; la voix est transcrite sur l'appareil).
+ * Donalde propose : les actions sensibles restent à valider par l'utilisateur.
  */
 class AssistantController extends Controller
 {
@@ -24,7 +24,7 @@ class AssistantController extends Controller
             'conversation_id' => ['nullable', 'integer', 'exists:conversations,id'],
         ]);
 
-        $conversation = isset($donnees['conversation_id']) ? Conversation::query()->find($donnees['conversation_id']) : null;
+        $conversation = isset($donnees['conversation_id']) ? Conversation::query()->visiblesPar($request->user())->findOrFail($donnees['conversation_id']) : null;
         $reponse = $donalde->demander($donnees['texte'], $conversation, 'mobile', ordre: $donnees['texte']);
 
         return response()->json([
@@ -49,7 +49,7 @@ class AssistantController extends Controller
         }
 
         try {
-            return response($synthese->synthetiser('Assistante Donald.'), 200, [
+            return response($synthese->synthetiser('Assistante Donalde.'), 200, [
                 'Content-Type' => 'audio/mpeg',
                 'Cache-Control' => 'public, max-age=3600',
             ]);

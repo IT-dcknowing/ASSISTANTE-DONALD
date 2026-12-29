@@ -43,7 +43,7 @@ class ExecuteurOutils
         try {
             return ['resultat' => $this->outils->get($nom)->executer($parametres), 'erreur' => false];
         } catch (Throwable $exception) {
-            Log::warning('Donald : échec de l\'outil', ['outil' => $nom, 'parametres' => $parametres, 'exception' => $exception->getMessage()]);
+            Log::warning('Donalde : échec de l\'outil', ['outil' => $nom, 'parametres' => $parametres, 'exception' => $exception->getMessage()]);
 
             return ['resultat' => ['erreur' => $exception->getMessage()], 'erreur' => true];
         }

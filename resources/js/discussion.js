@@ -1,7 +1,7 @@
 import { EcouteContinue, garderEcranAllume, parler, arreterParole, reconnaissanceDisponible, messageErreurMicro } from './voix';
 import { envoyerFormulaire, oublier, trier } from './fichiers';
 
-/** Silence (ms) après lequel, en mains libres, la phrase est envoyée à Donald. */
+/** Silence (ms) après lequel, en mains libres, la phrase est envoyée à Donalde. */
 const SILENCE_ENVOI = 2000;
 /** Hauteur maximale de la zone de saisie avant défilement (px). */
 const HAUTEUR_SAISIE_MAX = 260;
@@ -19,7 +19,7 @@ const texteParle = (texte) => texte
     .trim();
 
 /**
- * Composant Alpine de l'écran « Discussion avec Donald ».
+ * Composant Alpine de l'écran « Discussion avec Donalde ».
  *
  * Bouton micro : un clic ouvre le micro, le bouton devient « Arrêter » (carré
  * qui pulse). Le texte s'écrit dans la zone de saisie pendant que vous parlez ;
@@ -27,7 +27,7 @@ const texteParle = (texte) => texte
  * ouvert, même pendant les silences, jusqu'au second clic.
  *
  * Mode mains libres (à activer soi-même) : chaque phrase part après une pause
- * de 2 secondes et Donald répond à voix haute.
+ * de 2 secondes et Donalde répond à voix haute.
  */
 export default ({ urlEnvoyer, urlSuite, urlVoix, conversation = null, messages = [], attente = null, limites }) => {
     // Hors de l'état réactif d'Alpine : objets techniques du micro.
@@ -163,7 +163,7 @@ export default ({ urlEnvoyer, urlSuite, urlVoix, conversation = null, messages =
             const rang = this.messages.push({ role: 'user', contenu: message, fichiers: pieces, actions: [] }) - 1;
             this.envoiEnCours = true;
             this.secondes = 0;
-            this.etape = pieces.length > 0 ? 'Envoi des fichiers…' : 'Donald lit votre message';
+            this.etape = pieces.length > 0 ? 'Envoi des fichiers…' : 'Donalde lit votre message';
             this.$nextTick(() => this.defiler());
 
             try {
@@ -173,7 +173,7 @@ export default ({ urlEnvoyer, urlSuite, urlVoix, conversation = null, messages =
                 if (this.conversation) corps.append('conversation', this.conversation);
                 pieces.forEach((f) => corps.append('fichiers[]', f.fichier, f.nom));
                 const donnees = await envoyerFormulaire(urlEnvoyer, corps, (part) => {
-                    if (pieces.length > 0) this.etape = part < 100 ? `Envoi des fichiers… ${part} %` : 'Donald ouvre vos fichiers';
+                    if (pieces.length > 0) this.etape = part < 100 ? `Envoi des fichiers… ${part} %` : 'Donalde ouvre vos fichiers';
                 });
                 const nouvelle = this.conversation !== donnees.conversation;
                 this.conversation = donnees.conversation;
@@ -199,7 +199,7 @@ export default ({ urlEnvoyer, urlSuite, urlVoix, conversation = null, messages =
         /** Suit la réponse jusqu'à son arrivée, même après une coupure de réseau ou un rechargement. */
         attendre(id, lireAVoixHaute = false) {
             this.envoiEnCours = true;
-            this.etape ||= 'Donald réfléchit';
+            this.etape ||= 'Donalde réfléchit';
             const debut = Date.now();
             const verifier = async () => {
                 try {
@@ -259,7 +259,7 @@ export default ({ urlEnvoyer, urlSuite, urlVoix, conversation = null, messages =
             }
         },
 
-        /** Donald parle : le micro se met en pause pour ne pas s'entendre, puis reprend. */
+        /** Donalde parle : le micro se met en pause pour ne pas s'entendre, puis reprend. */
         async dire(texte) {
             ecouteur?.suspendre();
             try {

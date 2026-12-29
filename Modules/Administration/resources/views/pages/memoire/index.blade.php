@@ -1,5 +1,5 @@
-<x-core::layouts.app titre="Mémoire de Donald">
-    <x-core::titre :surtitre="$prefixeRoute === 'admin.memoire' ? 'Super administration' : 'Administration'" titre="Mémoire de Donald" sous="Injectez vos données cloisonnées par type de mémoire (WhatsApp, Église, Clients, Sorties…). Chaque entrée génère un fichier texte (.txt) consultable par Donald sans mélanger les sources." />
+<x-core::layouts.app titre="Mémoire de Donalde">
+    <x-core::titre :surtitre="$prefixeRoute === 'admin.memoire' ? 'Super administration' : 'Administration'" titre="Mémoire de Donalde" sous="Injectez vos données cloisonnées par type de mémoire (WhatsApp, Église, Clients, Sorties…). Chaque entrée génère un fichier texte (.txt) consultable par Donalde sans mélanger les sources." />
 
     <div class="grid lg:grid-cols-3 gap-6 items-start mb-8">
         {{-- Créer un type de mémoire --}}

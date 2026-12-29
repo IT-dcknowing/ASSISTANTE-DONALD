@@ -19,7 +19,7 @@ data class ResultatConnexion(
 class ApiException(val code: Int, override val message: String) : Exception(message)
 
 /**
- * Client HTTP pour l'API mobile Donald v1 (/passerelle/v1).
+ * Client HTTP pour l'API mobile Donalde v1 (/passerelle/v1).
  */
 class ClientApiDonald(private val session: CoffreSession) {
     private val http = OkHttpClient.Builder()

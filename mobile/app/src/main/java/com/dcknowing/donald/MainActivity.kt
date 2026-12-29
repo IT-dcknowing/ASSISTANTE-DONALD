@@ -3,11 +3,14 @@ package com.dcknowing.donald
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.DownloadManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
@@ -48,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import com.dcknowing.donald.alertes.Alertes
 import com.dcknowing.donald.ui.ecrans.EcranBienvenue
 import com.dcknowing.donald.ui.theme.FondDonald
 import com.dcknowing.donald.ui.theme.GrisTexte
@@ -78,6 +82,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Accordée ou non, la page relit l'état des alertes en revenant au premier plan. */
+    private val lanceurNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -102,6 +109,8 @@ class MainActivity : ComponentActivity() {
                         factory = { ctx ->
                             WebView(ctx).apply {
                                 webView = this
+                                // Sans cela la page se croit haute de zéro et les hauteurs d'écran (dvh) sont fausses.
+                                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                                 CookieManager.getInstance().setAcceptCookie(true)
                                 CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
 
@@ -122,7 +131,7 @@ class MainActivity : ComponentActivity() {
                                         val scheme = uri.scheme ?: return false
                                         if (scheme == "http" || scheme == "https") {
                                             val host = uri.host.orEmpty()
-                                            if (host.contains("dc-knowing.com") || host.endsWith("google.com") || host.endsWith("googleusercontent.com") || host == "127.0.0.1" || host == "10.0.2.2") {
+                                            if (host == "dc-knowing.com" || host.endsWith(".dc-knowing.com") || host == "google.com" || host.endsWith(".google.com") || host.endsWith(".googleusercontent.com") || host == "127.0.0.1" || host == "10.0.2.2") {
                                                 return false
                                             }
                                         }
@@ -193,11 +202,15 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 addJavascriptInterface(
-                                    PontDonaldMobile { runOnUiThread { afficherBienvenue = true } },
+                                    PontDonaldMobile(
+                                        contexte = applicationContext,
+                                        surConnexion = { runOnUiThread { afficherBienvenue = true } },
+                                        surActivation = { jeton, chemin -> runOnUiThread { activerAlertes(jeton, chemin) } },
+                                    ),
                                     "DonaldMobile",
                                 )
 
-                                loadUrl(URL_DONALD)
+                                loadUrl(adresseDemandee(intent) ?: URL_DONALD)
                             }
                         },
                     )
@@ -217,7 +230,7 @@ class MainActivity : ComponentActivity() {
                             verticalArrangement = Arrangement.Center,
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Text("Donald", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = NoirDonald)
+                            Text("Donalde", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = NoirDonald)
                             Spacer(Modifier.height(8.dp))
                             Text("Connexion Internet indisponible pour joindre $URL_DONALD", color = GrisTexte)
                             Spacer(Modifier.height(20.dp))
@@ -240,10 +253,54 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private class PontDonaldMobile(private val surConnexion: () -> Unit) {
+    /** Une alerte touchée ouvre sa page, même si l'application est déjà ouverte. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        adresseDemandee(intent)?.let { webView?.loadUrl(it) }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        Alertes.planifierReleve(applicationContext)
+    }
+
+    /** Seule une page de Donalde peut être ouverte ainsi, jamais une autre adresse. */
+    private fun adresseDemandee(intention: Intent?): String? {
+        val lien = intention?.getStringExtra(Alertes.EXTRA_LIEN) ?: return null
+        val adresse = Uri.parse(URL_DONALD + lien)
+        return if (lien.startsWith("/") && adresse.host == Uri.parse(URL_DONALD).host) adresse.toString() else null
+    }
+
+    /** Le pont est visible de toute page affichée (connexion Google comprise) : seul Donalde est écouté. */
+    private fun activerAlertes(jeton: String, chemin: String) {
+        val page = Uri.parse(webView?.url.orEmpty())
+        if (page.scheme != "https" || page.host != Uri.parse(URL_DONALD).host) return
+        Alertes.activer(applicationContext, jeton, chemin)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            lanceurNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    private class PontDonaldMobile(
+        private val contexte: Context,
+        private val surConnexion: () -> Unit,
+        private val surActivation: (String, String) -> Unit,
+    ) {
         @JavascriptInterface
         fun rejouerBienvenue() {
             surConnexion()
+        }
+
+        @JavascriptInterface
+        fun alertesActives(): Boolean = Alertes.actives(contexte)
+
+        @JavascriptInterface
+        fun alertesAProposer(): Boolean = Alertes.aProposer(contexte)
+
+        @JavascriptInterface
+        fun activerAlertes(jeton: String, chemin: String) {
+            surActivation(jeton, chemin)
         }
     }
 

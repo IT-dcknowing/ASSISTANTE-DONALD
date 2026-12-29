@@ -1,4 +1,4 @@
-<x-core::layouts.app titre="Donald" plein-ecran>
+<x-core::layouts.app titre="Donalde" plein-ecran>
     <div class="flex-1 min-h-0 h-full flex"
          x-data="donaldeDiscussion({ urlEnvoyer: @js(route('assistant.envoyer')), urlSuite: @js(route('assistant.suite', ['message' => '__ID__'])), urlVoix: @js(route('assistant.voix')), conversation: @js($conversation?->id), messages: @js($messages), attente: @js($attente), limites: @js($limites) })">
 
@@ -60,18 +60,18 @@
                 <button type="button" class="btn btn-texte btn-icone lg:hidden" @click="listeOuverte = true" aria-label="Voir les discussions"><x-core::icone nom="menu" /></button>
                 @php($photoDonald = \Modules\Core\Models\Setting::lire('donald.avatar_chemin'))
                 @if($photoDonald)
-                    <img src="{{ route('core.profil.photo', 'donald') }}?v={{ md5((string) $photoDonald) }}" alt="Donald" class="w-9 h-9 rounded-full object-cover border border-or flex-none">
+                    <img src="{{ route('core.profil.photo', 'donald') }}?v={{ md5((string) $photoDonald) }}" alt="Donalde" class="w-9 h-9 rounded-full object-cover border border-or flex-none">
                 @else
                     <span class="avatar !w-9 !h-9 lingot flex-none"><x-core::icone nom="donalde" taille="16" /></span>
                 @endif
                 <div class="flex-1 min-w-0">
-                    <p class="font-display font-extrabold leading-tight truncate m-0">{{ $conversation?->titre ?? 'Donald' }}</p>
+                    <p class="font-display font-extrabold leading-tight truncate m-0">{{ $conversation?->titre ?? 'Donalde' }}</p>
                     <p class="aide flex items-center gap-1.5 m-0">
                         <span class="feu flex-none {{ $moteurPret ? 'feu-vert' : 'feu-orange' }}"></span>
                         <span class="truncate">{{ $moteurPret ? 'Prête' : 'Moteur à brancher (clé API)' }} · {{ $voixClonee ? 'voix clonée' : 'voix du navigateur' }}</span>
                     </p>
                 </div>
-                <button type="button" class="btn btn-texte btn-icone" @click="basculerVoix()" :aria-label="voixActive ? 'Couper la voix de Donald' : 'Activer la voix de Donald'" :title="voixActive ? 'Donald lit ses réponses à voix haute' : 'Donald ne parle pas'">
+                <button type="button" class="btn btn-texte btn-icone" @click="basculerVoix()" :aria-label="voixActive ? 'Couper la voix de Donalde' : 'Activer la voix de Donalde'" :title="voixActive ? 'Donalde lit ses réponses à voix haute' : 'Donalde ne parle pas'">
                     <template x-if="voixActive"><x-core::icone nom="son" /></template>
                     <template x-if="!voixActive"><x-core::icone nom="muet" /></template>
                 </button>
@@ -82,7 +82,7 @@
                 <div class="max-w-3xl mx-auto px-4 md:px-6 py-6 flex flex-col gap-4 min-h-full">
                     <template x-if="messages.length === 0">
                         <div class="m-auto text-center max-w-md flex flex-col items-center gap-4 py-8">
-                            <span class="script text-6xl">Donald</span>
+                            <span class="script text-6xl">Donalde</span>
                             <p class="muted">{{ $salutation }}</p>
                             <div class="flex flex-wrap justify-center gap-2">
                                 @foreach($suggestions as $suggestion)
@@ -157,9 +157,9 @@
                                 </div>
                             </template>
                         </div>
-                        <label for="saisie-donald" class="sr-only">Message à Donald</label>
+                        <label for="saisie-donald" class="sr-only">Message à Donalde</label>
                         <textarea id="saisie-donald" x-model="saisie" rows="2" class="composeur-saisie" maxlength="4000"
-                                  :placeholder="ecoute ? (mainsLibres ? 'Mains libres actif : parlez, le message part après 2s de silence…' : 'Parlez : le texte s’écrit ici…') : 'Écrivez ou dictez à Donald…'"
+                                  :placeholder="ecoute ? (mainsLibres ? 'Mains libres actif : parlez, le message part après 2s de silence…' : 'Parlez : le texte s’écrit ici…') : 'Écrivez ou dictez à Donalde…'"
                                   x-effect="saisie; $nextTick(() => ajuster($el))"
                                   @paste="coller($event)"
                                   @keydown.enter="toucheEntree($event)"></textarea>

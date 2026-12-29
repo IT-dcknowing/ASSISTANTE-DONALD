@@ -2,24 +2,23 @@
 
 namespace Modules\Agenda\Services;
 
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Modules\Agenda\Contracts\SynchroCalendrier;
 use Modules\Agenda\Models\Evenement;
-use RuntimeException;
+use Modules\Agenda\Veille\AgendaASuivre;
 
 /**
- * Google Calendar API v3, un calendrier par pôle (config agenda.google.calendriers).
+ * Google Calendar API v3, un calendrier par pôle (config agenda.google.calendriers) :
+ * ce que Donalde ajoute ou modifie part dans Google, avec ses rappels. La lecture
+ * dans l'autre sens est faite par LectureGoogle.
  *
  * Authentification OAuth 2.0 « hors ligne » : un jeton de rafraîchissement
  * obtenu une fois (voir docs/PLAN.md, phase 1) est échangé contre un jeton d'accès.
  */
 class SynchroGoogle implements SynchroCalendrier
 {
-    private const API = 'https://www.googleapis.com/calendar/v3';
-
     /**
-     * @param  array{client_id: ?string, client_secret: ?string, refresh_token: ?string, calendriers: array<string, ?string>}  $config
+     * @param  array{client_id: ?string, client_secret: ?string, refresh_token: ?string, refresh_token_2?: ?string, calendriers: array<string, ?string>}  $config
      */
     public function __construct(private array $config) {}
 
@@ -43,10 +42,18 @@ class SynchroGoogle implements SynchroCalendrier
                 : ['dateTime' => $evenement->finEffective()->toRfc3339String(), 'timeZone' => config('app.timezone')],
         ];
 
-        $requete = Http::withToken($this->jeton())->acceptJson();
+        $requete = Http::withToken($this->acces($evenement))->acceptJson()->timeout(20);
+
+        if ($evenement->vientDeGoogle()) {
+            $corps = $this->sansEcraser($corps, $requete->get(ComptesGoogle::API."/calendars/{$calendrier}/events/{$evenement->google_event_id}")->throw()->json());
+        } else {
+            $corps['reminders'] = ['useDefault' => false, 'overrides' => $this->rappels($evenement)];
+            $corps['extendedProperties'] = ['private' => ['donald' => (string) $evenement->id]];
+        }
+
         $reponse = $evenement->google_event_id
-            ? $requete->patch(self::API."/calendars/{$calendrier}/events/{$evenement->google_event_id}", $corps)
-            : $requete->post(self::API."/calendars/{$calendrier}/events", $corps);
+            ? $requete->patch(ComptesGoogle::API."/calendars/{$calendrier}/events/{$evenement->google_event_id}", $corps)
+            : $requete->post(ComptesGoogle::API."/calendars/{$calendrier}/events", $corps);
 
         return $reponse->throw()->json('id');
     }
@@ -57,30 +64,58 @@ class SynchroGoogle implements SynchroCalendrier
             return;
         }
 
-        Http::withToken($this->jeton())
-            ->delete(self::API."/calendars/{$this->calendrierDe($evenement)}/events/{$evenement->google_event_id}");
+        Http::withToken($this->acces($evenement))->timeout(20)
+            ->delete(ComptesGoogle::API."/calendars/{$this->calendrierDe($evenement)}/events/{$evenement->google_event_id}");
+    }
+
+    /**
+     * Donalde ne garde qu'une version nettoyée du titre et du lieu, et pas la
+     * description : elle n'envoie que ce qui a vraiment changé ici, et laisse
+     * les rappels réglés dans Google.
+     *
+     * @param  array<string, mixed>  $corps
+     * @param  array<string, mixed>  $actuel
+     * @return array<string, mixed>
+     */
+    private function sansEcraser(array $corps, array $actuel): array
+    {
+        $texte = fn (string $champ): string => LectureGoogle::nettoyer((string) ($actuel[$champ] ?? ''), 255);
+        foreach (['summary', 'location'] as $champ) {
+            if (str_starts_with($texte($champ), rtrim((string) $corps[$champ], '…'))) {
+                unset($corps[$champ]);
+            }
+        }
+        if (blank($corps['description'])) {
+            unset($corps['description']);
+        }
+
+        return $corps;
+    }
+
+    /**
+     * La veille au soir pour une journée entière (minutes comptées depuis minuit),
+     * au début du créneau pour une tâche du plan.
+     *
+     * @return list<array{method: string, minutes: int}>
+     */
+    private function rappels(Evenement $evenement): array
+    {
+        $minutes = match (true) {
+            $evenement->toute_journee => 300,
+            $evenement->source === Evenement::SOURCE_PLAN => 0,
+            default => AgendaASuivre::minutesAvant(),
+        };
+
+        return [['method' => 'popup', 'minutes' => $minutes]];
     }
 
     private function calendrierDe(Evenement $evenement): string
     {
-        return urlencode($this->config['calendriers'][$evenement->pole->value] ?? 'primary');
+        return urlencode($evenement->google_calendrier ?? $this->config['calendriers'][$evenement->pole->value] ?? 'primary');
     }
 
-    private function jeton(): string
+    private function acces(Evenement $evenement): string
     {
-        return Cache::remember('agenda.google.jeton', now()->addMinutes(50), function (): string {
-            $jeton = Http::asForm()->post('https://oauth2.googleapis.com/token', [
-                'client_id' => $this->config['client_id'],
-                'client_secret' => $this->config['client_secret'],
-                'refresh_token' => $this->config['refresh_token'],
-                'grant_type' => 'refresh_token',
-            ])->throw()->json('access_token');
-
-            if (! is_string($jeton)) {
-                throw new RuntimeException('Google n\'a pas renvoyé de jeton d\'accès.');
-            }
-
-            return $jeton;
-        });
+        return (new ComptesGoogle($this->config))->jeton($evenement->google_compte ?: 1);
     }
 }

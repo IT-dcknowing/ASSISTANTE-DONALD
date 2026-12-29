@@ -8,19 +8,19 @@ use Modules\Assistant\Support\Phrases;
 use Throwable;
 
 /**
- * Pré-enregistre les phrases fixes de Donald avec la voix clonée : elles
+ * Pré-enregistre les phrases fixes de Donalde avec la voix clonée : elles
  * restent lues avec cette voix même si le moteur ou ElevenLabs sont injoignables.
  */
 class PreparerVoix extends Command
 {
     protected $signature = 'donald:voix:preparer';
 
-    protected $description = 'Enregistre avec la voix clonée les phrases fixes de Donald (messages d\'indisponibilité, confirmations)';
+    protected $description = 'Enregistre avec la voix clonée les phrases fixes de Donalde (messages d\'indisponibilité, confirmations)';
 
     public function handle(SyntheseVocale $synthese): int
     {
         if (! $synthese->estConfiguree()) {
-            $this->error('Voix clonée non configurée : renseignez ELEVENLABS_API_KEY et ELEVENLABS_VOICE_ID (ou la connexion « Voix de Donald » dans la console).');
+            $this->error('Voix clonée non configurée : renseignez ELEVENLABS_API_KEY et ELEVENLABS_VOICE_ID (ou la connexion « Voix de Donalde » dans la console).');
 
             return self::FAILURE;
         }

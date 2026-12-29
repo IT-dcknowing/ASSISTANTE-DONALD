@@ -27,7 +27,7 @@ class PreparerEnvoi implements OutilDonalde
 
     public function description(): string
     {
-        return "Prépare un e-mail à envoyer par Donald à un correspondant (client, fournisseur, contact). Cherche l'adresse du destinataire dans les fiches Tiers puis dans les Contacts ; si elle est introuvable, demande-la à l'utilisateur et rappelle l'outil avec 'adresse'. Rédige toi-même l'objet et le texte complet. L'e-mail est enregistré « à valider » sur la page Envois : il ne part PAS. Montre ensuite à l'utilisateur le destinataire, l'objet et le texte intégral, puis demande « Je l'envoie ? ».";
+        return "Prépare un e-mail à envoyer par Donalde à un correspondant (client, fournisseur, contact). Cherche l'adresse du destinataire dans les fiches Tiers puis dans les Contacts ; si elle est introuvable, demande-la à l'utilisateur et rappelle l'outil avec 'adresse'. Rédige toi-même l'objet et le texte complet. L'e-mail est enregistré « à valider » sur la page Envois : il ne part PAS. Montre ensuite à l'utilisateur le destinataire, l'objet et le texte intégral, puis demande « Je l'envoie ? ».";
     }
 
     public function schema(): array

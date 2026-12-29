@@ -20,7 +20,7 @@ class LireReunions implements OutilDonalde
 
     public function description(): string
     {
-        return 'Renvoie les réunions suivies par Donald (par titre/mot-clé, par période, ou par identifiant) avec leur compte rendu, décisions, actions, transcription et fichiers téléchargeables (texte + audio). Dès que l’utilisateur cite le titre d’une réunion, passe son titre dans « recherche » pour y accéder directement.';
+        return 'Renvoie les réunions suivies par Donalde (par titre/mot-clé, par période, ou par identifiant) avec leur compte rendu, décisions, actions, transcription et fichiers téléchargeables (texte + audio). Dès que l’utilisateur cite le titre d’une réunion, passe son titre dans « recherche » pour y accéder directement.';
     }
 
     public function schema(): array

@@ -68,9 +68,9 @@ class AssistantServiceProvider extends ModuleServiceProvider
     {
         parent::boot();
 
-        $this->app->make(Navigation::class)->ajouter('assistant', 'Parler à Donald', 'assistant.index', 'donalde', 15, groupe: 'pilotage');
+        $this->app->make(Navigation::class)->ajouter('assistant', 'Parler à Donalde', 'assistant.index', 'donalde', 15, groupe: 'pilotage');
 
-        // Renommer ou supprimer une discussion : réservé au propriétaire de Donald.
+        // Renommer ou supprimer une discussion : réservé au propriétaire de Donalde.
         Gate::define('gerer-conversations', fn (User $utilisateur): bool => $utilisateur->role === Role::Proprietaire && $utilisateur->actif);
     }
 }

@@ -3,6 +3,7 @@
 namespace Modules\Core\Services;
 
 use App\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Modules\Administration\Models\MemoireEntree;
@@ -10,12 +11,11 @@ use Modules\Assistant\Contracts\MoteurDonalde;
 use Modules\Assistant\Models\Conversation;
 use Modules\Core\Enums\Role;
 use Modules\Core\Notifications\RappelAutonomeNotification;
-use Modules\Core\Support\PointAttention;
 use Throwable;
 
 /**
  * Veille proactive autonome sur la Mémoire IA :
- * s'il n'y a rien en mémoire, Donald ne dit rien ; dès que de nouvelles données
+ * s'il n'y a rien en mémoire, Donalde ne dit rien ; dès que de nouvelles données
  * apparaissent, elle analyse urgences, échéances et propositions et notifie le propriétaire.
  */
 class AnalyseProactive
@@ -52,27 +52,20 @@ class AnalyseProactive
             return 0;
         }
 
-        $point = new PointAttention(
-            cle: 'memoire.analyse.'.substr($empreinte, 0, 12),
-            titre: 'Analyse proactive de votre mémoire',
-            detail: Str::limit($synthese, 280),
-            lien: route('memoire.index'),
-            haute: true,
-        );
-
         $proprietaire->notify(new RappelAutonomeNotification(
-            titre: 'Analyse proactive · Mémoire Donald',
+            titre: 'Analyse proactive · Mémoire Donalde',
             message: $synthese,
+            categorie: 'memoire',
             lien: route('memoire.index'),
-            haute: true,
-            points: [$point],
+            alerte: true,
+            cle: 'memoire:'.substr($empreinte, 0, 12),
         ));
 
         return 1;
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, MemoireEntree>  $entrees
+     * @param  Collection<int, MemoireEntree>  $entrees
      */
     private function synthetiser($entrees): ?string
     {
@@ -87,7 +80,7 @@ class AnalyseProactive
                 $reponse = $this->moteur->repondre(
                     conversation: new Conversation(['canal' => 'veille']),
                     message: $extrait,
-                    consigne: "Tu es Donald, assistante de direction proactive du cabinet DC-KNOWING. Analyse ces éléments injectés en mémoire et rédige 3 points très concrets : urgences détectées, échéances proches ou dépassées, et actions proposées. Sois directe, sans blabla. S'il n'y a rien d'actionnable, réponds uniquement : RAS.",
+                    consigne: "Tu es Donalde, assistante de direction proactive du cabinet DC-KNOWING. Analyse ces éléments injectés en mémoire et rédige 3 points très concrets : urgences détectées, échéances proches ou dépassées, et actions proposées. Sois directe, sans blabla. S'il n'y a rien d'actionnable, réponds uniquement : RAS.",
                 );
                 $texte = trim((string) $reponse->texte);
                 if ($texte !== '' && strtoupper($texte) !== 'RAS') {

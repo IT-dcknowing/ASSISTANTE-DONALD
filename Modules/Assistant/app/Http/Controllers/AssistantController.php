@@ -210,7 +210,7 @@ class AssistantController extends Controller
         try {
             return response($synthese->synthetiser($texte), 200, ['Content-Type' => 'audio/mpeg', 'Cache-Control' => 'private, max-age=86400']);
         } catch (Throwable $exception) {
-            Log::warning('Donald : synthèse vocale indisponible', ['message' => $exception->getMessage()]);
+            Log::warning('Donalde : synthèse vocale indisponible', ['message' => $exception->getMessage()]);
 
             return response()->noContent();
         }

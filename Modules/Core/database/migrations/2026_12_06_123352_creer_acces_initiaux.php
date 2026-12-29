@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Crée (ou remet à niveau) les deux accès de Donald : super administrateur
+ * Crée (ou remet à niveau) les deux accès de Donalde : super administrateur
  * et administrateur. Seules les empreintes bcrypt des mots de passe sont
  * stockées ici, jamais les mots de passe en clair.
  */

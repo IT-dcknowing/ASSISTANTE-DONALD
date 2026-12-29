@@ -3,7 +3,7 @@
 namespace Modules\Assistant\Contracts;
 
 /**
- * Synthèse vocale : Donald répond à voix haute (voix clonée si configurée).
+ * Synthèse vocale : Donalde répond à voix haute (voix clonée si configurée).
  */
 interface SyntheseVocale
 {

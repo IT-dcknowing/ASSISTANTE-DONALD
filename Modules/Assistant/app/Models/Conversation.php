@@ -26,7 +26,7 @@ class Conversation extends Model
     protected $attributes = ['canal' => 'application'];
 
     /**
-     * Discussions ouvertes à ce compte : toutes pour le propriétaire de Donald, les siennes pour les autres.
+     * Discussions ouvertes à ce compte : toutes pour le propriétaire de Donalde, les siennes pour les autres.
      *
      * @param  Builder<Conversation>  $requete
      */

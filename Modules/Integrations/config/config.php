@@ -4,7 +4,7 @@ return [
     'name' => 'Integrations',
 
     /*
-    | WhatsApp Cloud API (Meta). Donald ne répond qu'au numéro du propriétaire :
+    | WhatsApp Cloud API (Meta). Donalde ne répond qu'au numéro du propriétaire :
     | elle n'écrit jamais d'elle-même à un tiers (cahier §1, règle de prudence).
     */
     'whatsapp' => [
@@ -20,8 +20,8 @@ return [
     ],
 
     /*
-    | Applications « Flow » du cabinet (lecture seule, jeton Sanctum par application).
-    | TaskFlow est branchée ; les autres s'activent dès que leur API est publiée.
+    | Applications « Flow » du cabinet (un jeton par application).
+    | Elles s'activent dès que leur API /api/donald est publiée.
     | URL et jeton se règlent dans .env ou dans Administration › Connexions.
     */
     'applications' => [
@@ -30,6 +30,17 @@ return [
         'contaflow' => ['nom' => 'COMPTAFLOW', 'role' => 'Comptabilité', 'disponible' => false, 'url' => env('COMPTAFLOW_URL', env('CONTAFLOW_URL')), 'jeton' => env('COMPTAFLOW_TOKEN', env('CONTAFLOW_TOKEN'))],
         'legalflow' => ['nom' => 'LEGALFLOW', 'role' => 'Suivi juridique et conformité', 'disponible' => false, 'url' => env('LEGALFLOW_URL'), 'jeton' => env('LEGALFLOW_TOKEN')],
         'rhflow' => ['nom' => 'RH-FLOW', 'role' => 'Ressources humaines', 'disponible' => false, 'url' => env('RHFLOW_URL'), 'jeton' => env('RHFLOW_TOKEN')],
-        'gpflow' => ['nom' => 'GP-FLOW', 'role' => 'Gestion de la paie', 'disponible' => false, 'url' => env('GPFLOW_URL'), 'jeton' => env('GPFLOW_TOKEN')],
+        'gpflow' => ['nom' => 'GP-FLOW', 'role' => 'Pointages et paie', 'disponible' => true, 'url' => env('GPFLOW_URL'), 'jeton' => env('GPFLOW_TOKEN')],
+    ],
+
+    /*
+    | Suivi de l'équipe : photo horaire des tâches TASKFLOW et rapport hebdomadaire.
+    | envoi_jour : 1 = lundi … 7 = dimanche. pointages : gpflow ou rhflow.
+    */
+    'equipe' => [
+        'pointages' => env('INTEGRATIONS_POINTAGES', 'gpflow'),
+        'envoi_jour' => (int) env('EQUIPE_RAPPORT_JOUR', 5),
+        'envoi_heure' => env('EQUIPE_RAPPORT_HEURE', '18:30'),
+        'conservation_mois' => (int) env('EQUIPE_CONSERVATION_MOIS', 12),
     ],
 ];

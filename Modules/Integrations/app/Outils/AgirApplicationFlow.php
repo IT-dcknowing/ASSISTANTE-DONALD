@@ -11,7 +11,7 @@ use Modules\Integrations\Services\SuppressionFlow;
 use Throwable;
 
 /**
- * Permet à Donald d'interroger ou d'agir (lecture, création, modification, suppression)
+ * Permet à Donalde d'interroger ou d'agir (lecture, création, modification, suppression)
  * sur n'importe quelle application Flow connectée, hors espace super administrateur.
  */
 class AgirApplicationFlow implements OutilDonalde
@@ -66,8 +66,8 @@ class AgirApplicationFlow implements OutilDonalde
         try {
             ['methode' => $methode, 'chemin' => $chemin, 'donnees' => $donnees] = $this->flow->normaliser($methode, $chemin, $donnees);
 
-            if ($methode !== 'GET' && $this->contexte->messageUtilisateurId() === null) {
-                return ['ok' => false, 'resume' => 'Hors d’une discussion, les applications Flow sont en lecture seule.'];
+            if ($methode !== 'GET' && $this->contexte->ordreDuProprietaire() === null) {
+                return ['ok' => false, 'resume' => 'Sans ordre du propriétaire dans la discussion, les applications Flow sont en lecture seule.'];
             }
 
             if ($this->flow->estDestructive($methode, $chemin, $donnees)) {

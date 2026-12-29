@@ -115,7 +115,7 @@ class PiecesJointes
     }
 
     /**
-     * Range un fichier produit par Donald.
+     * Range un fichier produit par Donalde.
      *
      * @return Piece
      */
@@ -234,7 +234,7 @@ class PiecesJointes
                 $paroles = trim($this->transcription->transcrire(Storage::disk('local')->path($piece['chemin'])));
                 $pieces[$i] += $paroles === '' ? ['probleme' => 'aucune parole reconnue dans l’enregistrement'] : ['extrait' => $this->garderTexte($paroles)];
             } catch (Throwable $exception) {
-                Log::warning('Donald : enregistrement joint non transcrit', ['message' => $exception->getMessage()]);
+                Log::warning('Donalde : enregistrement joint non transcrit', ['message' => $exception->getMessage()]);
             }
         }
 

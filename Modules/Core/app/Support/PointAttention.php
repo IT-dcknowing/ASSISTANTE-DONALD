@@ -25,6 +25,7 @@ class PointAttention
      * @param  ?Carbon  $rappelDes  moment à partir duquel le rappeler ; null : listé, jamais rappelé
      * @param  list<ActionProposee>  $actions
      * @param  ?Closure(): array{ok: bool, message?: string, resume?: string, erreur?: string, lien?: ?string}  $regler  ce que fait « C'est réglé » dans le module ; null : le point peut seulement être mis de côté
+     * @param  ?string  $discret  version sans nom ni détail, pour l'écran verrouillé du téléphone
      * @param  ?string  $annonce  texte complet de la notification quand le point y est seul ; par défaut, le détail
      */
     public function __construct(
@@ -38,6 +39,7 @@ class PointAttention
         public readonly int $relanceHeures = 48,
         public readonly array $actions = [],
         public readonly ?Closure $regler = null,
+        public readonly ?string $discret = null,
         public readonly ?string $annonce = null,
     ) {}
 

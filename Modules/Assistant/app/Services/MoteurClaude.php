@@ -61,12 +61,12 @@ class MoteurClaude implements MoteurDonalde
             try {
                 return $this->dialoguer($conversation, $message, $consigne, $essai);
             } catch (BadRequestException|NotFoundException|ContentTooLargeException $exception) {
-                Log::warning('Donald : requête refusée, nouvel essai allégé', ['essai' => $essai, 'message' => $exception->getMessage()]);
+                Log::warning('Donalde : requête refusée, nouvel essai allégé', ['essai' => $essai, 'message' => $exception->getMessage()]);
                 $derniere = $exception;
             }
         }
 
-        Log::error('Donald : erreur de l\'API Claude', ['message' => $derniere?->getMessage()]);
+        Log::error('Donalde : erreur de l\'API Claude', ['message' => $derniere?->getMessage()]);
 
         return new Reponse(Phrases::MOTEUR_INJOIGNABLE);
     }
@@ -101,7 +101,7 @@ class MoteurClaude implements MoteurDonalde
         $avecFichiers = $enregistres->contains(fn (Message $m): bool => (bool) $m->pieces);
 
         if ($avecFichiers) {
-            $this->suivi?->etape('Donald ouvre vos fichiers');
+            $this->suivi?->etape('Donalde ouvre vos fichiers');
         }
         if ($essai['espace']) {
             $this->espace->deposer($client, $enregistres, $essai['neuf']);
@@ -127,7 +127,7 @@ class MoteurClaude implements MoteurDonalde
         $finir = function (string $texte) use ($client, &$actions, &$produits, &$entree, &$sortie): Reponse {
             $fichiers = [];
             if ($produits !== []) {
-                $this->suivi?->etape('Donald vous remet les fichiers');
+                $this->suivi?->etape('Donalde vous remet les fichiers');
                 ['pieces' => $fichiers, 'manquants' => $manquants] = $this->espace->rapatrier($client, $produits);
                 $texte .= $manquants > 0 ? "\n\n[{$manquants} fichier(s) préparé(s) n’ont pas pu être récupérés : redemandez-les-moi.]" : '';
             }
@@ -147,7 +147,7 @@ class MoteurClaude implements MoteurDonalde
                     $parametres['container'] = $this->espace->conteneur($conteneur);
                 }
 
-                $this->suivi?->etape($avecFichiers && $tour === 1 ? 'Donald étudie vos fichiers' : 'Donald réfléchit');
+                $this->suivi?->etape($avecFichiers && $tour === 1 ? 'Donalde étudie vos fichiers' : 'Donalde réfléchit');
                 $reponse = $client->beta->messages->create(
                     ...$parametres,
                     maxTokens: $this->config['max_tokens'],
@@ -189,7 +189,7 @@ class MoteurClaude implements MoteurDonalde
                     if ($bloc->type !== 'tool_use') {
                         continue;
                     }
-                    $this->suivi?->etape('Donald utilise l’application ('.str_replace('_', ' ', $bloc->name).')');
+                    $this->suivi?->etape('Donalde utilise l’application ('.str_replace('_', ' ', $bloc->name).')');
                     $execution = $avecFichiers && ! $this->suppressionDemandee($bloc->name)
                         ? ['resultat' => ['ok' => false, 'erreur' => 'Suppression non faite : des fichiers sont joints à la discussion et l’utilisateur n’a pas lui-même demandé de supprimer. Montre l’élément exact et demande « Je supprime ? ».'], 'erreur' => true]
                         : $this->executeur->executer($bloc->name, (array) $bloc->input);
@@ -216,7 +216,7 @@ class MoteurClaude implements MoteurDonalde
             }
 
             Mesure::noter('moteur', 'Réponse de Claude (erreur)', $debut ?? microtime(true), false);
-            Log::error('Donald : erreur de l\'API Claude', ['message' => $exception->getMessage()]);
+            Log::error('Donalde : erreur de l\'API Claude', ['message' => $exception->getMessage()]);
 
             return $finir(Phrases::MOTEUR_INJOIGNABLE);
         }
@@ -288,7 +288,7 @@ class MoteurClaude implements MoteurDonalde
             $historique[] = ['role' => 'user', 'content' => [['type' => 'text', 'text' => $message]]];
         }
 
-        // L'API commence par un message utilisateur ; un rituel, lui, est ouvert par Donald.
+        // L'API commence par un message utilisateur ; un rituel, lui, est ouvert par Donalde.
         if ($historique[0]['role'] !== 'user') {
             array_unshift($historique, ['role' => 'user', 'content' => '[Discussion ouverte par l’application]']);
         }
@@ -302,7 +302,7 @@ class MoteurClaude implements MoteurDonalde
     }
 
     /**
-     * Rappel des fichiers que Donald a remis avec sa réponse précédente, pour pouvoir les reprendre.
+     * Rappel des fichiers que Donalde a remis avec sa réponse précédente, pour pouvoir les reprendre.
      *
      * @param  list<array<string, mixed>>  $pieces
      * @return list<array<string, mixed>>

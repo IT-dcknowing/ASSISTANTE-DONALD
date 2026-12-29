@@ -3,7 +3,7 @@
 namespace Modules\Assistant\Support;
 
 /**
- * Phrases fixes de Donald. Elles sont pré-enregistrées avec la voix clonée
+ * Phrases fixes de Donalde. Elles sont pré-enregistrées avec la voix clonée
  * (commande donald:voix:preparer) pour être lues avec cette voix même quand
  * le moteur ou ElevenLabs ne répondent pas.
  */

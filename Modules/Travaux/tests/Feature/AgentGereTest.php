@@ -57,7 +57,7 @@ class AgentGereTest extends TestCase
         $maintenant = '2026-12-07T10:00:00Z';
 
         return match (true) {
-            $chemin === '/v1/agents' => $json(['type' => 'agent', 'id' => 'agent_1', 'version' => 1, 'name' => 'Donald', 'created_at' => $maintenant, 'updated_at' => $maintenant]),
+            $chemin === '/v1/agents' => $json(['type' => 'agent', 'id' => 'agent_1', 'version' => 1, 'name' => 'Donalde', 'created_at' => $maintenant, 'updated_at' => $maintenant]),
             $chemin === '/v1/environments' => $json(['type' => 'environment', 'id' => 'env_1', 'name' => 'donald', 'created_at' => $maintenant, 'updated_at' => $maintenant]),
             $chemin === '/v1/sessions' => $json(['type' => 'session', 'id' => 'sesn_1', 'status' => 'idle', 'created_at' => $maintenant, 'updated_at' => $maintenant]),
             $chemin === '/v1/sessions/sesn_1' => $json(['type' => 'session', 'id' => 'sesn_1', 'status' => 'idle', 'created_at' => $maintenant, 'updated_at' => $maintenant, 'usage' => ['list_cost' => ['amount' => '842', 'currency' => 'USD']]]),

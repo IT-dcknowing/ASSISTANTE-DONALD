@@ -1,163 +1,86 @@
-# Guide d’intégration — API Standard Universelle (Suite Flow ↔ Donald)
+# Guide d’intégration : API de Donalde dans les applications Flow
 
-Ce document est à remettre aux développeurs de **TASKFLOW**, **SELFLOW**, **COMPTAFLOW**, **LEGALFLOW**, **RH-FLOW** et **GP-FLOW**.
+À remettre aux développeurs de **TASKFLOW**, **SELFLOW**, **COMPTAFLOW**, **LEGALFLOW**, **RH-FLOW** et **GP-FLOW**.
 
-> **Principe :** Au lieu d’inventer des routes différentes par application, les 6 applications utilisent **exactement le même contrat API standard** sous `/api/donald/...`, protégé par **Laravel Sanctum** (compte **Administrateur cabinet**, jamais Super Admin).  
-> Aucun code de **Donald** n’est à modifier.
-
----
-
-## 1. Ce que chaque développeur doit vous renvoyer
-
-1. **L’URL HTTPS** de l’application (ex. `https://taskflow.dc-knowing.com`).
-2. **Un jeton Sanctum** généré sur un compte **Administrateur** (hors Super Admin) :
-   ```bash
-   php artisan tinker --execute="echo App\Models\User::where('email', 'EMAIL_ADMIN')->firstOrFail()->createToken('donald-api')->plainTextToken . PHP_EOL;"
-   ```
+> **Principe :** chaque application publie sous `/api/donald/…` seulement ce dont Donalde a besoin, avec un jeton réservé à Donalde, limité et daté. Jamais de compte super administrateur, jamais tous les champs d’une table.
 
 ---
 
-## 2. Le contrat API Standard (identique dans les 6 applications)
+## 1. Règles de sécurité, communes à toutes
 
-Toutes les routes ci-dessous sont dans **`routes/api.php`** sous `middleware(['auth:sanctum'])` :
+1. **Jeton propre à chaque application**, long et aléatoire. L’application ne garde que son empreinte SHA-256 et la compare avec `hash_equals`.
+2. **Date d’expiration obligatoire**, et adresse IP du serveur de Donalde si elle est fixe.
+3. **Droits séparés** : `lire`, `ecrire`, `message`, `supprimer`. Commencer par `lire`, ouvrir le reste ensuite.
+4. **Compte dédié** « Donalde », rattaché à la seule société du cabinet, sans rôle administrateur.
+5. **Champs nommés un par un**, en lecture comme en écriture. Ne jamais utiliser `$request->all()` ou `$request->except(...)`, ni renvoyer un modèle entier. Ne sortent jamais : mots de passe, jetons, rôles, salaires, numéros de compte.
+6. **Suppression = corbeille** (`deleted_at`), un élément à la fois.
+7. **Journal** de chaque appel et de chaque refus, sans le contenu ni le jeton. Limite de débit (`throttle`).
+8. **HTTPS**, sans redirection : Donalde n’en suit aucune.
 
-| Méthode | Endpoint standard | Rôle |
-| --- | --- | --- |
-| `GET` | `/api/donald/capabilities` | Renvoie **toutes les ressources/pages** de l’application (nom, description, champs autorisés, actions possibles) |
-| `GET` | `/api/donald/{ressource}` | Lister / rechercher / paginer (`?q=...&page=1&per_page=25`) |
-| `GET` | `/api/donald/{ressource}/{id}` | Lire une fiche complète avec ses relations |
-| `POST` | `/api/donald/{ressource}` | Créer un enregistrement |
-| `PUT` | `/api/donald/{ressource}/{id}` | Modifier un enregistrement |
-| `DELETE` | `/api/donald/{ressource}/{id}` | Supprimer un enregistrement |
-| `POST` | `/api/donald/actions/{action}` | Exécuter une action métier (ex. `valider_facture`, `cloturer_dossier`, `generer_paie`) |
+Fabriquer un jeton, sur le serveur de l’application :
 
-*(Note : pour **TASKFLOW**, conserver aussi `GET/POST/PUT/DELETE /api/tasks` si déjà présent, ou le mapper sur la ressource `tasks`.)*
+```bash
+php -r '$t=bin2hex(random_bytes(32)); echo "Jeton, à saisir dans la console de Donalde : $t\nDONALDE_JETON_SHA256=".hash("sha256",$t)."\n";'
+```
+
+Le jeton se saisit dans la console de Donalde, jamais dans un message, un dépôt ou un fichier partagé.
 
 ---
 
-## 3. Où placer le code dans chaque projet Laravel
+## 2. TASKFLOW
 
-Créer un seul contrôleur : **`app/Http/Controllers/Api/DonaldStandardController.php`**.  
-Chaque développeur y déclare simplement la carte `$ressources` avec **tous les modèles métier de son application** (tâches, clients, dossiers, factures, devis, écritures, employés, congés, paies, etc. — **en excluant** les tables super admin / tokens / mots de passe).
+| Méthode | Adresse | Droit | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/donald/capabilities` | lire | Ce que l’API permet |
+| `GET` | `/api/donald/employees` | lire | `id`, `name`, `email`, `department`, `active` |
+| `GET` | `/api/donald/tasks?status=open&q=…` | lire | Tâches ouvertes |
+| `GET` | `/api/donald/tasks?completed_from=…&completed_to=…` | lire | Tâches ouvertes, plus celles terminées entre ces dates |
+| `GET` | `/api/donald/tasks/{id}` | lire | Une tâche, avec sa description |
+| `POST` | `/api/donald/tasks` | ecrire | `title`, `description`, `status`, `priority`, `due_date`, `assignee_ids` |
+| `PUT` | `/api/donald/tasks/{id}` | ecrire | Mêmes champs |
+| `POST` | `/api/donald/employees/{id}/messages` | message | `message` : note interne à un collaborateur, jamais à un client |
+| `DELETE` | `/api/donald/tasks/{id}` | supprimer | Mise à la corbeille |
 
-```php
-<?php
+Une tâche :
 
-namespace App\Http\Controllers\Api;
-
-use App\Http\Controllers\Controller;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Schema;
-
-class DonaldStandardController extends Controller
+```json
 {
-    /**
-     * Déclarer ici TOUTES les ressources métier de l'application (hors Super Admin).
-     * Exemple : 'tasks' => \App\Models\Task::class
-     */
-    private const RESSOURCES = [
-        // 'tasks'    => \App\Models\Task::class,
-        // 'clients'  => \App\Models\Client::class,
-        // 'projects' => \App\Models\Project::class,
-        // 'invoices' => \App\Models\Invoice::class,
-    ];
-
-    public function capabilities(): JsonResponse
-    {
-        $catalogue = [];
-        foreach (self::RESSOURCES as $cle => $classe) {
-            $modele = new $classe;
-            $catalogue[$cle] = [
-                'table' => $modele->getTable(),
-                'colonnes' => Schema::getColumnListing($modele->getTable()),
-                'methodes' => ['GET', 'POST', 'PUT', 'DELETE'],
-            ];
-        }
-
-        return response()->json([
-            'application' => config('app.name'),
-            'ressources' => $catalogue,
-        ]);
-    }
-
-    public function index(Request $request, string $ressource): JsonResponse
-    {
-        $classe = $this->resoudre($ressource);
-        $q = trim((string) $request->query('q', ''));
-        $requete = $classe::query()->latest('id');
-
-        if ($q !== '') {
-            $colonnes = Schema::getColumnListing((new $classe)->getTable());
-            $requete->where(function ($sub) use ($colonnes, $q): void {
-                foreach ($colonnes as $col) {
-                    $sub->orWhere($col, 'like', "%{$q}%");
-                }
-            });
-        }
-
-        return response()->json($requete->paginate((int) $request->query('per_page', 25)));
-    }
-
-    public function show(string $ressource, int|string $id): JsonResponse
-    {
-        $classe = $this->resoudre($ressource);
-
-        return response()->json(['data' => $classe::query()->findOrFail($id)]);
-    }
-
-    public function store(Request $request, string $ressource): JsonResponse
-    {
-        $classe = $this->resoudre($ressource);
-        $donnees = $request->except(['id', 'created_at', 'updated_at']);
-        $element = $classe::query()->create($donnees);
-
-        return response()->json(['data' => $element], 201);
-    }
-
-    public function update(Request $request, string $ressource, int|string $id): JsonResponse
-    {
-        $classe = $this->resoudre($ressource);
-        $element = $classe::query()->findOrFail($id);
-        $element->update($request->except(['id', 'created_at', 'updated_at']));
-
-        return response()->json(['data' => $element->fresh()]);
-    }
-
-    public function destroy(string $ressource, int|string $id): JsonResponse
-    {
-        $classe = $this->resoudre($ressource);
-        $classe::query()->findOrFail($id)->delete();
-
-        return response()->json(['ok' => true]);
-    }
-
-    private function resoudre(string $ressource): string
-    {
-        abort_unless(isset(self::RESSOURCES[$ressource]), 404, 'Ressource inconnue.');
-
-        return self::RESSOURCES[$ressource];
-    }
+  "id": 12, "title": "Déclaration TVA", "status": "open", "status_label": "À faire",
+  "priority": "high", "start_date": "2026-12-01", "due_date": "2026-12-15",
+  "completed_on": null, "created_at": "2026-12-01", "project": "Fiscalité", "client": "SARL Exemple",
+  "assignees": [{"id": 4, "name": "Awa Kouassi"}]
 }
 ```
 
-### Déclaration dans `routes/api.php` :
-```php
-use App\Http\Controllers\Api\DonaldStandardController;
-use Illuminate\Support\Facades\Route;
-
-Route::middleware(['auth:sanctum'])->prefix('donald')->group(function () {
-    Route::get('/capabilities', [DonaldStandardController::class, 'capabilities']);
-    Route::get('/{ressource}', [DonaldStandardController::class, 'index']);
-    Route::get('/{ressource}/{id}', [DonaldStandardController::class, 'show']);
-    Route::post('/{ressource}', [DonaldStandardController::class, 'store']);
-    Route::put('/{ressource}/{id}', [DonaldStandardController::class, 'update']);
-    Route::delete('/{ressource}/{id}', [DonaldStandardController::class, 'destroy']);
-});
-```
+`status` vaut `open`, `in_progress`, `review` (à valider) ou `done`. Les listes sont paginées (`page`, `per_page` jusqu’à 200) et répondent `{"data": […], "meta": {"last_page": 3}}`.
 
 ---
 
-## 4. Où vous saisissez ensuite les connexions dans Donald
-Dans **`https://donald.dc-knowing.com/console-dck/connexions`**, renseignez pour chaque application (**TASKFLOW**, **SELFLOW**, **COMPTAFLOW**, **LEGALFLOW**, **RH-FLOW**, **GP-FLOW**) son **URL HTTPS** et son **Jeton Sanctum**.
-Donald interroge automatiquement `/api/donald/capabilities` puis agit sur toutes les ressources déclarées.
+## 3. GP-FLOW : pointages, en lecture seule
+
+`GET /api/donald/attendance?date=2026-12-09` renvoie la semaine qui contient cette date :
+
+```json
+{"data": [{
+  "name": "Awa Kouassi", "email": "awa@exemple.test",
+  "present_days": 3, "late_days": 1, "late_minutes": 20,
+  "justified_absences": 0, "unjustified_absences": 0, "incomplete_days": 0,
+  "days": [{"date": "2026-12-07", "status": "présent", "arrival": "08:20", "departure": "17:00", "late_minutes": 20}]
+}]}
+```
+
+Donalde rattache un pointage à un collaborateur de TASKFLOW par l’adresse e-mail, sinon par le nom complet. Pour lire les pointages dans RH-FLOW à la place, publier la même adresse et mettre `INTEGRATIONS_POINTAGES=rhflow` dans le `.env` de Donalde.
+
+---
+
+## 4. Autres applications
+
+Même forme : `GET|POST /api/donald/{ressource}`, `GET|PUT|DELETE /api/donald/{ressource}/{id}`, `GET /api/donald/capabilities`. Déclarer d’abord les ressources en lecture.
+
+---
+
+## 5. Dans Donalde
+
+1. Console › Connexions : adresse HTTPS et jeton de chaque application.
+2. `php artisan donalde:equipe` : première relève. Ensuite elle passe seule, toutes les heures de 7h à 21h.
+3. Écran **Équipe** (propriétaire seul) : tâches et pointages par collaborateur. Le rapport de la semaine part le vendredi à 18h30 (`EQUIPE_RAPPORT_JOUR`, `EQUIPE_RAPPORT_HEURE`) et reste consultable 12 mois (`EQUIPE_CONSERVATION_MOIS`).
