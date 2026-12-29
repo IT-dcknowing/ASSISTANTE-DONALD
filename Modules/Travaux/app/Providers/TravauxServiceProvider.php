@@ -3,19 +3,31 @@
 namespace Modules\Travaux\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
 use Modules\Core\Support\Panneaux;
+use Modules\Core\Support\Previsions;
+use Modules\Core\Support\Prevu;
+use Modules\Core\Support\Veilles;
+use Modules\Travaux\Console\LancerRecherches;
 use Modules\Travaux\Console\RelancerTravaux;
 use Modules\Travaux\Contracts\MoteurAgent;
+use Modules\Travaux\Contracts\MoteurRecherche;
 use Modules\Travaux\Enums\StatutTravail;
+use Modules\Travaux\Models\RechercheReguliere;
 use Modules\Travaux\Models\Travail;
 use Modules\Travaux\Outils\LancerTravail;
+use Modules\Travaux\Outils\RechercherInternet;
 use Modules\Travaux\Outils\SuivreTravaux;
 use Modules\Travaux\Outils\SupprimerTravail;
 use Modules\Travaux\Services\AgentGere;
 use Modules\Travaux\Services\ConsignesAgent;
 use Modules\Travaux\Services\PlacesAgents;
+use Modules\Travaux\Services\RechercheWeb;
 use Modules\Travaux\Services\ReglagesAgent;
+use Modules\Travaux\Veille\RecherchesASuivre;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class TravauxServiceProvider extends ModuleServiceProvider
@@ -27,6 +39,7 @@ class TravauxServiceProvider extends ModuleServiceProvider
     /** @var string[] */
     protected array $commands = [
         RelancerTravaux::class,
+        LancerRecherches::class,
     ];
 
     /** @var string[] */
@@ -48,13 +61,21 @@ class TravauxServiceProvider extends ModuleServiceProvider
             $app->make(ConsignesAgent::class),
             $app->make(ReglagesAgent::class),
         ));
+        $this->app->bind(MoteurRecherche::class, fn (): MoteurRecherche => new RechercheWeb([
+            'cle_api' => config('assistant.claude.cle_api'),
+            'modele' => (string) (config('travaux.veille.modele') ?: config('assistant.claude.modele', 'claude-opus-5-5')),
+        ]));
     }
 
     public function boot(): void
     {
         parent::boot();
 
-        $this->app->make(Outils::class)->enregistrer(LancerTravail::class, SuivreTravaux::class, SupprimerTravail::class);
+        $this->app->make(Outils::class)->enregistrer(LancerTravail::class, SuivreTravaux::class, SupprimerTravail::class, RechercherInternet::class);
+        $this->app->make(Navigation::class)->ajouter('veille', 'Veille', 'travaux.recherches.index', 'recherche', 21, groupe: 'pilotage', autorisation: 'suivre');
+        $this->app->make(Veilles::class)->ajouter('recherches', 'Veille', RecherchesASuivre::class, 34, externe: true);
+        $this->app->make(Previsions::class)->ajouter('recherches', 'Veille', 'recherche', fn (Carbon $debut, Carbon $fin): iterable => RechercheReguliere::query()->where('actif', true)->whereBetween('prochaine_le', [$debut, $fin])->limit(20)->get()
+            ->map(fn (RechercheReguliere $r): Prevu => new Prevu($r->prochaine_le, Str::limit($r->question, 80), route('travaux.recherches.index'))));
         $this->app->make(Panneaux::class)->ajouter('travaux.volet', 'travaux::panneaux.volet', $this->volet(...), 10, 'volet');
     }
 
@@ -90,5 +111,9 @@ class TravauxServiceProvider extends ModuleServiceProvider
             ->withoutOverlapping()
             ->runInBackground()
             ->name('donald-travaux');
+        $schedule->command(LancerRecherches::class)
+            ->everyTenMinutes()
+            ->withoutOverlapping()
+            ->name('donalde-recherches');
     }
 }

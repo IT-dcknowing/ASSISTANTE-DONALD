@@ -12,8 +12,10 @@ use Modules\Core\Support\Veilles;
 use Modules\Integrations\Console\ControlerTaskFlow;
 use Modules\Integrations\Console\EchangerTaches;
 use Modules\Integrations\Console\ReleverEquipe;
+use Modules\Integrations\Contracts\Remplisseur;
 use Modules\Integrations\Contracts\TaskFlow;
 use Modules\Integrations\Models\RapportEquipe;
+use Modules\Integrations\Models\Remplissage;
 use Modules\Integrations\Notifications\CanalWhatsApp;
 use Modules\Integrations\Outils\AgirApplicationFlow;
 use Modules\Integrations\Outils\ConsulterTaskFlow;
@@ -22,10 +24,12 @@ use Modules\Integrations\Outils\EnvoyerWhatsAppTiers;
 use Modules\Integrations\Outils\GoogleDriveOutil;
 use Modules\Integrations\Outils\LireWhatsApp;
 use Modules\Integrations\Outils\ModifierTacheTaskFlow;
+use Modules\Integrations\Outils\RemplirFichier;
 use Modules\Integrations\Outils\SuivreEquipe;
 use Modules\Integrations\Outils\SupprimerTacheTaskFlow;
 use Modules\Integrations\Services\BaseFlow;
 use Modules\Integrations\Services\ClientFlow;
+use Modules\Integrations\Services\RemplisseurClaude;
 use Modules\Integrations\Services\TachesDesDeuxCotes;
 use Modules\Integrations\Services\TaskFlowBase;
 use Modules\Integrations\Services\TaskFlowHttp;
@@ -64,6 +68,11 @@ class IntegrationsServiceProvider extends ModuleServiceProvider
             ? $app->make(TaskFlowBase::class)
             : $app->make(TaskFlowHttp::class));
 
+        $this->app->bind(Remplisseur::class, fn (): Remplisseur => new RemplisseurClaude([
+            'cle_api' => config('assistant.claude.cle_api'),
+            'modele' => (string) config('assistant.claude.modele', 'claude-opus-5-5'),
+        ]));
+
         // Une seule instance par demande : elle sait quand une valeur vient de TASKFLOW.
         $this->app->scoped(TachesDesDeuxCotes::class);
         $this->app->bind(MiroirTaches::class, TachesDesDeuxCotes::class);
@@ -99,6 +108,7 @@ class IntegrationsServiceProvider extends ModuleServiceProvider
             EnvoyerWhatsAppTiers::class,
             LireWhatsApp::class,
             GoogleDriveOutil::class,
+            RemplirFichier::class,
         );
     }
 
@@ -125,6 +135,6 @@ class IntegrationsServiceProvider extends ModuleServiceProvider
         }
         // Envoi des tâches en attente ; toutes les dix minutes en journée, lecture des changements.
         $schedule->command(EchangerTaches::class)->everyMinute()->withoutOverlapping(10)->name('donalde-taches-taskflow');
-        $schedule->command('model:prune', ['--model' => [RapportEquipe::class]])->dailyAt('03:20')->name('donalde-purge-rapports-equipe');
+        $schedule->command('model:prune', ['--model' => [RapportEquipe::class, Remplissage::class]])->dailyAt('03:20')->name('donalde-purge-rapports-equipe');
     }
 }

@@ -96,6 +96,8 @@ final class Gestes
         'agir_application_flow' => 'Je passe par l’application du cabinet',
         'comptes_relies' => 'Je vérifie vos comptes reliés',
         'google_drive' => 'Je cherche dans Google Drive',
+        'remplir_fichier' => 'Je m’occupe du fichier à remplir',
+        'rechercher_internet' => 'Je cherche sur internet et je vérifie les sources',
         'lire_style_site' => 'Je regarde le style du site',
 
         // Mémoire, réunions, discussions, travaux

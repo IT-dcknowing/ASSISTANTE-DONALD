@@ -65,6 +65,8 @@ class ReglagesController extends Controller
             'alertes.silence_fin' => ['libelle' => 'Alertes sans son jusqu’à', 'defaut' => '06:00', 'type' => 'time'],
             'finances.seuil_alerte' => ['libelle' => 'Seuil d\'alerte de trésorerie (FCFA)', 'defaut' => '100000', 'type' => 'number'],
             'finances.plafond_tirages' => ['libelle' => 'Plafond annuel des tirages sur le cabinet (FCFA)', 'defaut' => '2000000', 'type' => 'number'],
+            'veille.plafond_recherche' => ['libelle' => 'Recherches sur internet : plafond par recherche (dollars, 0 pour les couper)', 'defaut' => '1', 'type' => 'number'],
+            'veille.plafond_mois' => ['libelle' => 'Recherches sur internet : plafond du mois (dollars)', 'defaut' => '20', 'type' => 'number'],
         ];
     }
 

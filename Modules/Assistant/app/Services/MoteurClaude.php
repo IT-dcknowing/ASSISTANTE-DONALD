@@ -133,9 +133,10 @@ class MoteurClaude implements MoteurDonalde
 
         $actions = [];
         $produits = [];
+        $remis = [];
         $entree = 0;
         $sortie = 0;
-        $finir = function (string $texte) use ($client, $reflexion, &$actions, &$produits, &$entree, &$sortie): Reponse {
+        $finir = function (string $texte) use ($client, $reflexion, &$actions, &$produits, &$remis, &$entree, &$sortie): Reponse {
             $fichiers = [];
             if ($produits !== []) {
                 $this->suivi?->etape('Je vous remets les fichiers');
@@ -143,7 +144,7 @@ class MoteurClaude implements MoteurDonalde
                 $texte .= $manquants > 0 ? "\n\n[{$manquants} fichier(s) préparé(s) n’ont pas pu être récupérés : redemandez-les-moi.]" : '';
             }
 
-            return new Reponse(trim($texte), $actions, $entree, $sortie, $fichiers, $texte === Phrases::REFUS ? null : $reflexion?->bilan());
+            return new Reponse(trim($texte), $actions, $entree, $sortie, [...$remis, ...$fichiers], $texte === Phrases::REFUS ? null : $reflexion?->bilan());
         };
 
         try {
@@ -195,7 +196,7 @@ class MoteurClaude implements MoteurDonalde
                 }
 
                 if ($reponse->stopReason !== 'tool_use') {
-                    return $finir($this->conclusion($reponse->content, $reponse->stopReason, $actions, $produits !== []));
+                    return $finir($this->conclusion($reponse->content, $reponse->stopReason, $actions, $produits !== [] || $remis !== []));
                 }
 
                 // Ce qu'elle dit entre deux actions ne fait pas partie de la réponse : sa place est dans le fil.
@@ -212,6 +213,12 @@ class MoteurClaude implements MoteurDonalde
                     $execution = $avecFichiers && ! $this->suppressionDemandee($bloc->name)
                         ? ['resultat' => ['ok' => false, 'erreur' => 'Suppression non faite : des fichiers sont joints à la discussion et l’utilisateur n’a pas lui-même demandé de supprimer. Montre l’élément exact et demande « Je supprime ? ».'], 'erreur' => true]
                         : $this->executeur->executer($bloc->name, $parametresOutil);
+                    // Fichier préparé par l'application elle-même : remis avec la réponse ; le modèle n'en connaît que le nom.
+                    $prets = $execution['resultat']['fichiers_remis'] ?? [];
+                    if ($prets !== []) {
+                        $remis = [...$remis, ...$prets];
+                        $execution['resultat']['fichiers_remis'] = array_column($prets, 'nom');
+                    }
                     $actions[] = ExecuteurOutils::trace($bloc->name, $execution);
                     $resultats[] = [
                         'type' => 'tool_result',

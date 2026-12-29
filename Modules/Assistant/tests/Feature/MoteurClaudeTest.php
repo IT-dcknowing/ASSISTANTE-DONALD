@@ -16,7 +16,9 @@ use Modules\Assistant\Services\ExecuteurOutils;
 use Modules\Assistant\Services\MoteurClaude;
 use Modules\Assistant\Services\PiecesJointes;
 use Modules\Assistant\Support\Phrases;
+use Modules\Assistant\Tests\Concerns\FichierDEssai;
 use Modules\Core\Enums\Role;
+use Modules\Core\Support\Outils;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -128,6 +130,21 @@ class MoteurClaudeTest extends TestCase
 
         $this->assertCount(2, $this->requetes);
         $this->assertStringContainsString('protege.pdf', $this->requetes[1]['messages'][0]['content'][0]['text']);
+    }
+
+    public function test_un_fichier_prepare_par_un_outil_est_remis_sans_montrer_son_emplacement(): void
+    {
+        app(Outils::class)->enregistrer(FichierDEssai::class);
+        $this->reponses = [
+            self::message([['type' => 'tool_use', 'id' => 'toolu_1', 'name' => 'fichier_d_essai', 'input' => new \stdClass]], 'tool_use'),
+            self::message([['type' => 'text', 'text' => 'Voici la fiche.']]),
+        ];
+        $this->postJson(route('assistant.envoyer'), ['message' => 'Remplis la fiche'])->assertOk();
+
+        $this->assertSame('fiche rempli.xlsx', Message::query()->where('role', 'assistant')->sole()->pieces[0]['nom']);
+        $resultat = $this->requetes[1]['messages'][2]['content'][0]['content'];
+        $this->assertStringContainsString('fiche rempli.xlsx', $resultat);
+        $this->assertStringNotContainsString('pieces-jointes', $resultat);
     }
 
     public function test_les_actions_passees_sont_dans_un_journal_et_les_pannes_retirees(): void
