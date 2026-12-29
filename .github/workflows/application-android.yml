@@ -1,0 +1,76 @@
+# Compile l'application Android et l'essaie sur un téléphone simulé.
+# Aucune clé de signature ici : l'APK porte une clé d'essai fabriquée pour cette seule compilation, puis perdue.
+name: Application Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [compiler-android]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: application-android
+  cancel-in-progress: true
+
+jobs:
+  compiler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Compiler
+        working-directory: mobile
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          chmod +x gradlew
+          ./gradlew --no-daemon --console=plain assembleRelease 2>&1 | tee "$RUNNER_TEMP/compilation.txt"
+          exit "${PIPESTATUS[0]}"
+
+      - name: Signer avec une clé d'essai
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          mkdir -p sortie
+          OUTILS="$(ls -d "$ANDROID_HOME"/build-tools/* | grep -E '/[0-9.]+$' | sort -V | tail -1)"
+          export MOT="$(openssl rand -hex 24)"; echo "::add-mask::$MOT"
+          "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$RUNNER_TEMP/essai.p12" -storetype PKCS12 -storepass:env MOT -alias essai -keyalg RSA -keysize 3072 -validity 3650 -dname "CN=Donalde essai"
+          "$OUTILS/zipalign" -f -p 4 mobile/app/build/outputs/apk/release/assistante-donalde-release-unsigned.apk "$RUNNER_TEMP/aligne.apk"
+          "$OUTILS/apksigner" sign --ks "$RUNNER_TEMP/essai.p12" --ks-pass env:MOT --out sortie/assistante-donalde-2.4-essai.apk "$RUNNER_TEMP/aligne.apk"
+          rm -f "$RUNNER_TEMP/essai.p12" sortie/*.idsig
+          {
+            "$OUTILS/apksigner" verify --verbose --print-certs sortie/assistante-donalde-2.4-essai.apk
+            "$OUTILS/aapt2" dump badging sortie/assistante-donalde-2.4-essai.apk
+            sha256sum sortie/*.apk
+          } | tee sortie/controle.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apk
+          path: |
+            sortie
+            ${{ runner.temp }}/compilation.txt
+          retention-days: 14
+
+  essayer:
+    needs: compiler
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: apk
+      - name: Essayer sur un téléphone simulé
+        timeout-minutes: 11
+        run: bash .github/essai-android.sh "$(find apk -name '*.apk')" essai
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: essai
+          path: essai
+          retention-days: 1
