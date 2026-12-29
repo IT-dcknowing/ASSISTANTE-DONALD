@@ -173,11 +173,11 @@
     .deplie > summary { display: flex; align-items: center; gap: 14px; padding: 13px 16px; list-style: none; cursor: pointer; } .deplie > summary::-webkit-details-marker { display: none; }
     .deplie > summary:hover, .deplie[open] > summary { background: #FEF9E7; } .deplie > summary:focus-visible { box-shadow: inset 0 0 0 2px #000000; }
     .deplie b { display: block; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; } .deplie small { display: block; font-size: 12.5px; color: #525252; } .deplie em { font-style: normal; font-weight: 700; color: #DC2626; }
-    .deplie-delai { flex: none; justify-content: center; min-width: 158px; }
+    .deplie-titre { flex: 1; min-width: 0; } .deplie-delai { flex: none; justify-content: center; min-width: 158px; }
     .deplie-chevron { color: #525252; transition: transform .2s; } .deplie[open] .deplie-chevron { transform: rotate(180deg); }
     .deplie-corps { padding: 4px 16px 18px 188px; background: #FEF9E7; overflow-wrap: anywhere; } .deplie-corps > p + p { margin-top: 6px; }
     .deplie-suite > summary { padding: 14px 16px; border-top: 1px dashed #E0E0E0; font-size: 14px; font-weight: 700; cursor: pointer; } .deplie-suite > summary:hover { background: #FEF9E7; }
-    @media (max-width: 767px) { .deplie > summary { flex-wrap: wrap; gap: 6px 10px; position: relative; padding-right: 42px; } .deplie-delai { min-width: 0; order: -1; } .deplie > summary > .flex-1 { flex-basis: 100%; } .deplie-chevron { position: absolute; right: 14px; top: 16px; } .deplie-corps { padding-left: 16px; } }
+    @media (max-width: 767px) { .deplie > summary { flex-wrap: wrap; gap: 6px 10px; position: relative; padding-right: 42px; } .deplie-delai { min-width: 0; order: -1; } .deplie-titre { flex-basis: 100%; } .deplie-chevron { position: absolute; right: 14px; top: 16px; } .deplie-corps { padding-left: 16px; } }
 
     /* Repères d'une fiche (tâche, rendez-vous) */
     .fiche-reperes { display: grid; grid-template-columns: 96px 1fr; gap: 10px 12px; margin: 0; font-size: 14px; } .fiche-reperes dt { color: #525252; } .fiche-reperes dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }

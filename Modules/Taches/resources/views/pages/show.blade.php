@@ -15,7 +15,7 @@
                 <x-core::pole :pole="$tache->pole" />
             </div>
             <h1 class="text-2xl md:text-3xl {{ $faite ? 'line-through opacity-60' : '' }}">{{ $court }}</h1>
-            <div class="mt-4 -mb-4">@include('taches::partials.taskflow')</div>
+            <div class="flow-root pt-4 -mb-4">@include('taches::partials.taskflow')</div>
 
             <h2 class="micro text-gris mt-7 mb-2 !font-sans">Le détail</h2>
             @if($court !== $tache->titre)<p class="font-semibold mb-3">{{ $tache->titre }}</p>@endif
