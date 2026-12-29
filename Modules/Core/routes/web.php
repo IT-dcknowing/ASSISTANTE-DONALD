@@ -20,6 +20,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/connexion', [AuthController::class, 'connexion'])->middleware('throttle:10,1')->name('core.connexion');
     Route::get('/connexion/verification', [DoubleAuthController::class, 'formulaire'])->name('core.double-auth');
     Route::post('/connexion/verification', [DoubleAuthController::class, 'verifier'])->middleware('throttle:10,1')->name('core.double-auth.verifier');
+    Route::post('/connexion/verification/code', [DoubleAuthController::class, 'renvoyer'])->middleware('throttle:4,1')->name('core.double-auth.renvoyer');
     Route::get('/mot-de-passe-oublie', [MotDePasseController::class, 'demande'])->name('core.mot-de-passe.demande');
     Route::post('/mot-de-passe-oublie', [MotDePasseController::class, 'envoyerLien'])->middleware('throttle:3,10')->name('core.mot-de-passe.envoyer');
     Route::get('/reinitialiser/{token}', [MotDePasseController::class, 'formulaire'])->name('password.reset');
@@ -72,6 +73,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/confirmation', [ConfirmationController::class, 'formulaire'])->name('core.confirmation');
     Route::post('/confirmation', [ConfirmationController::class, 'confirmer'])->middleware('throttle:6,1')->name('core.confirmation.confirmer');
+    Route::post('/confirmation/code', [ConfirmationController::class, 'envoyerCode'])->middleware('throttle:4,1')->name('core.confirmation.code');
 
     Route::prefix('securite')->name('core.securite')->group(function () {
         Route::get('/', [SecuriteController::class, 'index']);
@@ -81,6 +83,9 @@ Route::middleware('auth')->group(function () {
         Route::middleware('confirmation')->group(function () {
             Route::post('/double-auth', [SecuriteController::class, 'preparer'])->name('.preparer');
             Route::delete('/double-auth', [SecuriteController::class, 'desactiver'])->name('.desactiver');
+            Route::post('/code-mail/essai', [SecuriteController::class, 'essayerCodeMail'])->middleware('throttle:4,1')->name('.code-mail.essai');
+            Route::post('/code-mail', [SecuriteController::class, 'activerCodeMail'])->middleware('throttle:10,1')->name('.code-mail.activer');
+            Route::delete('/code-mail', [SecuriteController::class, 'desactiverCodeMail'])->name('.code-mail.desactiver');
             Route::post('/double-auth/codes', [SecuriteController::class, 'regenererCodes'])->name('.codes');
             Route::delete('/sessions', [SecuriteController::class, 'deconnecterAutres'])->name('.sessions');
         });

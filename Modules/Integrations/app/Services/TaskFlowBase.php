@@ -54,6 +54,11 @@ class TaskFlowBase implements TaskFlow
         return true;
     }
 
+    public function joignableIci(): bool
+    {
+        return true;
+    }
+
     public function tachesOuvertes(?string $recherche = null): array
     {
         if (! $this->estConfigure()) {
@@ -116,6 +121,11 @@ class TaskFlowBase implements TaskFlow
     {
         return $this->base->lire('taskflow', fn (Connection $base): array => $this->taches($base, $this->requete($base)->where('tasks.id', (int) $id))[0]
             ?? throw new LiaisonFlowImpossible('cette tâche n’existe pas ou n’est pas visible'));
+    }
+
+    public function lire(int $id): array
+    {
+        return $this->tache($id);
     }
 
     public function creerTache(array $donnees): array

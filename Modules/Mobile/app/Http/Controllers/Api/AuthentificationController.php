@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Modules\Core\Models\AuditLog;
+use Modules\Core\Services\CodeParMail;
 use Modules\Mobile\Http\Middleware\AuthentifierJetonMobile;
 use Modules\Mobile\Http\Resources\UtilisateurResource;
 use Modules\Mobile\Models\JetonMobile;
@@ -26,7 +27,7 @@ class AuthentificationController extends Controller
 
     private const ESSAIS_DOUBLE_AUTH = 5;
 
-    public function connexion(Request $request): JsonResponse
+    public function connexion(Request $request, CodeParMail $codes): JsonResponse
     {
         $donnees = $request->validate([
             'email' => ['required', 'email', 'max:255'],
@@ -51,10 +52,12 @@ class AuthentificationController extends Controller
         RateLimiter::clear($cle);
 
         if ($utilisateur->doubleAuthActive()) {
+            $envoi = $utilisateur->codeMailActif() ? $codes->envoyer($utilisateur, (string) $utilisateur->code_mail_adresse) : null;
+
             return response()->json([
                 'double_auth' => true,
-                'defi' => Crypt::encryptString(json_encode(['id' => $utilisateur->id, 'expire' => now()->addMinutes(5)->timestamp, 'appareil' => $donnees['appareil']])),
-                'message' => 'Saisissez le code de votre application d’authentification.',
+                'defi' => Crypt::encryptString(json_encode(['id' => $utilisateur->id, 'expire' => now()->addMinutes($envoi !== null ? CodeParMail::MINUTES : 5)->timestamp, 'appareil' => $donnees['appareil']])),
+                'message' => $envoi['message'] ?? 'Saisissez le code de votre application d’authentification.',
             ]);
         }
 

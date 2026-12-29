@@ -47,7 +47,7 @@ class PreparerBoites extends Command
 
         $boite = BoiteMailConfig::query()->get()->first(fn (BoiteMailConfig $b): bool => Fournisseur::memeAdresse($b->identifiant, $adresse));
         if ($boite?->en_attente) {
-            $this->line("{$adresse} : en attente de configuration, je n’y touche pas.");
+            $this->line("{$adresse} : configuration pas terminée (serveur à donner), je n’y touche pas.");
 
             return;
         }

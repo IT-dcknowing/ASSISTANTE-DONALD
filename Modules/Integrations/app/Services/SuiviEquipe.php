@@ -130,7 +130,7 @@ class SuiviEquipe
     public function relancer(int $employeId): array
     {
         if (! $this->peutRelancer()) {
-            return ['ok' => false, 'message' => $this->estConfigure() ? TaskFlow::MESSAGE_LECTURE_SEULE : 'TASKFLOW n’est pas connecté.'];
+            return ['ok' => false, 'message' => $this->estConfigure() ? TaskFlow::MESSAGE_LECTURE_SEULE : 'TaskFlow : configuration pas terminée.'];
         }
 
         $employe = collect($this->semaine()?->donnees['employes'] ?? [])->firstWhere('id', $employeId);

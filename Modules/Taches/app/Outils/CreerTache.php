@@ -6,11 +6,14 @@ use Illuminate\Support\Carbon;
 use Modules\Core\Contracts\OutilDonalde;
 use Modules\Core\Enums\Pole;
 use Modules\Core\Models\AuditLog;
+use Modules\Taches\Contracts\MiroirTaches;
 use Modules\Taches\Enums\Priorite;
 use Modules\Taches\Models\Tache;
 
 class CreerTache implements OutilDonalde
 {
+    public function __construct(private MiroirTaches $miroir) {}
+
     public function nom(): string
     {
         return 'creer_tache';
@@ -18,7 +21,7 @@ class CreerTache implements OutilDonalde
 
     public function description(): string
     {
-        return "Crée une tâche (chose à faire, démarche, relance) dans le bon pôle. Pour un rendez-vous à heure fixe, préfère creer_evenement. Classe le pôle d'après le contexte : cabinet (clients, DGI, CNPS, collaborateurs), famille, eglise, etudes, social, spirituel, couple, sante, finances.";
+        return "Crée une tâche (chose à faire, démarche, relance) dans le bon pôle. Pour un rendez-vous à heure fixe, préfère creer_evenement. Classe le pôle d'après le contexte : cabinet (clients, DGI, CNPS, collaborateurs), famille, eglise, etudes, social, spirituel, couple, sante, finances. Une tâche du cabinet va aussi d'elle-même dans TaskFlow, l'outil de l'équipe : c'est l'outil à utiliser pour ajouter, donner ou confier une tâche à un collaborateur. Répète à l'utilisateur ce que dit « taskflow » dans le résultat.";
     }
 
     public function schema(): array
@@ -32,6 +35,8 @@ class CreerTache implements OutilDonalde
                 'echeance' => ['type' => 'string', 'description' => 'Date et heure ISO 8601 (fuseau Africa/Abidjan), facultatif'],
                 'interlocuteur' => ['type' => 'string', 'description' => 'Personne concernée, facultatif'],
                 'description' => ['type' => 'string'],
+                'responsables' => ['type' => 'array', 'items' => ['type' => 'string'], 'maxItems' => 20, 'description' => 'Collaborateurs du cabinet à qui la tâche est confiée, tels que l’utilisateur les a nommés. Rien : elle est à lui.'],
+                'taskflow' => ['type' => 'boolean', 'description' => 'À laisser vide : le cabinet va dans TaskFlow, le privé reste dans Donalde. Vrai seulement si l’utilisateur demande TaskFlow pour une tâche privée ; faux s’il ne veut pas qu’elle y aille.'],
             ],
             'required' => ['titre', 'pole'],
         ];
@@ -39,6 +44,11 @@ class CreerTache implements OutilDonalde
 
     public function executer(array $parametres): array
     {
+        $noms = isset($parametres['responsables']) ? array_values(array_filter(array_map(fn (mixed $n): string => trim((string) $n), (array) $parametres['responsables']))) : null;
+        if ($noms && ($controle = $this->miroir->verifier($noms))['ok'] === false) {
+            return ['ok' => false, 'erreur' => 'Aucune tâche créée : '.$controle['erreur'].'. Demande lequel.', 'collaborateurs' => $controle['collaborateurs'] ?? []];
+        }
+
         $tache = Tache::query()->create([
             'titre' => $parametres['titre'],
             'pole' => Pole::from($parametres['pole']),
@@ -51,10 +61,14 @@ class CreerTache implements OutilDonalde
 
         AuditLog::noter('tache.creee', $tache, ['titre' => $tache->titre], 'donalde');
 
+        $this->miroir->confier($tache, $noms ?: null, isset($parametres['taskflow']) ? (bool) $parametres['taskflow'] : null);
+        $etat = $this->miroir->envoyer($tache);
+
         return [
             'ok' => true,
             'id' => $tache->id,
-            'resume' => sprintf('Tâche « %s » créée (%s%s).', $tache->titre, $tache->pole->court(), $tache->echeance_at ? ', '.$tache->echeance_at->translatedFormat('l j F H\hi') : ''),
+            'taskflow' => $etat ?? 'Dans Donalde seulement'.($noms ? ' : une tâche privée n’est confiée à personne du cabinet sans demande expresse' : '').'.',
+            'resume' => sprintf('Tâche « %s » créée (%s%s).', $tache->titre, $tache->pole->court(), $tache->echeance_at ? ', '.$tache->echeance_at->translatedFormat('l j F H\hi') : '').($etat !== null ? ' '.$etat : ''),
             'lien' => route('taches.edit', $tache),
         ];
     }
