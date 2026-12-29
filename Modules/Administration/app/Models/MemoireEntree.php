@@ -39,12 +39,12 @@ class MemoireEntree extends Model
 
     public function estCorrigee(): bool
     {
-        return $this->estDeBase() && self::empreinteDe($this->titre, $this->contenu) !== $this->empreinte_base;
+        return $this->estDeBase() && self::empreinteDe($this->titre, $this->contenu, (string) $this->source) !== $this->empreinte_base;
     }
 
-    public static function empreinteDe(string $titre, string $contenu): string
+    public static function empreinteDe(string $titre, string $contenu, string $source): string
     {
         // Un formulaire renvoie des fins de ligne « \r\n » : ce n'est pas une correction.
-        return hash('sha256', $titre."\n".str_replace("\r\n", "\n", trim($contenu)));
+        return hash('sha256', $titre."\n".$source."\n".str_replace("\r\n", "\n", trim($contenu)));
     }
 }

@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Modules\Administration\Models\DriveGoogle;
+use Modules\Agenda\Services\LectureGoogle;
 use Modules\Agenda\Services\PlacesAgenda;
 use Modules\Core\Http\Controllers\ReglagesController;
 use Modules\Core\Models\AuditLog;
@@ -20,8 +21,9 @@ use Modules\Courriels\Services\EffacerCompte;
 use Modules\Courriels\Support\Fournisseur;
 use Modules\Finances\Database\Seeders\FinancesDatabaseSeeder;
 use Modules\Travaux\Contracts\MoteurAgent;
-use Modules\Travaux\Enums\StatutTravail;
 use Modules\Travaux\Models\Travail;
+use RuntimeException;
+use Throwable;
 
 /**
  * Remet Donalde à neuf après des essais : tout ce qui a été dit, reçu, créé ou
@@ -81,8 +83,8 @@ class RemiseANeuf
     /** Réglages gardés en plus de ceux de la page Réglages : profil de Donalde, alertes, agents, agendas encore reliés. */
     private const REGLAGES_GARDES = ['donald.', 'alertes.', 'travaux.', 'agenda.google.'];
 
-    /** Au-delà, un fichier gardé n'est pas relu en entier (octets). */
-    private const LECTURE_MAX = 30_000_000;
+    /** Au-delà, un fichier gardé n'est cherché que par son nom (octets). */
+    private const LECTURE_MAX = 2_000_000;
 
     public function __construct(
         private EffacerCompte $comptes,
@@ -101,6 +103,7 @@ class RemiseANeuf
         return BoiteMailConfig::query()->pluck('identifiant')
             ->merge(DriveGoogle::query()->whereNotNull('email')->pluck('email'))
             ->merge(array_column($this->places->etat(), 'adresse'))
+            ->push((string) config('courriels.imap.identifiant'))
             ->filter()->map(fn (string $a): string => mb_strtolower(trim($a)))
             ->unique(Fournisseur::normaliser(...))->sort()->values();
     }
@@ -132,6 +135,11 @@ class RemiseANeuf
             $avertissements[] = "Drive « {$libelle} » : je ne sais pas à quel compte il appartient. S’il a servi aux essais, déliez-le d’abord.";
         }
 
+        $principale = (string) config('courriels.imap.identifiant');
+        if ($principale !== '' && filled(config('courriels.imap.mot_de_passe')) && ! BoiteMailConfig::query()->get()->contains(fn (BoiteMailConfig $b): bool => Fournisseur::memeAdresse($b->identifiant, $principale))) {
+            $avertissements[] = "La boîte principale ({$principale}) relira ses derniers jours si elle est gardée. Retirez-la si elle a servi aux essais.";
+        }
+
         return [
             'lignes' => $lignes,
             'fichiers' => $fichiers,
@@ -142,17 +150,34 @@ class RemiseANeuf
     }
 
     /**
-     * Efface pour de bon. Rien n'est supprimé chez Google, Microsoft ou dans les applications Flow.
+     * Efface pour de bon. Les boîtes gardées reprennent après leur dernier message lu. Rien n'est supprimé chez Google, Microsoft ou dans les applications Flow.
      *
      * @param  list<string>  $essais  adresses des comptes d'essai, retirées avec leur agenda et leur Drive
      * @param  ?string  $session  session à garder : celle de la personne qui lance l'effacement à l'écran
      * @return array{supprimees: int, restes: list<string>, memoire: array<string, mixed>}
+     *
+     * @throws RuntimeException message à montrer tel quel : rien n'a été fait, ou l'opération est à relancer
      */
     public function executer(array $essais = [], bool $garderMemoire = false, ?int $auteur = null, ?string $session = null): array
     {
         // Avant d'effacer : sans son document, la mémoire de base ne pourrait pas revenir.
         $this->base->passages();
 
+        try {
+            return $this->effacer($essais, $garderMemoire, $auteur, $session);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            throw new RuntimeException('L’effacement a commencé mais ne s’est pas terminé. Relancez la même opération : elle reprend là où elle s’est arrêtée, sans risque. Le détail est dans le journal technique.', previous: $exception);
+        }
+    }
+
+    /**
+     * @param  list<string>  $essais
+     * @return array{supprimees: int, restes: list<string>, memoire: array<string, mixed>}
+     */
+    private function effacer(array $essais, bool $garderMemoire, ?int $auteur, ?string $session): array
+    {
         // Fermée le temps d'effacer, pour qu'aucune relève n'écrive au milieu. Pas depuis
         // l'écran : une page coupée par l'hébergeur laisserait l'application fermée.
         $aFermer = app()->runningInConsole() && ! app()->isDownForMaintenance();
@@ -161,35 +186,24 @@ class RemiseANeuf
         }
 
         try {
-            $this->arreterAgents();
-            $restes = [];
+            $restes = $this->oublierAgents();
             foreach ($essais as $adresse) {
-                array_push($restes, ...$this->comptes->effacer($adresse, avecSuites: true, auteur: $auteur));
+                // Sans les suites : toutes les tâches et tous les rendez-vous partent plus bas, sans rien supprimer chez Google.
+                array_push($restes, ...$this->comptes->effacer($adresse, auteur: $auteur));
             }
 
-            $supprimees = $this->viderTables($garderMemoire, $session);
-            foreach ($this->dossiers($garderMemoire) as $dossier) {
-                $this->disque()->deleteDirectory($dossier);
-            }
-            foreach (glob(storage_path('app/reunion-*-audio.zip')) ?: [] as $archive) {
-                @unlink($archive);
-            }
-            foreach ($this->journaux() as $journal) {
-                @file_put_contents($journal, '');
-            }
+            $supprimees = $this->viderTables($garderMemoire, $session, count($essais));
+            array_push($restes, ...$this->effacerFichiers($garderMemoire));
             if (in_array(config('cache.stores.'.config('cache.default').'.driver'), ['database', 'file', 'array'], true)) {
                 Cache::flush();
             } else {
                 $restes[] = 'Le cache est sur un serveur partagé : je ne l’ai pas vidé, il s’efface de lui-même. Pour le vider tout de suite : php artisan cache:clear.';
             }
             Setting::oublierCache();
+            Artisan::call('queue:restart');
 
             app(FinancesDatabaseSeeder::class)->run();
             $memoire = $this->base->charger();
-
-            AuditLog::noter(AuditLog::REMISE_A_NEUF, details: [
-                'lignes_supprimees' => $supprimees, 'comptes_essai' => count($essais), 'memoire_conservee' => $garderMemoire,
-            ]);
         } finally {
             if ($aFermer) {
                 Artisan::call('up');
@@ -227,6 +241,10 @@ class RemiseANeuf
         foreach (['local', 'public'] as $nom) {
             $disque = Storage::disk($nom);
             foreach ($disque->allFiles() as $fichier) {
+                // L'application Android publiée ne vient pas des essais, et sa taille épuiserait la mémoire.
+                if (str_starts_with($fichier, (string) config('mobile.apk.dossier').'/')) {
+                    continue;
+                }
                 if ($this->cite($fichier, $mots) || ($disque->size($fichier) <= self::LECTURE_MAX && $this->cite((string) $disque->get($fichier), $mots))) {
                     $trouves['Fichiers'] = ($trouves['Fichiers'] ?? 0) + 1;
                 }
@@ -241,12 +259,12 @@ class RemiseANeuf
         return $trouves;
     }
 
-    private function viderTables(bool $garderMemoire, ?string $session): int
+    private function viderTables(bool $garderMemoire, ?string $session, int $essais): int
     {
         Schema::disableForeignKeyConstraints();
 
         try {
-            return DB::transaction(function () use ($garderMemoire, $session): int {
+            return DB::transaction(function () use ($garderMemoire, $session, $essais): int {
                 $supprimees = 0;
                 foreach (array_merge(...array_values($this->groupes($garderMemoire))) as $table) {
                     $supprimees += DB::table($table)
@@ -257,11 +275,12 @@ class RemiseANeuf
                 $supprimees += Setting::query()->get()->reject(fn (Setting $r): bool => $this->reglageGarde($r->cle, $garderMemoire))
                     ->each(fn (Setting $r) => $r->delete())->count();
 
-                // Les boîtes gardées repartent comme à leur première lecture.
-                BoiteMailConfig::query()->toBase()->update(['dernier_uid' => null]);
+                // Dans la même transaction : dès que les données partent, Donalde ne lit plus rien d'avant.
+                Setting::ecrire(LectureGoogle::NEUVE_DEPUIS, now()->timestamp);
+                AuditLog::noter(AuditLog::REMISE_A_NEUF, details: ['lignes_supprimees' => $supprimees, 'comptes_essai' => $essais, 'memoire_conservee' => $garderMemoire]);
 
                 return $supprimees;
-            });
+            }, 3);
         } finally {
             Schema::enableForeignKeyConstraints();
         }
@@ -275,12 +294,51 @@ class RemiseANeuf
     }
 
     /**
-     * Un agent encore au travail continuerait de dépenser pour un travail effacé.
+     * Sessions et fichiers des agents chez Anthropic : après l'effacement, plus rien ici ne permettrait de les retrouver.
+     *
+     * @return list<string>
      */
-    private function arreterAgents(): void
+    private function oublierAgents(): array
     {
-        Travail::query()->whereIn('statut', [StatutTravail::EnAttente->value, StatutTravail::EnCours->value])->whereNotNull('session_id')
-            ->pluck('session_id')->each(fn (string $session) => rescue(fn () => $this->agents->interrompre($session), report: false));
+        $rates = 0;
+        foreach (Travail::query()->with('fichiers')->whereNotNull('session_id')->get() as $travail) {
+            try {
+                // Trois échecs : la clé ou le réseau est en cause, inutile d'attendre pour chacun.
+                $rates < 3 ? $this->agents->oublier($travail->session_id, $travail->fichiers->pluck('fichier_distant')->filter()->values()->all()) : $rates++;
+            } catch (Throwable $exception) {
+                report($exception);
+                $rates++;
+            }
+        }
+
+        return $rates === 0 ? [] : ["{$rates} travail ou travaux d’agents n’ont pas pu être supprimés chez Anthropic. Donalde ne les voit plus, mais une copie y reste ; elle se supprime depuis la console Anthropic."];
+    }
+
+    /**
+     * @return list<string> dossiers que le serveur a refusé d'effacer
+     */
+    private function effacerFichiers(bool $garderMemoire): array
+    {
+        $restes = [];
+        foreach ($this->dossiers($garderMemoire) as $dossier) {
+            $this->disque()->deleteDirectory($dossier);
+            $nombre = count($this->disque()->allFiles($dossier));
+            if ($nombre > 0) {
+                $restes[] = self::DOSSIERS[$dossier]." : {$nombre} fichier(s) que le serveur refuse d’effacer. Supprimez le dossier storage/app/private/{$dossier} depuis cPanel.";
+            }
+        }
+        foreach (glob(storage_path('app/reunion-*-audio.zip')) ?: [] as $archive) {
+            @unlink($archive);
+        }
+        foreach ($this->journaux() as $journal) {
+            @file_put_contents($journal, '');
+        }
+        clearstatcache();
+        if ($this->journaux() !== []) {
+            $restes[] = 'Le journal technique n’a pas pu être vidé. Supprimez les fichiers de storage/logs depuis cPanel.';
+        }
+
+        return $restes;
     }
 
     /**

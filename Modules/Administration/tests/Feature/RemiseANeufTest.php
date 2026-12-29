@@ -4,6 +4,8 @@ namespace Modules\Administration\Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -13,7 +15,9 @@ use Illuminate\Support\Facades\Storage;
 use Modules\Administration\Models\DriveGoogle;
 use Modules\Administration\Models\MemoireEntree;
 use Modules\Administration\Services\RemiseANeuf;
+use Modules\Agenda\Models\Evenement;
 use Modules\Agenda\Outils\BilanAgenda;
+use Modules\Agenda\Services\LectureGoogle;
 use Modules\Agenda\Services\PlacesAgenda;
 use Modules\Core\Enums\Role;
 use Modules\Core\Http\Middleware\ExigerConfirmationRecente;
@@ -21,7 +25,10 @@ use Modules\Core\Models\AuditLog;
 use Modules\Core\Models\Setting;
 use Modules\Core\Support\Totp;
 use Modules\Courriels\Models\BoiteMailConfig;
+use Modules\Finances\Database\Seeders\FinancesDatabaseSeeder;
 use Modules\Taches\Models\Tache;
+use Modules\Travaux\Contracts\MoteurAgent;
+use Modules\Travaux\Models\Travail;
 use Tests\TestCase;
 
 class RemiseANeufTest extends TestCase
@@ -146,7 +153,7 @@ class RemiseANeufTest extends TestCase
         // Reste ce qui est annoncé, et l'agenda gardé n'est plus celui des essais.
         $this->assertModelExists($proprietaire);
         $boite = BoiteMailConfig::query()->sole();
-        $this->assertSame(['dirigeant@cabinet.test', null, 'x'], [$boite->identifiant, $boite->dernier_uid, $boite->mot_de_passe]);
+        $this->assertSame(['dirigeant@cabinet.test', 40, 'x'], [$boite->identifiant, $boite->dernier_uid, $boite->mot_de_passe]);
         $this->assertSame('dirigeant@cabinet.test', DriveGoogle::query()->sole()->email);
         $this->assertSame(['dirigeant@cabinet.test', null], array_column(app(PlacesAgenda::class)->etat(), 'adresse'));
         $this->assertSame('jeton-dirigeant', config('agenda.google.refresh_token'));
@@ -169,6 +176,66 @@ class RemiseANeufTest extends TestCase
             ['Adresses mail (sauf les comptes d’essai)' => 1, 'Comptes utilisateurs' => 1],
             app(RemiseANeuf::class)->chercher(['zephyrin']),
         );
+    }
+
+    public function test_les_rendez_vous_des_essais_restent_dans_google_sans_revenir(): void
+    {
+        config(['agenda.google.client_id' => 'id', 'agenda.google.client_secret' => 'secret']);
+        app(PlacesAgenda::class)->relier('dirigeant@cabinet.test', 'jeton', null);
+        Evenement::factory()->createQuietly(['google_event_id' => 'evt-1', 'synchronise_at' => now()]);
+        $element = fn (string $id, string $titre, string $cree, array $plus = []): array => $plus + [
+            'id' => $id, 'summary' => $titre, 'status' => 'confirmed', 'created' => $cree,
+            'start' => ['dateTime' => now()->addDay()->toRfc3339String()], 'end' => ['dateTime' => now()->addDay()->addHour()->toRfc3339String()],
+        ];
+        $deDonalde = ['extendedProperties' => ['private' => ['donald' => '1']]];
+        Http::swap(new Factory);
+        Http::fake([
+            '*/events*' => Http::response(['items' => [
+                $element('evt-1', 'Rendez-vous de '.self::NOM, now()->subDay()->toRfc3339String(), $deDonalde),
+                $element('evt-2', 'Banque', now()->subDay()->toRfc3339String()),
+                $element('evt-3', 'Après la remise', now()->addMinute()->toRfc3339String(), $deDonalde),
+            ]]),
+            '*' => Http::response(['access_token' => 'x', 'id' => 'dirigeant@cabinet.test']),
+        ]);
+
+        app(RemiseANeuf::class)->executer();
+        app(LectureGoogle::class)->lire();
+
+        $this->assertSame(['Après la remise', 'Banque'], Evenement::query()->orderBy('titre')->pluck('titre')->all());
+        Http::assertNotSent(fn (Request $r): bool => $r->method() === 'DELETE');
+    }
+
+    public function test_un_arret_en_cours_de_route_ne_laisse_rien_relire_a_donalde(): void
+    {
+        AuditLog::noter('evenement.cree', details: ['titre' => self::NOM], acteur: 'donalde');
+        $this->app->bind(FinancesDatabaseSeeder::class, fn () => throw new \LogicException('détail interne'));
+
+        $this->artisan('donalde:remise-a-neuf', ['--confirmer' => 'VIDER'])
+            ->expectsOutputToContain('Relancez la même opération')->doesntExpectOutputToContain('détail interne')->assertFailed();
+
+        $this->assertSame([], app(BilanAgenda::class)->executer([])['actions_de_donalde']);
+        $this->assertFalse($this->app->isDownForMaintenance());
+    }
+
+    public function test_les_travaux_des_agents_partent_aussi_chez_anthropic_et_un_echec_se_dit(): void
+    {
+        $travail = Travail::factory()->create(['session_id' => 'session-1']);
+        $travail->fichiers()->create(['sens' => 'entree', 'nom' => 'a.pdf', 'chemin' => 'x', 'fichier_distant' => 'file-1']);
+        $this->mock(MoteurAgent::class)->shouldReceive('oublier')->once()->with('session-1', ['file-1'])->andThrow(new \RuntimeException('refus'));
+
+        $restes = app(RemiseANeuf::class)->executer()['restes'];
+
+        $this->assertStringContainsString('Anthropic', $restes[0]);
+        $this->assertDatabaseCount('travaux', 0);
+    }
+
+    public function test_la_boite_principale_se_choisit_et_se_signale(): void
+    {
+        config(['courriels.imap.identifiant' => self::ESSAI, 'courriels.imap.mot_de_passe' => 'x']);
+        $remise = app(RemiseANeuf::class);
+
+        $this->assertSame([self::ESSAI], $remise->adresses()->all());
+        $this->assertStringContainsString(self::ESSAI, $remise->apercu()['avertissements'][0]);
     }
 
     public function test_sans_document_de_base_rien_n_est_efface(): void

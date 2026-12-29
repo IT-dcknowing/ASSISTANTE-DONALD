@@ -17,7 +17,7 @@ class RemettreANeuf extends Command
     protected $signature = 'donalde:remise-a-neuf
         {--essai=* : Adresse d’un compte d’essai à retirer (répéter l’option pour chacune)}
         {--nom=* : Autre mot à rechercher à la fin, par exemple un nom de personne}
-        {--garder-memoire : Garde aussi ce qui a été ajouté à la Mémoire IA}
+        {--garder-memoire : Garde toute la Mémoire IA, avec ce qui y a été ajouté}
         {--confirmer= : Écrire VIDER pour effacer ; sans cela, rien n’est touché}';
 
     protected $description = 'Remet Donalde à neuf après des essais, avec sa mémoire de base (montre d’abord ce qui partira)';

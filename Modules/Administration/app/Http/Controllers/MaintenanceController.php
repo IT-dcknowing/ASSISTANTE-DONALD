@@ -53,7 +53,7 @@ class MaintenanceController extends Controller
             ->with('remise', [
                 'restes' => $bilan['restes'],
                 'cherche' => $essais !== [] || $noms !== [],
-                'trouves' => $remise->chercher([...$essais, ...$noms]),
+                'trouves' => rescue(fn (): array => $remise->chercher([...$essais, ...$noms])),
             ]);
     }
 }

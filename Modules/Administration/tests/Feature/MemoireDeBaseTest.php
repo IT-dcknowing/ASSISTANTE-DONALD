@@ -91,6 +91,12 @@ class MemoireDeBaseTest extends TestCase
         $this->document("## 2. Suivi\n\n### Relances\n\nTexte.\n");
         app(MemoireDeBase::class)->charger();
 
+        // Un passage retiré du plan part, et revient s'il y est remis.
+        config(['administration.memoire_base.categories.regles.entrees' => []]);
+        $this->assertSame(1, app(MemoireDeBase::class)->charger()['retirees']);
+        $this->document("## 2. Suivi\n\n### Relances\n\nTexte.\n");
+        $this->assertSame(1, app(MemoireDeBase::class)->charger()['creees']);
+
         $this->document("## 2. Suivi\n\n### Rappels\n\nTexte.\n");
         $this->artisan('donalde:memoire:charger')->expectsOutputToContain('partie 2, « Relances »')->assertSuccessful();
         $this->assertDatabaseCount('memoire_entrees', 1);

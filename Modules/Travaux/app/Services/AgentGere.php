@@ -119,6 +119,16 @@ class AgentGere implements MoteurAgent
         $this->client()->beta->sessions->events->send($session, events: [ManagedAgentsUserInterruptEventParams::with()]);
     }
 
+    public function oublier(string $session, array $fichiers): void
+    {
+        // Une session au travail ne se supprime pas : elle est d'abord arrêtée.
+        rescue(fn () => $this->interrompre($session), report: false);
+        foreach (array_unique([...$fichiers, ...array_column($this->fichiersProduits($session), 'id')]) as $fichier) {
+            $this->client()->files->delete($fichier);
+        }
+        $this->client()->beta->sessions->delete($session);
+    }
+
     public function fichiersProduits(string $session): array
     {
         $fichiers = [];

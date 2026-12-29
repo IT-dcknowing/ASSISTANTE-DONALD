@@ -9,6 +9,8 @@
             @endforeach
             @if(! $remise['cherche'])
                 <p class="m-0">Aucune adresse ni aucun nom à rechercher n’a été indiqué.</p>
+            @elseif($remise['trouves'] === null)
+                <p class="m-0">L’effacement est fait, mais la recherche des adresses et des noms n’a pas abouti.</p>
             @elseif($remise['trouves'] === [])
                 <p class="m-0">Les adresses et les noms des essais n’apparaissent plus nulle part.</p>
             @else
@@ -46,7 +48,7 @@
                 @endforeach
                 <li>La mémoire de base, rechargée à la fin</li>
             </ul>
-            <p class="aide m-0">Rien n’est supprimé chez Google, chez Microsoft ni dans les applications Flow.</p>
+            <p class="aide m-0">Rien n’est supprimé chez Google, chez Microsoft ni dans les applications Flow. Les rendez-vous que Donalde a écrits dans un agenda Google y restent, mais elle ne les relira pas.</p>
             @foreach($apercu['avertissements'] as $avertissement)
                 <p class="text-sm m-0 font-bold">{{ $avertissement }}</p>
             @endforeach
@@ -69,15 +71,16 @@
                 @empty
                     <p class="aide m-0">Aucun compte n’est relié.</p>
                 @endforelse
-                <p class="aide m-0">Les adresses non cochées restent, avec leur connexion.</p>
+                <p class="aide m-0">Les adresses non cochées restent, avec leur connexion. Donalde y reprend aux nouveaux messages.</p>
             </fieldset>
 
             <x-core::champ nom="noms" libelle="Noms à rechercher à la fin, séparés par des virgules (facultatif)" placeholder="Ex. prénom et nom de la personne qui a fait les essais" />
 
             <label class="flex items-center gap-2 text-sm">
                 <input type="checkbox" name="garder_memoire" value="1" class="accent-black" @checked(old('garder_memoire'))>
-                Garder ce qui a été ajouté à la Mémoire IA
+                Garder toute la Mémoire IA
             </label>
+            <p class="aide m-0">Sans cette case, ce qui a été ajouté ou corrigé en mémoire part aussi, et la mémoire de base revient telle qu’elle est dans le cahier des charges.</p>
 
             <div>
                 <label class="flex items-center gap-2 text-sm">

@@ -42,7 +42,7 @@ class MemoireDeBase
 
             foreach ($passages as $passage) {
                 $entree = $entrees->pull($passage['cle']);
-                $empreinte = MemoireEntree::empreinteDe($passage['titre'], $passage['contenu']);
+                $empreinte = MemoireEntree::empreinteDe($passage['titre'], $passage['contenu'], $passage['source']);
                 $valeurs = ['titre' => $passage['titre'], 'contenu' => $passage['contenu'], 'source' => $passage['source'], 'empreinte_base' => $empreinte];
 
                 if ($entree === null && isset($connues[$passage['cle']])) {
@@ -67,6 +67,7 @@ class MemoireDeBase
             // Un passage retiré du document part de la mémoire ; un passage introuvable (titre changé) y reste.
             if ($introuvables === []) {
                 foreach ($entrees->reject(fn (MemoireEntree $e): bool => $e->estCorrigee()) as $perimee) {
+                    unset($connues[$perimee->cle_base]);
                     $this->depot->supprimerFichierTxt($perimee);
                     $perimee->delete();
                     $bilan['retirees']++;
@@ -74,9 +75,7 @@ class MemoireDeBase
             }
 
             $toutes = array_values(array_unique([...array_keys($connues), ...array_column($passages, 'cle')]));
-            if (count($toutes) !== count($connues)) {
-                Setting::ecrire(self::CONNUES, $toutes);
-            }
+            Setting::ecrire(self::CONNUES, $toutes);
 
             return $aEcrire;
         });
