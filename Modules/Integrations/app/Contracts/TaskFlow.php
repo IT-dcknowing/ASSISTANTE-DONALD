@@ -13,7 +13,14 @@ namespace Modules\Integrations\Contracts;
  */
 interface TaskFlow
 {
+    public const MESSAGE_LECTURE_SEULE = 'TASKFLOW est relié en lecture seule : je peux consulter les tâches et l’équipe, mais ni créer, ni modifier, ni supprimer, ni écrire à quelqu’un. Rien n’a été fait. C’est à faire dans TASKFLOW, ou en y installant l’accès complet.';
+
     public function estConfigure(): bool;
+
+    /**
+     * Vrai quand TASKFLOW est lu directement dans sa base : aucune écriture possible.
+     */
+    public function lectureSeule(): bool;
 
     /**
      * @return list<Tache>
