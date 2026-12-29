@@ -1,5 +1,5 @@
 @php
-    $court = $evenement->titreCourt();
+    $court = \Modules\Core\Support\TitreCourt::deFiche($evenement->titre);
     $invitation = $evenement->source === \Modules\Agenda\Models\Evenement::SOURCE_INVITATION;
     $reste = $evenement->finEffective()->isPast() ? null : new \Modules\Core\Support\TempsRestant($evenement->debut_at, ! $evenement->toute_journee);
 @endphp

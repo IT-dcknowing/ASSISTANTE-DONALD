@@ -91,8 +91,10 @@ class TachesASuivre implements SourceDePoints, SourceDeRappels
         $enCreneau = $this->plan->creneaux()->filter(fn (array $c): bool => ! $c['debut']->isFuture() && ! $c['fin']->isPast())->pluck('tache.id');
         $proches = Tache::query()->ouvertes()
             ->whereBetween('echeance_at', [today(), today()->addDays(self::JOURS_D_AVANCE)->endOfDay()])
-            // Une tâche sans importance n'apparaît qu'à l'approche du jour.
-            ->where(fn ($q) => $q->where('priorite', '<', Priorite::Basse->value)->orWhere('echeance_at', '<=', today()->addDays(2)->endOfDay()))
+            // Plus c'est important, plus c'est annoncé tôt : dix jours, cinq, puis deux.
+            ->where(fn ($q) => $q->where('priorite', '<=', Priorite::Haute->value)
+                ->orWhere(fn ($q2) => $q2->where('priorite', Priorite::Normale->value)->where('echeance_at', '<=', today()->addDays(5)->endOfDay()))
+                ->orWhere('echeance_at', '<=', today()->addDays(2)->endOfDay()))
             ->orderBy('echeance_at')->orderBy('priorite')->limit(30)->get()
             ->reject(fn (Tache $t): bool => $enCreneau->contains($t->id)
                 || ($t->aUneHeure() && $t->echeance_at->between(now(), now()->addMinutes(self::MINUTES_AVANT))));

@@ -172,7 +172,7 @@
     .deplie { border-bottom: 1px dashed #E0E0E0; } .deplie:last-child { border-bottom: 0; }
     .deplie > summary { display: flex; align-items: center; gap: 14px; padding: 13px 16px; list-style: none; cursor: pointer; } .deplie > summary::-webkit-details-marker { display: none; }
     .deplie > summary:hover, .deplie[open] > summary { background: #FEF9E7; } .deplie > summary:focus-visible { box-shadow: inset 0 0 0 2px #000000; }
-    .deplie b { display: block; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; } .deplie small { display: block; font-size: 12.5px; color: #525252; }
+    .deplie b { display: block; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; } .deplie small { display: block; font-size: 12.5px; color: #525252; } .deplie em { font-style: normal; font-weight: 700; color: #DC2626; }
     .deplie-delai { flex: none; justify-content: center; min-width: 158px; }
     .deplie-chevron { color: #525252; transition: transform .2s; } .deplie[open] .deplie-chevron { transform: rotate(180deg); }
     .deplie-corps { padding: 4px 16px 18px 188px; background: #FEF9E7; overflow-wrap: anywhere; } .deplie-corps > p + p { margin-top: 6px; }

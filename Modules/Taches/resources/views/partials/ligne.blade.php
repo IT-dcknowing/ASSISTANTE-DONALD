@@ -14,7 +14,7 @@
         <div class="flex flex-wrap items-center gap-2 mt-1.5 text-xs muted">
             <x-core::pole :pole="$tache->pole" />
             <span class="inline-flex items-center gap-1"><span class="feu {{ $tache->priorite->feu() }}"></span>{{ $tache->priorite->libelle() }}</span>
-            @if($reste && ($reste->estDepasse() || $reste->jours() > 0))<span class="{{ $reste->estDepasse() ? 'text-alerte font-bold' : '' }}">{{ $reste->enClair() }}</span>@endif
+            @if($reste?->estDepasse())<span class="text-alerte font-bold">{{ $reste->enClair() }}</span>@endif
             @if($tache->reports > 1)<span class="badge b-attention">Reportée {{ $tache->reports }}×</span>@endif
             @if($tache->interlocuteur)<span class="truncate max-w-full">· {{ $tache->interlocuteur }}</span>@endif
         </div>

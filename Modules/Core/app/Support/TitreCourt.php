@@ -16,6 +16,14 @@ final class TitreCourt
     /** Mots qui ne finissent pas un titre. */
     private const LIAISONS = '/[\s,;:–—-]+(?:(?:\p{L}{1,2}|qu|jusqu|lorsqu)[’\']|(?:le|la|les|un|une|des|du|de|au|aux|à|a|et|ou|en|par|pour|sur|dans|avec|sans|chez|vers|que|qui|son|sa|ses|leur|leurs|ce|cet|cette|ces|afin|dont|est)\b)?[\s,;:–—-]*$/iu';
 
+    /**
+     * Titre en tête de fiche : entier tant qu'il se lit, la place n'y manque pas.
+     */
+    public static function deFiche(string $texte): string
+    {
+        return self::de($texte, 120);
+    }
+
     public static function de(string $texte, int $longueur = self::LONGUEUR): string
     {
         $texte = trim((string) preg_replace('/[^\S\n]+/u', ' ', $texte));

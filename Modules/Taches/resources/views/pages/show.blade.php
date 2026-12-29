@@ -1,7 +1,7 @@
 @php
     $faite = $tache->statut === \Modules\Taches\Enums\StatutTache::Faite;
     $reste = $tache->statut->estOuverte() ? $tache->reste() : null;
-    $court = $tache->titreCourt();
+    $court = \Modules\Core\Support\TitreCourt::deFiche($tache->titre);
     $sources = ['manuel' => 'Ajoutée à la main', 'donalde' => 'Créée par Donalde', 'donald' => 'Créée par Donalde', 'mobile' => 'Ajoutée depuis le téléphone', 'reunion' => 'Issue d’une réunion'];
 @endphp
 <x-core::layouts.app titre="Tâche">

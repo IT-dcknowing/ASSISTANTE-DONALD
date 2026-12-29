@@ -5,7 +5,7 @@
         <span class="badge {{ $reste ? $reste->badge() : ($point->haute ? 'b-alerte' : 'b-contour') }} deplie-delai">{{ $reste ? $reste->enClair() : ($point->haute ? 'Urgent' : 'À décider') }}</span>
         <span class="flex-1 min-w-0">
             <b>{{ \Modules\Core\Support\TitreCourt::de($point->titre, 80) }}</b>
-            <small>{{ $point->domaine }}</small>
+            <small>@if($point->haute && $reste)<em>Prioritaire</em> · @endif{{ $point->domaine }}</small>
         </span>
         <x-core::icone nom="chevron" taille="18" class="deplie-chevron" />
     </summary>
