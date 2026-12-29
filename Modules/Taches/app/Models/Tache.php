@@ -97,6 +97,14 @@ class Tache extends Model
         return $this->statut->estOuverte() && $this->echeance_at !== null && $this->echeance_at->isPast() && ! $this->echeance_at->isToday();
     }
 
+    /**
+     * Échéance à une heure précise, et pas seulement un jour (minuit ou fin de journée).
+     */
+    public function aUneHeure(): bool
+    {
+        return $this->echeance_at !== null && ! in_array($this->echeance_at->format('H:i'), ['00:00', '23:59'], true);
+    }
+
     public function marquerFaite(): void
     {
         $this->update(['statut' => StatutTache::Faite, 'terminee_at' => now()]);

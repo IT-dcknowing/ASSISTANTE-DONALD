@@ -20,18 +20,32 @@ use Modules\Core\Enums\Pole;
  * @property bool $toute_journee
  * @property ?string $lieu
  * @property bool $creneau_protege
+ * @property string $source
+ * @property ?int $tache_id
  * @property ?string $google_event_id
+ * @property ?string $google_calendrier
+ * @property ?int $google_compte
+ * @property ?Carbon $synchronise_at
  */
 class Evenement extends Model
 {
     /** @use HasFactory<EvenementFactory> */
     use HasFactory;
 
+    /** Saisi par le propriétaire dans Google Agenda. */
+    public const SOURCE_GOOGLE = 'google';
+
+    /** Invitation d'un tiers, acceptée : son titre est un texte externe. */
+    public const SOURCE_INVITATION = 'invitation';
+
+    /** Créneau réservé à une tâche par le plan du jour. */
+    public const SOURCE_PLAN = 'plan';
+
     protected $table = 'evenements';
 
     protected $fillable = [
         'titre', 'pole', 'debut_at', 'fin_at', 'toute_journee', 'lieu', 'description',
-        'creneau_protege', 'source', 'google_event_id', 'synchronise_at',
+        'creneau_protege', 'source', 'tache_id', 'google_event_id', 'google_calendrier', 'google_compte', 'synchronise_at',
     ];
 
     protected function casts(): array
@@ -43,6 +57,7 @@ class Evenement extends Model
             'toute_journee' => 'boolean',
             'creneau_protege' => 'boolean',
             'synchronise_at' => 'datetime',
+            'google_compte' => 'integer',
         ];
     }
 
@@ -57,6 +72,20 @@ class Evenement extends Model
         $query->where('debut_at', '<=', $fin)
             ->where(fn (Builder $q) => $q->where('fin_at', '>=', $debut)->orWhere(fn (Builder $q2) => $q2->whereNull('fin_at')->where('debut_at', '>=', $debut)))
             ->orderBy('debut_at');
+    }
+
+    public function vientDeGoogle(): bool
+    {
+        return in_array($this->source, [self::SOURCE_GOOGLE, self::SOURCE_INVITATION], true);
+    }
+
+    /**
+     * Vrais rendez-vous : sans les créneaux que le plan du jour réserve aux tâches.
+     */
+    #[Scope]
+    protected function rendezVous(Builder $query): void
+    {
+        $query->where('source', '!=', self::SOURCE_PLAN);
     }
 
     public function finEffective(): Carbon

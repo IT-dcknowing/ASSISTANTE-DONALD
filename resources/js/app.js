@@ -1,3 +1,4 @@
+import { demarrerAlertes } from './alertes';
 import Alpine from 'alpinejs';
 import { EcouteContinue, ecouteEnCours, reconnaissanceDisponible, messageErreurMicro } from './voix';
 import donaldeDiscussion from './discussion';
@@ -111,6 +112,7 @@ document.addEventListener('click', (evenement) => {
 
 // Navigation sans rechargement (après les écouteurs ci-dessus).
 demarrerNavigation();
+demarrerAlertes();
 
 // Application installable (PWA).
 if ('serviceWorker' in navigator && window.isSecureContext) {

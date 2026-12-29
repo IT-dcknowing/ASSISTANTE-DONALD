@@ -28,6 +28,11 @@ class ReglagesController extends Controller
             'suivi.rappel_matin' => ['libelle' => 'Rappel de ce qui traîne (matin)', 'defaut' => '10:00', 'type' => 'time'],
             'suivi.rappel_apres_midi' => ['libelle' => 'Rappel de ce qui traîne (après-midi)', 'defaut' => '15:00', 'type' => 'time'],
             'suivi.delai_reponse' => ['libelle' => 'Rappeler un message sans réponse après (heures)', 'defaut' => '48', 'type' => 'number'],
+            'suivi.delai_relance' => ['libelle' => 'Proposer de relancer un destinataire muet après (jours)', 'defaut' => '4', 'type' => 'number'],
+            'agenda.rappel_minutes' => ['libelle' => 'Prévenir avant un rendez-vous (minutes)', 'defaut' => '30', 'type' => 'number'],
+            'plan.taches_max' => ['libelle' => 'Tâches que Donalde place dans votre journée (0 pour aucune)', 'defaut' => '3', 'type' => 'number'],
+            'alertes.silence_debut' => ['libelle' => 'Alertes sans son à partir de', 'defaut' => '22:00', 'type' => 'time'],
+            'alertes.silence_fin' => ['libelle' => 'Alertes sans son jusqu’à', 'defaut' => '06:00', 'type' => 'time'],
             'finances.seuil_alerte' => ['libelle' => 'Seuil d\'alerte de trésorerie (FCFA)', 'defaut' => '100000', 'type' => 'number'],
             'finances.plafond_tirages' => ['libelle' => 'Plafond annuel des tirages sur le cabinet (FCFA)', 'defaut' => '2000000', 'type' => 'number'],
         ];

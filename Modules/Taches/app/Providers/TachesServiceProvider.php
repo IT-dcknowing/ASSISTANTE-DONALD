@@ -2,18 +2,21 @@
 
 namespace Modules\Taches\Providers;
 
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Carbon;
 use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
 use Modules\Core\Support\Panneaux;
 use Modules\Core\Support\Rubriques;
 use Modules\Core\Support\Veilles;
+use Modules\Taches\Console\PlanifierJournee;
 use Modules\Taches\Enums\StatutTache;
 use Modules\Taches\Models\Tache;
 use Modules\Taches\Outils\CreerTache;
 use Modules\Taches\Outils\ListerTaches;
 use Modules\Taches\Outils\MettreAJourTache;
 use Modules\Taches\Outils\SupprimerTache;
+use Modules\Taches\Services\PlanDuJour;
 use Modules\Taches\Veille\TachesASuivre;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
@@ -22,6 +25,11 @@ class TachesServiceProvider extends ModuleServiceProvider
     protected string $name = 'Taches';
 
     protected string $nameLower = 'taches';
+
+    /** @var string[] */
+    protected array $commands = [
+        PlanifierJournee::class,
+    ];
 
     /** @var string[] */
     protected array $providers = [
@@ -44,9 +52,25 @@ class TachesServiceProvider extends ModuleServiceProvider
             return ['taches' => $taches, 'enRetard' => $taches->filter->estEnRetard()->count()];
         }, 20);
 
+        $panneaux->ajouter('taches.plan', 'taches::panneaux.plan', fn (): array => ['creneaux' => $this->app->make(PlanDuJour::class)->creneaux()], 15);
+
         $panneaux->ajouter('taches.parole', 'taches::panneaux.parole', fn (): array => self::paroleTenue(), 10, 'laterale');
 
         $this->app->make(Veilles::class)->ajouter('taches', 'Tâches', TachesASuivre::class, 30, dansRituels: true);
+
+        $this->app->make(Rubriques::class)->ajouter('plan', ['briefing', 'relance'], function (string $rituel, Carbon $jour): ?array {
+            if (! $jour->isToday()) {
+                return null;
+            }
+            $plan = $this->app->make(PlanDuJour::class);
+            $plan->ajuster();
+            $creneaux = $plan->creneaux()->filter(fn (array $c): bool => $c['fin']->isFuture());
+
+            return $creneaux->isEmpty() ? null : [
+                'titre' => $rituel === 'briefing' ? 'Votre journée, telle que je l’ai organisée' : 'La suite de votre journée',
+                'lignes' => $creneaux->map(fn (array $c): string => $c['debut']->format('H\hi').'–'.$c['fin']->format('H\hi').' · '.$c['tache']->titre)->values()->all(),
+            ];
+        }, 15);
 
         $this->app->make(Rubriques::class)->ajouter('taches', ['briefing', 'relance', 'rapport', 'preparation'], function (string $rituel, Carbon $jour): ?array {
             $ligne = fn (Tache $t): string => trim(($t->echeance_at && $t->echeance_at->isSameDay($jour) ? $t->echeance_at->format('H\hi').' · ' : '').$t->titre.' ['.$t->pole->court().', '.$t->priorite->libelle().']'.($t->estEnRetard() ? ' — en retard' : ''));
@@ -73,6 +97,16 @@ class TachesServiceProvider extends ModuleServiceProvider
                 default => null,
             };
         }, 20);
+    }
+
+    protected function configureSchedules(Schedule $schedule): void
+    {
+        $schedule->command(PlanifierJournee::class)
+            ->everyFiveMinutes()
+            ->between('5:00', '18:00')
+            ->timezone(config('app.timezone'))
+            ->withoutOverlapping()
+            ->name('donald-plan-du-jour');
     }
 
     /**

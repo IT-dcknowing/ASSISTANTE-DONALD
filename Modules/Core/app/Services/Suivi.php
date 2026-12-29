@@ -148,10 +148,10 @@ class Suivi
         $this->noterRappel($urgents);
 
         if ($urgents->count() > self::ALERTES_SEPAREES_MAX) {
-            $this->prevenir($proprietaire, new RappelAutonomeNotification($urgents->count().' alertes', $this->lignes($urgents), 'suivi', route('core.suivi'), alerte: true));
+            $this->prevenir($proprietaire, new RappelAutonomeNotification($urgents->count().' alertes', $this->lignes($urgents), 'suivi', route('core.suivi'), alerte: true, discret: $urgents->count().' alertes'));
         } else {
             foreach ($urgents as $point) {
-                $this->prevenir($proprietaire, new RappelAutonomeNotification($point->titre, (string) ($point->annonce ?? $point->detail), $point->source, $point->lien, alerte: true));
+                $this->prevenir($proprietaire, new RappelAutonomeNotification($point->titre, (string) ($point->annonce ?? $point->detail), $point->source, $point->lien, alerte: true, cle: $point->cle, discret: $point->discret));
             }
         }
 
@@ -189,6 +189,8 @@ class Suivi
             $seul?->source ?? 'suivi',
             $seul?->lien ?? route('core.suivi'),
             alerte: $dus->contains(fn (PointAttention $p): bool => $p->haute),
+            cle: $seul?->cle,
+            discret: $seul !== null ? $seul->discret : $dus->count().' points attendent votre retour',
         ));
 
         return $dus->count();

@@ -58,6 +58,10 @@ class RituelNotification extends Notification implements ShouldQueue
                 ? route('assistant.index', ['conversation' => $this->rapport->conversation_id])
                 : route('rituels.show', $this->rapport),
             'alerte' => $this->rapport->aDesAlertes(),
+            'categorie' => 'rituel',
+            'cle' => 'rituel:'.$this->rapport->id,
+            // « Briefing du lundi 4 janvier » ne dit rien de son contenu.
+            'discret' => $this->rapport->titre,
         ];
     }
 }

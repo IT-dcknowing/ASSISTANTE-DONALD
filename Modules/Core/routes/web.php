@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Core\Http\Controllers\AlertesController;
 use Modules\Core\Http\Controllers\AujourdhuiController;
 use Modules\Core\Http\Controllers\AuthController;
 use Modules\Core\Http\Controllers\ConfirmationController;
@@ -40,6 +41,14 @@ Route::middleware('auth')->group(function () {
         Route::post('/agir', [SuiviController::class, 'agir'])->name('.agir');
         Route::post('/reporter', [SuiviController::class, 'reporter'])->name('.reporter');
         Route::post('/ecarter', [SuiviController::class, 'ecarter'])->name('.ecarter');
+    });
+    Route::middleware('can:suivre')->prefix('alertes')->name('core.alertes')->group(function () {
+        Route::get('/', [AlertesController::class, 'index']);
+        Route::post('/navigateur', [AlertesController::class, 'navigateur'])->middleware('throttle:10,1')->name('.navigateur');
+        Route::post('/android', [AlertesController::class, 'android'])->middleware('throttle:10,1')->name('.android');
+        Route::post('/essai', [AlertesController::class, 'essai'])->middleware('throttle:5,1')->name('.essai');
+        Route::put('/detail', [AlertesController::class, 'detail'])->name('.detail');
+        Route::delete('/{appareil}', [AlertesController::class, 'destroy'])->whereNumber('appareil')->name('.destroy');
     });
     Route::post('/deconnexion', [AuthController::class, 'deconnexion'])->name('core.deconnexion');
     Route::get('/reglages', [ReglagesController::class, 'index'])->name('core.reglages');

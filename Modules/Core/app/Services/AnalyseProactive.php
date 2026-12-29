@@ -11,7 +11,6 @@ use Modules\Assistant\Contracts\MoteurDonalde;
 use Modules\Assistant\Models\Conversation;
 use Modules\Core\Enums\Role;
 use Modules\Core\Notifications\RappelAutonomeNotification;
-use Modules\Core\Support\PointAttention;
 use Throwable;
 
 /**
@@ -53,20 +52,13 @@ class AnalyseProactive
             return 0;
         }
 
-        $point = new PointAttention(
-            cle: 'memoire.analyse.'.substr($empreinte, 0, 12),
-            titre: 'Analyse proactive de votre mémoire',
-            detail: Str::limit($synthese, 280),
-            lien: route('memoire.index'),
-            haute: true,
-        );
-
         $proprietaire->notify(new RappelAutonomeNotification(
             titre: 'Analyse proactive · Mémoire Donalde',
             message: $synthese,
+            categorie: 'memoire',
             lien: route('memoire.index'),
-            haute: true,
-            points: [$point],
+            alerte: true,
+            cle: 'memoire:'.substr($empreinte, 0, 12),
         ));
 
         return 1;

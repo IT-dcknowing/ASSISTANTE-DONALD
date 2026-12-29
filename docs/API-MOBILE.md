@@ -48,3 +48,13 @@ Le super administrateur dépose l'APK dans la console : *Administration → Appl
 Lien public à partager : `https://<domaine>/application` (fichier : `/application/android`).
 Sur le VPS, autoriser l'envoi de gros fichiers : `client_max_body_size 160m;` (Nginx) et
 `upload_max_filesize` / `post_max_size` à 160M (PHP).
+
+## Alertes application fermée
+
+`GET /alertes?depuis=<date ISO de la relève précédente>` avec `Authorization: Bearer dna_…`.
+
+Ce jeton est distinct de celui du compte : il est remis à l'application par la page « Alertes » (`POST /alertes/android`, session ouverte), ne donne accès qu'à cette route, se retire depuis la même page et s'éteint après 90 jours sans contact.
+
+- `alertes` : notifications non lues depuis `depuis` (24 h au plus). `silencieux` pendant les heures sans son ; `discret` est le texte de l'écran verrouillé.
+- `a_programmer` : rappels des 72 prochaines heures (rendez-vous, tâches à heure fixe, plan du jour), que le téléphone fait sonner lui-même. Un rappel absent de la réponse suivante est annulé.
+- `maintenant` : à renvoyer dans `depuis` à la relève suivante.

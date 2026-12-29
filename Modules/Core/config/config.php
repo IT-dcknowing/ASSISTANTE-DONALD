@@ -43,6 +43,19 @@ return [
     ],
 
     /*
+    | Alertes sur le téléphone et l'ordinateur, application fermée. Aucun compte
+    | externe : notifications web chiffrées pour les navigateurs, relève régulière
+    | pour l'application Android.
+    */
+    'alertes' => [
+        // Seuls services de notification auxquels le serveur accepte d'écrire (navigateurs connus).
+        'services' => ['fcm.googleapis.com', 'push.services.mozilla.com', 'push.apple.com', 'notify.windows.com'],
+        // Un appareil resté muet aussi longtemps doit être réactivé.
+        'inactivite_jours' => 90,
+        'max_par_utilisateur' => 6,
+    ],
+
+    /*
     | Alertes et rappels autonomes, adressés au seul propriétaire. « database »
     | alimente la cloche ; ajouter « whatsapp » pour les recevoir aussi sur son
     | WhatsApp. Les heures et le délai se règlent dans l'écran Réglages.

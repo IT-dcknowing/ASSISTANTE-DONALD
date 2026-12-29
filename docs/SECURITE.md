@@ -91,3 +91,9 @@ php artisan test --compact
 ```bash
 composer audit && npm audit --omit=dev
 ```
+
+## Alertes sur les appareils
+
+- Notifications web chiffrées de bout en bout (RFC 8291) ; clés VAPID créées par le serveur et gardées chiffrées dans les réglages. Le serveur n'écrit qu'aux services listés dans `core.alertes.services`.
+- Par défaut, le navigateur ne reçoit ni nom ni détail. L'application Android masque le détail sur l'écran verrouillé.
+- « Déconnecter les autres appareils » (Sécurité) coupe aussi leurs alertes.
