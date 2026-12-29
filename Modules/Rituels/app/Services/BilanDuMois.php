@@ -20,14 +20,14 @@ use Modules\Courriels\Services\Decisions;
 use Modules\Courriels\Services\Reprise;
 use Modules\Rituels\Contracts\RedacteurBilan;
 use Modules\Rituels\Models\Bilan;
-use Modules\Taches\Enums\StatutTache;
 use Modules\Taches\Models\Tache;
 use Modules\Tiers\Models\Tiers;
 
 /**
- * Bilan d'un mois : ce que disent les mails, ce qui était urgent, traité ou non,
- * ce qui a été fait et planifié dans l'application, et un planning proposé. Les
- * nombres et les listes sortent de la base ; seule la synthèse est rédigée.
+ * Récapitulatif d'un mois : tâches faites et restantes, plans d'action, réunions,
+ * clients, ce que disent les mails, et un planning proposé. Les nombres et les
+ * listes sortent de la base ; seule la synthèse est rédigée, en une fois, à partir
+ * des résumés déjà faits : aucun mail n'est relu.
  */
 class BilanDuMois
 {
@@ -38,7 +38,7 @@ class BilanDuMois
     /** Jours fériés à date fixe en Côte d'Ivoire : rien ne s'y propose. */
     private const FERIES = ['01-01', '05-01', '08-07', '08-15', '11-01', '11-15', '12-25'];
 
-    public function __construct(private RedacteurBilan $redacteur, private Reprise $reprise, private Outils $outils, private Decisions $decisions) {}
+    public function __construct(private RedacteurBilan $redacteur, private Reprise $reprise, private Outils $outils, private Decisions $decisions, private BilanDesActions $actions) {}
 
     /**
      * @param  bool  $rediger  faux : les faits tout de suite, la synthèse plus tard ({@see rediger})
@@ -67,7 +67,7 @@ class BilanDuMois
                     'date' => (string) $c->recu_le?->translatedFormat('j F'), 'expediteur' => $c->expediteur(), 'sujet' => (string) $c->sujet,
                     'resume' => (string) $c->resume, 'suivi' => $c->suivi->libelle(),
                 ])->all();
-            $ecrit = $this->redacteur->rediger($bilan->periodeEnClair(), $messages);
+            $ecrit = $this->redacteur->rediger($bilan->periodeEnClair(), $messages, BilanDesActions::enLignes($bilan->contenu));
         }
 
         $texte = fn (mixed $v, int $max): string => is_string($v) ? Str::limit(trim($v), $max) : '';
@@ -109,7 +109,6 @@ class BilanDuMois
         $ouverts = $courriels->where('suivi', SuiviCourriel::ATraiter)
             ->sortBy([fn (Courriel $a, Courriel $b): int => ($a->echeance_le ?? now()->addYears(5)) <=> ($b->echeance_le ?? now()->addYears(5)), fn (Courriel $a, Courriel $b): int => $a->recu_le <=> $b->recu_le]);
 
-        $faites = Tache::query()->where('statut', StatutTache::Faite)->whereBetween('terminee_at', [$debut, $fin])->orderBy('terminee_at')->get();
         $taches = Tache::query()->ouvertes()->orderByRaw('echeance_at is null')->orderBy('echeance_at')->get();
         $rendezVous = Evenement::query()->rendezVous()->where('debut_at', '>=', now())->where('debut_at', '<=', now()->addDays(31))->orderBy('debut_at')->limit(30)->get();
         $reprise = $this->reprise->etat();
@@ -129,9 +128,7 @@ class BilanDuMois
             'urgents' => $courriels->where('urgence', UrgenceCourriel::Haute)->map($this->fiche(...))->values()->all(),
             'traites' => $traites->map($this->fiche(...))->values()->all(),
             'non_traites' => $ouverts->map($this->fiche(...))->values()->all(),
-            'taches_faites' => $faites->map(fn (Tache $t): array => ['titre' => $t->titre, 'pole' => $t->pole->court(), 'le' => $t->terminee_at?->toDateString()])->all(),
-            'taches_ouvertes' => $taches->map(fn (Tache $t): array => ['titre' => $t->titre, 'pole' => $t->pole->court(), 'le' => $t->echeance_at?->toDateString(), 'retard' => $t->estEnRetard()])->all(),
-            'reunions_tenues' => Evenement::query()->rendezVous()->whereBetween('debut_at', [$debut, $fin->copy()->min(now())])->count(),
+            ...$this->actions->faits($debut, $fin),
             'planning' => $this->planning($ouverts, $taches, $rendezVous),
             'synthese' => null,
             'sujets' => [],
@@ -295,17 +292,35 @@ class BilanDuMois
     }
 
     /**
-     * Le mois en une ou deux phrases, d'après les nombres seulement.
+     * Le mois en quelques phrases, d'après les nombres seulement : ce qui a été fait, puis les mails.
      *
      * @param  array<string, mixed>  $c
      */
     public static function phrase(array $c): string
     {
+        $c += BilanDesActions::VIDE;
         $s = fn (int $n, string $un, string $plusieurs): string => $n.' '.($n > 1 ? $plusieurs : $un);
+        $phrases = [];
 
-        return $s($c['recus'], 'mail reçu', 'mails reçus').', dont '.$s($c['personnes'], 'écrit par une personne ou un organisme', 'écrits par des personnes ou des organismes').'. '
-            .($c['demandes'] === 0 ? 'Aucun ne demandait quelque chose de vous.'
-                : $s($c['demandes'], 'demandait', 'demandaient').' quelque chose de vous : '.$s(count($c['traites']), 'réglé', 'réglés').', '.count($c['non_traites']).' encore à traiter.');
+        $retard = count(array_filter($c['taches_ouvertes'], fn (array $t): bool => $t['retard']));
+        if ($c['taches_faites'] !== [] || $c['taches_ouvertes'] !== []) {
+            $phrases[] = $s(count($c['taches_faites']), 'tâche faite', 'tâches faites').', '.($c['taches_ouvertes'] === [] ? 'aucune ne reste ouverte' : $s(count($c['taches_ouvertes']), 'reste à faire', 'restent à faire')).($retard > 0 ? ", dont {$retard} en retard" : '').'.';
+        }
+        $aussi = array_filter([
+            BilanDuJour::accorder(count(array_filter($c['projets'], fn (array $p): bool => $p['fini'])), 'projet terminé', 'projets terminés'),
+            BilanDuJour::accorder(count($c['missions']), 'échéance client traitée', 'échéances clients traitées'),
+            BilanDuJour::accorder(count($c['reunions']), 'réunion ou rendez-vous', 'réunions ou rendez-vous'),
+        ]);
+        if ($aussi !== []) {
+            $phrases[] = ucfirst(implode(', ', $aussi)).'.';
+        }
+        if ($c['recus'] > 0) {
+            $phrases[] = $s($c['recus'], 'mail reçu', 'mails reçus').', dont '.$s($c['personnes'], 'écrit par une personne ou un organisme', 'écrits par des personnes ou des organismes').'. '
+                .($c['demandes'] === 0 ? 'Aucun ne demandait quelque chose de vous.'
+                    : $s($c['demandes'], 'demandait', 'demandaient').' quelque chose de vous : '.$s(count($c['traites']), 'réglé', 'réglés').', '.count($c['non_traites']).' encore à traiter.');
+        }
+
+        return $phrases === [] ? 'Rien n’est enregistré pour ce mois.' : implode(' ', $phrases);
     }
 
     /**

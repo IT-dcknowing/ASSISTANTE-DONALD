@@ -6,6 +6,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Modules\Administration\Models\DriveGoogle;
 use Modules\Agenda\Services\ComptesGoogle;
 use Modules\Agenda\Services\PlacesAgenda;
+use Modules\Core\Support\Configuration;
 use Modules\Courriels\Exceptions\AccesRefuse;
 use Modules\Courriels\Models\BoiteMailConfig;
 use Modules\Integrations\Services\ClientGoogleDrive;
@@ -24,7 +25,7 @@ class ControleConnexions
     ) {}
 
     /**
-     * @return list<array{quoi: string, adresse: string, ok: ?bool, detail: string}> ok null : pas encore relié
+     * @return list<array{quoi: string, adresse: string, ok: ?bool, detail: string}> ok null : pas encore relié, configuration pas terminée
      */
     public function controler(): array
     {
@@ -37,7 +38,7 @@ class ControleConnexions
     private function boites(): array
     {
         return BoiteMailConfig::query()->orderBy('id')->get()->map(function (BoiteMailConfig $boite): array {
-            $ligne = ['quoi' => 'Mails', 'adresse' => $boite->identifiant, 'ok' => null, 'detail' => $boite->etatEnClair()];
+            $ligne = ['quoi' => 'Mails', 'adresse' => $boite->identifiant, 'ok' => null, 'detail' => $this->detail($boite)];
             if ($boite->en_attente || ! $boite->aUnAcces() || (! $boite->actif && ! $boite->acces_refuse)) {
                 return $ligne;
             }
@@ -48,13 +49,21 @@ class ControleConnexions
             } catch (Throwable $exception) {
                 $boite->noterEchec($exception->getMessage(), $exception instanceof AccesRefuse);
 
-                return [...$ligne, 'ok' => false, 'detail' => $boite->etatEnClair()];
+                // Jamais ouverte jusqu'ici : à finir de configurer, pas en panne.
+                return [...$ligne, 'ok' => $boite->estInachevee() ? null : false, 'detail' => $this->detail($boite)];
             }
             $boite->noterReussite();
             $boite->forceFill(['connectee_le' => now()])->saveQuietly();
 
             return [...$ligne, 'ok' => true, 'detail' => $boite->etatEnClair()];
         })->all();
+    }
+
+    private function detail(BoiteMailConfig $boite): string
+    {
+        $etat = $boite->etat()->libelle();
+
+        return ($etat === Configuration::PAS_TERMINEE ? $etat.'. ' : '').$boite->etatEnClair();
     }
 
     /**

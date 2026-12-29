@@ -28,8 +28,9 @@ class ReunionsDuJour
      */
     public function lignes(Carbon $jour): array
     {
-        $reunions = $this->reunions($jour);
-        $rendezVous = $this->rendezVous($jour, $reunions);
+        [$debut, $fin] = [$jour->copy()->startOfDay(), $jour->copy()->endOfDay()];
+        $reunions = $this->reunions($debut, $fin);
+        $rendezVous = $this->rendezVous($debut, $fin, $reunions);
 
         $lignes = [];
         foreach ($reunions->toBase()->concat($rendezVous->take(self::RENDEZ_VOUS_MAX))->sortBy('debut_at') as $element) {
@@ -44,17 +45,32 @@ class ReunionsDuJour
 
     public function nombre(Carbon $jour): int
     {
-        $reunions = $this->reunions($jour);
+        return count($this->tenues($jour->copy()->startOfDay(), $jour->copy()->endOfDay()));
+    }
 
-        return $reunions->count() + $this->rendezVous($jour, $reunions)->count();
+    /**
+     * Réunions suivies et rendez-vous passés d'une période, chacun une fois.
+     *
+     * @return list<array{titre: string, le: string, decisions: list<string>, actions: int}>
+     */
+    public function tenues(Carbon $debut, Carbon $fin): array
+    {
+        $reunions = $this->reunions($debut, $fin);
+
+        return $reunions->toBase()->concat($this->rendezVous($debut, $fin, $reunions))->sortBy('debut_at')
+            ->map(fn (Reunion|Evenement $e): array => [
+                'titre' => $e->titre, 'le' => $e->debut_at->toDateString(),
+                'decisions' => $e instanceof Reunion ? array_values(array_filter((array) ($e->rapport['decisions'] ?? []), is_string(...))) : [],
+                'actions' => $e instanceof Reunion ? count($e->actions()) : 0,
+            ])->values()->all();
     }
 
     /**
      * @return Collection<int, Reunion>
      */
-    private function reunions(Carbon $jour): Collection
+    private function reunions(Carbon $debut, Carbon $fin): Collection
     {
-        return Reunion::query()->whereBetween('debut_at', [$jour->copy()->startOfDay(), $jour->copy()->endOfDay()])->orderBy('debut_at')->get();
+        return Reunion::query()->whereBetween('debut_at', [$debut, $fin])->orderBy('debut_at')->get();
     }
 
     /**
@@ -63,10 +79,10 @@ class ReunionsDuJour
      * @param  Collection<int, Reunion>  $reunions
      * @return Collection<int, Evenement>
      */
-    private function rendezVous(Carbon $jour, Collection $reunions): Collection
+    private function rendezVous(Carbon $debut, Carbon $fin, Collection $reunions): Collection
     {
         return Evenement::query()->rendezVous()->whereNull('tache_id')
-            ->whereBetween('debut_at', [$jour->copy()->startOfDay(), $jour->copy()->endOfDay()])
+            ->whereBetween('debut_at', [$debut, $fin])
             ->orderBy('debut_at')->get()
             ->filter(fn (Evenement $e): bool => ($e->toute_journee || $e->finEffective()->isPast())
                 && ! $reunions->contains(fn (Reunion $r): bool => ! $e->toute_journee && $this->estLaMeme($e, $r)))

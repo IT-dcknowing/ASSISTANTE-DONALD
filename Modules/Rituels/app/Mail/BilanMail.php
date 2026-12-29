@@ -7,6 +7,7 @@ use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Modules\Rituels\Models\Bilan;
+use Modules\Rituels\Services\BilanDesActions;
 
 /**
  * Bilan du mois envoyé au propriétaire, avec son PDF.
@@ -23,7 +24,7 @@ class BilanMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(view: 'rituels::mails.bilan', with: ['bilan' => $this->bilan, 'c' => $this->bilan->contenu]);
+        return new Content(view: 'rituels::mails.bilan', with: ['bilan' => $this->bilan, 'c' => $this->bilan->contenu + BilanDesActions::VIDE]);
     }
 
     /**

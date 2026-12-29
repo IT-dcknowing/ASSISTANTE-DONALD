@@ -42,7 +42,7 @@ return [
     ],
 
     /*
-    | Relecture en arrière d'une boîte (mois en cours, deux mois au plus) :
+    | Relecture en arrière d'une boîte (un mois, une seule fois, quand on la relie) :
     | messages reçus relus par boîte à chaque passage de dix minutes, et temps
     | donné à l'ensemble. Le nombre de messages expliqués par jour se règle dans
     | l'écran Réglages (courriels.reprise_par_jour).

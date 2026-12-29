@@ -90,11 +90,11 @@ class Releve
      *
      * @return list<array{0: BoiteMail, 1: ?BoiteMailConfig}>
      */
-    public function lecteurs(bool $memeRefusees = false): array
+    public function lecteurs(): array
     {
         $boites = $this->boite->estConfiguree() ? [[$this->boite, null]] : [];
         foreach (BoiteMailConfig::query()->where('actif', true)->where('en_attente', false)->get() as $boiteConfig) {
-            if ($boiteConfig->aUnAcces() && ($memeRefusees || ! $this->attendUneReconnexion($boiteConfig))) {
+            if ($boiteConfig->aUnAcces() && ! $this->attendUneReconnexion($boiteConfig)) {
                 $boites[] = [$this->boites->lecteur($boiteConfig), $boiteConfig];
             }
         }
@@ -209,7 +209,7 @@ class Releve
 
         $donnees = MessageMime::analyser($message['brut']);
 
-        $dejaRange = $donnees['message_id'] === null ? null : Courriel::query()->where('message_id', $donnees['message_id'])->first();
+        $dejaRange = $this->dejaRange($donnees);
         if ($dejaRange !== null) {
             if ($boiteConfig !== null && $dejaRange->boite_mail_id !== $boiteConfig->id) {
                 CopieCourriel::query()->firstOrCreate(['dossier' => $dossier, 'uid' => $message['uid']], ['courriel_id' => $dejaRange->id, 'boite_mail_id' => $boiteConfig->id]);
@@ -244,6 +244,23 @@ class Releve
         }
 
         return true;
+    }
+
+    /**
+     * Le même message, déjà rangé depuis une autre boîte ou avant un changement de serveur :
+     * il ne sera pas expliqué, donc payé, deux fois. Sans identifiant, il faut que
+     * l'expéditeur, la date, l'objet et le texte soient les mêmes.
+     *
+     * @param  array<string, mixed>  $donnees
+     */
+    private function dejaRange(array $donnees): ?Courriel
+    {
+        if ($donnees['message_id'] !== null) {
+            return Courriel::query()->where('message_id', $donnees['message_id'])->first();
+        }
+
+        return $donnees['recu_le'] === null ? null : Courriel::query()->whereNull('message_id')->where('expediteur_email', $donnees['expediteur_email'])->where('recu_le', $donnees['recu_le'])->get()
+            ->first(fn (Courriel $c): bool => $c->sujet === $donnees['sujet'] && $c->corps === $donnees['corps']);
     }
 
     private function rangerPieces(Courriel $courriel, string $brut): void

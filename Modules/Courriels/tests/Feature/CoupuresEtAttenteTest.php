@@ -18,6 +18,7 @@ use Modules\Core\Services\Suivi;
 use Modules\Core\Support\Outils;
 use Modules\Courriels\Contracts\BoiteMail;
 use Modules\Courriels\Enums\EtatBoite;
+use Modules\Courriels\Exceptions\AccesRefuse;
 use Modules\Courriels\Models\BoiteMailConfig;
 use Modules\Courriels\Models\Courriel;
 use Modules\Courriels\Services\Boites;
@@ -169,7 +170,7 @@ class CoupuresEtAttenteTest extends TestCase
 
     public function test_une_adresse_en_attente_n_a_ni_bouton_ni_lecture_ni_alerte(): void
     {
-        $boite = $this->boite('direction@ailleurs.test', 'dck', ['mot_de_passe' => 'ancien', 'actif' => true, 'acces_refuse' => true, 'erreur' => 'refusé']);
+        $boite = $this->boite('direction@ailleurs.test', 'dck', ['mot_de_passe' => 'ancien', 'actif' => true, 'acces_refuse' => true, 'erreur' => 'refusé', 'connectee_le' => now()->subDays(3)]);
         $boite->forceFill(['created_at' => now()->subDays(3)])->save();
         $this->assertNotEmpty($this->app->make(Suivi::class)->points());
 
@@ -316,11 +317,44 @@ class CoupuresEtAttenteTest extends TestCase
 
     public function test_un_mot_de_passe_refuse_ouvre_la_fenetre_de_la_bonne_adresse(): void
     {
-        $boite = $this->boite('direction@cabinet.test', 'dck', ['mot_de_passe' => 'x', 'actif' => true, 'acces_refuse' => true, 'erreur' => 'Refusé.']);
+        $boite = $this->boite('direction@cabinet.test', 'dck', ['mot_de_passe' => 'x', 'actif' => true, 'acces_refuse' => true, 'erreur' => 'Refusé.', 'derniere_releve_at' => now()->subHour()]);
         $point = $this->app->make(Suivi::class)->points()->sole();
         $this->assertSame('Le mot de passe de « direction@cabinet.test » est refusé', $point->titre);
         $this->get($point->lien)->assertRedirect(route('core.mes-connexions', ['ouvrir' => $boite->id]));
         $this->get(route('core.mes-connexions', ['ouvrir' => $boite->id]))->assertOk();
+    }
+
+    public function test_une_adresse_jamais_ouverte_n_est_pas_en_panne_mais_a_finir_de_configurer(): void
+    {
+        $boite = $this->boite('direction@ailleurs.test', 'dck', ['mot_de_passe' => 'p', 'actif' => true]);
+        $boite->forceFill(['created_at' => now()->subDays(3)])->save();
+        $boites = $this->app->make(Boites::class);
+        $refus = new class($boites) extends Boites
+        {
+            public function __construct(private Boites $vraies) {}
+
+            public function lecteur(BoiteMailConfig $config): BoiteMail
+            {
+                return $this->vraies->lecteur($config);
+            }
+
+            public function essayer(array $config): void
+            {
+                throw new AccesRefuse('Adresse ou mot de passe refusé par le serveur.');
+            }
+        };
+        $this->app->instance(Boites::class, $refus);
+
+        $this->artisan('donalde:connexions')->expectsOutputToContain('Configuration pas terminée')->doesntExpectOutputToContain('NE MARCHE PAS')->assertSuccessful();
+        $this->assertSame(EtatBoite::AFinir, $boite->fresh()->etat());
+        $this->assertEmpty($this->app->make(Suivi::class)->points());
+        $this->get(route('core.mes-connexions'))->assertOk()->assertSee('Configuration pas terminée')->assertSee('Changer le mot de passe')->assertDontSee('À reconnecter');
+
+        // Une fois ouverte, un refus redevient une vraie coupure, signalée.
+        $boite->fresh()->forceFill(['connectee_le' => now()->subDay()])->save();
+        $this->assertSame(EtatBoite::AReconnecter, $boite->fresh()->etat());
+        $this->assertNotEmpty($this->app->make(Suivi::class)->points());
+        $this->artisan('donalde:connexions')->expectsOutputToContain('NE MARCHE PAS')->assertFailed();
     }
 
     public function test_dans_la_discussion_donalde_dit_ce_qui_est_coupe_et_donne_le_bouton(): void

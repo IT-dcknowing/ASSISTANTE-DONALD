@@ -151,11 +151,6 @@
                     <a @if($courriels->nextPageUrl()) href="{{ $courriels->nextPageUrl() }}" @endif class="btn btn-blanc btn-sm {{ $courriels->hasMorePages() ? '' : 'invisible' }}">Plus anciens</a>
                 </nav>
             @endif
-            @if($reprise['commencee'] && $reprise['depuis']?->gt(\Modules\Courriels\Services\Reprise::debutMaximal()))
-                <form method="POST" action="{{ route('courriels.remonter') }}" class="mt-5 px-1">@csrf
-                    <p class="aide m-0">Vos boîtes de réception sont relues depuis le {{ $reprise['depuis']->isoFormat('Do MMMM') }}. <button class="font-bold text-black underline cursor-pointer">Remonter jusqu’à deux mois</button></p>
-                </form>
-            @endif
         </section>
     </div>
 

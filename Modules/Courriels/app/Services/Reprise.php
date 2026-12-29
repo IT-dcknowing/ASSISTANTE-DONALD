@@ -19,33 +19,23 @@ use Modules\Courriels\Support\MessageMime;
 use Throwable;
 
 /**
- * Relit les messages d'avant la première lecture, boîte par boîte et par petits
- * lots, du plus récent au plus ancien. Vaut pour une boîte qu'on vient de relier
- * comme pour une boîte lue depuis longtemps ; un message déjà rangé n'est ni
- * téléchargé ni rangé une seconde fois.
+ * Relit un mois en arrière, une seule fois par boîte, quand elle vient d'être
+ * reliée : par petits lots, du plus récent au plus ancien. Ensuite, seule la
+ * relève continue lit les nouveaux messages, même après une reconnexion. Un
+ * message déjà rangé n'est ni téléchargé ni rangé une seconde fois.
  */
 class Reprise
 {
-    public const MOIS_MAX = 2;
-
-    /** Avant ce jour, le mois commence à peine : le mois précédent est repris aussi. */
-    private const JOUR_PIVOT = 15;
-
     private const ESSAIS_MAX = 3;
 
     public function __construct(private Releve $releve) {}
 
     /**
-     * Le premier du mois ; dans la première quinzaine, le premier du mois précédent.
+     * Un mois avant le jour où la boîte est reliée, jamais plus.
      */
-    public static function debutParDefaut(): Carbon
+    public static function debut(): Carbon
     {
-        return today()->day < self::JOUR_PIVOT ? today()->startOfMonth()->subMonth() : today()->startOfMonth();
-    }
-
-    public static function debutMaximal(): Carbon
-    {
-        return today()->subMonthsNoOverflow(self::MOIS_MAX);
+        return today()->subMonthNoOverflow();
     }
 
     /**
@@ -101,7 +91,7 @@ class Reprise
     {
         $cle = $envoyes ? Str::limit($dossier, 160, '').RepriseCourriels::ENVOYES : $dossier;
         $reprise = RepriseCourriels::query()->firstOrCreate(['dossier' => $cle], [
-            'boite_mail_id' => $config?->id, 'depuis' => self::debutParDefaut(), 'prochain_uid' => $this->depart($cle, $config, $envoyes),
+            'boite_mail_id' => $config?->id, 'depuis' => self::debut(), 'prochain_uid' => $this->depart($cle, $config, $envoyes),
         ]);
         if ($reprise->terminee_le !== null) {
             return 0;
@@ -194,27 +184,6 @@ class Reprise
         }
 
         return $connus;
-    }
-
-    /**
-     * Remonte toutes les boîtes jusqu'à cette date, deux mois au plus.
-     */
-    public function remonterJusqua(Carbon $depuis): Carbon
-    {
-        $depuis = $depuis->copy()->startOfDay()->max(self::debutMaximal());
-
-        foreach ($this->releve->lecteurs(memeRefusees: true) as [$boite, $config]) {
-            $dossier = $config?->dossierCle() ?? $boite->dossier();
-            foreach ([$dossier => false, Str::limit($dossier, 160, '').RepriseCourriels::ENVOYES => true] as $cle => $envoyes) {
-                $reprise = RepriseCourriels::query()->firstOrNew(['dossier' => $cle], ['boite_mail_id' => $config?->id]);
-                if ($reprise->exists && $reprise->depuis->lte($depuis)) {
-                    continue;
-                }
-                $reprise->fill(['depuis' => $depuis, 'prochain_uid' => $this->depart($cle, $config, $envoyes), 'terminee_le' => null, 'essais' => 0])->save();
-            }
-        }
-
-        return $depuis;
     }
 
     /**
