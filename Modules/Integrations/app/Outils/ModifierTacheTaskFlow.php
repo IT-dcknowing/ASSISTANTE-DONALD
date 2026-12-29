@@ -3,11 +3,12 @@
 namespace Modules\Integrations\Outils;
 
 use Modules\Core\Contracts\OutilDonalde;
+use Modules\Core\Support\ContexteOutils;
 use Modules\Integrations\Contracts\TaskFlow;
 
 class ModifierTacheTaskFlow implements OutilDonalde
 {
-    public function __construct(private TaskFlow $taskFlow) {}
+    public function __construct(private TaskFlow $taskFlow, private ContexteOutils $contexte) {}
 
     public function nom(): string
     {
@@ -16,7 +17,7 @@ class ModifierTacheTaskFlow implements OutilDonalde
 
     public function description(): string
     {
-        return 'Met à jour une tâche existante dans TASKFLOW (titre, statut, échéance, priorité, description, assignation).';
+        return 'Met à jour une tâche existante dans TASKFLOW (titre, statut, échéance, priorité, description).';
     }
 
     public function schema(): array
@@ -27,9 +28,9 @@ class ModifierTacheTaskFlow implements OutilDonalde
                 'id' => ['type' => 'integer', 'description' => 'Identifiant de la tâche dans TASKFLOW.'],
                 'title' => ['type' => 'string'],
                 'description' => ['type' => 'string'],
-                'status' => ['type' => 'string', 'description' => 'Ex. open, in_progress, done, cancelled'],
+                'status' => ['type' => 'string', 'enum' => ['open', 'in_progress', 'review', 'done'], 'description' => 'open : à faire, in_progress : en cours, review : à valider, done : terminée'],
                 'due_date' => ['type' => 'string', 'description' => 'YYYY-MM-DD'],
-                'priority' => ['type' => 'string', 'enum' => ['low', 'medium', 'high', 'urgent']],
+                'priority' => ['type' => 'string', 'enum' => ['low', 'medium', 'high']],
             ],
             'required' => ['id'],
         ];
@@ -41,12 +42,19 @@ class ModifierTacheTaskFlow implements OutilDonalde
             return ['ok' => false, 'resume' => "TASKFLOW n'est pas encore connecté."];
         }
 
+        if ($this->contexte->ordreDuProprietaire() === null) {
+            return ['ok' => false, 'resume' => 'Une tâche TASKFLOW ne se modifie que sur l’ordre du propriétaire, dans la discussion.'];
+        }
+
         $id = (int) ($parametres['id'] ?? 0);
         if ($id < 1) {
             return ['ok' => false, 'resume' => 'Identifiant de tâche TASKFLOW invalide.'];
         }
-        unset($parametres['id']);
-        $tache = $this->taskFlow->modifierTache($id, $parametres);
+        $champs = array_filter(array_intersect_key($parametres, array_flip(['title', 'description', 'status', 'due_date', 'priority'])), filled(...));
+        if ($champs === []) {
+            return ['ok' => false, 'resume' => 'Rien à modifier : indique au moins un champ.'];
+        }
+        $tache = $this->taskFlow->modifierTache($id, $champs);
 
         return ['ok' => true, 'resume' => "Tâche TASKFLOW #{$id} mise à jour.", 'tache' => $tache];
     }

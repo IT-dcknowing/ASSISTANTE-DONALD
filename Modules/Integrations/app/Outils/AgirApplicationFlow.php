@@ -66,8 +66,8 @@ class AgirApplicationFlow implements OutilDonalde
         try {
             ['methode' => $methode, 'chemin' => $chemin, 'donnees' => $donnees] = $this->flow->normaliser($methode, $chemin, $donnees);
 
-            if ($methode !== 'GET' && $this->contexte->messageUtilisateurId() === null) {
-                return ['ok' => false, 'resume' => 'Hors d’une discussion, les applications Flow sont en lecture seule.'];
+            if ($methode !== 'GET' && $this->contexte->ordreDuProprietaire() === null) {
+                return ['ok' => false, 'resume' => 'Sans ordre du propriétaire dans la discussion, les applications Flow sont en lecture seule.'];
             }
 
             if ($this->flow->estDestructive($methode, $chemin, $donnees)) {

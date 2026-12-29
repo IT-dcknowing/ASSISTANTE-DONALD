@@ -49,6 +49,7 @@ Désactiver un module dans `modules_statuses.json` retire proprement son menu, s
 | Finances | Paiement à échéance, mouvements à valider | Ouvrir Finances (aucune action sur l'argent) |
 | Réunions | Actions d'un compte rendu non lancées | Créer les tâches |
 | WhatsApp | Dernier mot au correspondant depuis 48 h | En faire une tâche |
+| Équipe | Tâches en retard ou à valider dans TASKFLOW, relève interrompue | Relancer dans TASKFLOW |
 | Plan de match | Projet sans étape datée ou en retard, habitude manquée | En faire une tâche, pointer |
 
 Rien n'est exécuté sans un clic sur l'écran ou un ordre dans la discussion (`points_a_suivre`, `traiter_point_a_suivre`).
@@ -68,7 +69,7 @@ Rien n'est exécuté sans un clic sur l'écran ou un ordre dans la discussion (`
 | **Courriels** | Relève IMAP en lecture seule toutes les 5 min ; chaque message est lu une fois : résumé, catégorie, urgence, ce qui est attendu, échéance, signal d'alerte, message suspect ; propositions à accepter ; demandes closes quand la réponse est vue dans les messages envoyés | `lire_courriels`, `lire_contenu_courriel`, `traiter_courriel`, `traiter_proposition_courriel` |
 | **Assistant** | Discussion écrite et vocale, mode mains libres, mémoire des conversations, voix clonée, consignes de prudence | Boucle d'outils (20 tours max) |
 | **Rituels** | Briefing 7h, relances toutes les 2h de 9h à 17h, rapport 18h30, préparation 21h ; envoi en notification et e-mail | — |
-| **Integrations** | Webhook WhatsApp (propriétaire uniquement, signature vérifiée, notes vocales transcrites), connecteur TaskFlow en lecture, écran « Connexions » | `consulter_taskflow` |
+| **Integrations** | Webhook WhatsApp (propriétaire uniquement, signature vérifiée, notes vocales transcrites), TaskFlow (tâches, relances), suivi de l’équipe et rapport hebdomadaire (`donalde:equipe`), écran « Connexions » | `consulter_taskflow`, `creer_tache_taskflow`, `suivi_equipe` |
 
 | **Tiers** | Base clients, fournisseurs, prospects, partenaires (RCCM, NCC, contact, délai de paiement), historique des échanges, coordonnées bancaires chiffrées | `rechercher_tiers` |
 | **Administration** | Espace super admin (rôle + 2FA + confirmation) : connexions chiffrées réglables à chaud, utilisateurs par invitation, journal d'audit vérifiable, applications Flow (TaskFlow, CellFlow, RHFlow, ContaFlow) | — |
@@ -101,7 +102,8 @@ En production, une seule tâche cron : `* * * * * cd /chemin && php artisan sche
 | Voix clonée | `ELEVENLABS_API_KEY` puis `php artisan donalde:voix:cloner` → `ELEVENLABS_VOICE_ID` | La voix de référence est dans `Modules/Assistant/resources/voix/`. **Cloner une voix exige le consentement écrit de la personne enregistrée.** |
 | Google Agenda | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `GOOGLE_CALENDAR_*` | Synchro des rendez-vous par pôle |
 | WhatsApp | `WHATSAPP_*` ; webhook `https://votre-domaine/passerelle/webhooks/whatsapp (préfixe DONALDE_CHEMIN_API)` | Parler à Donald depuis WhatsApp |
-| TaskFlow | `TASKFLOW_URL`, `TASKFLOW_TOKEN` (Sanctum, lecture seule) | Dossiers du cabinet dans les briefings |
+| TaskFlow | `TASKFLOW_URL`, `TASKFLOW_TOKEN` (voir GUIDE-API-APPLICATIONS-FLOW.md) | Tâches du cabinet, écran Équipe, rapport du vendredi |
+| GP-Flow | `GPFLOW_URL`, `GPFLOW_TOKEN` | Pointages dans le rapport de l’équipe |
 | E-mail | `MAIL_*` (SMTP LWS) | Briefings par mail |
 
 L'écran **Connexions** indique ce qui est branché.

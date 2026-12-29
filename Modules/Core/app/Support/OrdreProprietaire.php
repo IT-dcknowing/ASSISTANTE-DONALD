@@ -37,6 +37,25 @@ final class OrdreProprietaire
     }
 
     /**
+     * « Relance Awa », « relance-les », « relance toute l'équipe » : ordre de relancer
+     * cette personne avec le message proposé. Un autre nom ne vaut pas pour elle.
+     */
+    public function demandeRelance(string $nom): bool
+    {
+        $texte = self::normaliser($this->texte);
+        if (str_contains($this->texte, '?') || preg_match(self::RESERVES, $texte) === 1
+            || preg_match('/^'.self::POLITESSE.'(?:relance|relancer|relancez)\b(.*)$/', $texte, $morceaux) !== 1) {
+            return false;
+        }
+
+        $cible = trim($morceaux[1]);
+        $mots = array_filter(explode(' ', self::normaliser($nom)), fn (string $mot): bool => strlen($mot) >= 3);
+
+        return preg_match('/^(?:le|la|les|(?:les )?tous|toutes|tout le monde|(?:toute )?l equipe)(?: maintenant| directement| stp| svp)*$/', $cible) === 1
+            || array_intersect($mots, explode(' ', $cible)) !== [];
+    }
+
+    /**
      * Ordre complet dans une seule phrase : « Envoie un SMS à Koné : je serai en retard. »
      * Le canal et le destinataire sont dans la consigne, le texte est dicté mot pour mot.
      *

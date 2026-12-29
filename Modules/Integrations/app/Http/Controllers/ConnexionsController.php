@@ -27,7 +27,7 @@ class ConnexionsController extends Controller
         foreach (config('integrations.applications', []) as $application) {
             $connexions[] = [
                 'nom' => $application['nom'],
-                'role' => $application['role'].($application['disponible'] ? ' · lecture seule' : ' · bientôt'),
+                'role' => $application['role'].($application['disponible'] ? '' : ' · bientôt'),
                 'actif' => $application['disponible'] && filled($application['url']) && filled($application['jeton']),
             ];
         }

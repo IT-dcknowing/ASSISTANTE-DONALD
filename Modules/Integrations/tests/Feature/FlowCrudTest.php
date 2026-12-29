@@ -36,8 +36,9 @@ class FlowCrudTest extends TestCase
 
     public function test_lire_creer_et_modifier_sans_confirmation(): void
     {
+        $this->ecrit('Crée la tâche Déclaration CNPS, puis marque-la terminée');
         Http::fake([
-            'https://taskflow.exemple.com/api/tasks*' => Http::sequence()
+            'https://taskflow.exemple.com/api/donald/tasks*' => Http::sequence()
                 ->push(['data' => ['id' => 10, 'title' => 'Déclaration CNPS']], 201)
                 ->push(['data' => [['id' => 10, 'title' => 'Déclaration CNPS', 'status' => 'open']]])
                 ->push(['data' => ['id' => 10, 'status' => 'done']]),
@@ -101,7 +102,7 @@ class FlowCrudTest extends TestCase
 
     public function test_supprimer_une_tache_taskflow_en_deux_temps(): void
     {
-        Http::fake(['https://taskflow.exemple.com/api/tasks/10' => Http::response(['data' => ['id' => 10, 'title' => 'Déclaration CNPS']])]);
+        Http::fake(['https://taskflow.exemple.com/api/donald/tasks/10' => Http::response(['data' => ['id' => 10, 'title' => 'Déclaration CNPS']])]);
         $outil = app(SupprimerTacheTaskFlow::class);
 
         $this->ecrit('Supprime la tâche 10');
@@ -118,9 +119,13 @@ class FlowCrudTest extends TestCase
         $this->assertFalse($this->agir('POST', '/api/clients', ['nom' => 'X'])['ok']);
         $this->assertFalse($this->agir('DELETE', '/api/clients/12')['ok']);
         $this->assertFalse(app(SupprimerTacheTaskFlow::class)->executer(['id' => 10])['ok']);
+        $this->assertFalse(app(CreerTacheTaskFlow::class)->executer(['title' => 'X'])['ok']);
+        $this->assertFalse(app(ModifierTacheTaskFlow::class)->executer(['id' => 10, 'status' => 'done'])['ok']);
 
         $this->ecrit('Supprime le client 12', Role::Collaborateur);
+        $this->assertFalse($this->agir('POST', '/api/clients', ['nom' => 'X'])['ok']);
         $this->assertFalse($this->agir('DELETE', '/api/clients/12')['ok']);
+        $this->assertFalse(app(CreerTacheTaskFlow::class)->executer(['title' => 'X'])['ok']);
         Http::assertNothingSent();
     }
 
