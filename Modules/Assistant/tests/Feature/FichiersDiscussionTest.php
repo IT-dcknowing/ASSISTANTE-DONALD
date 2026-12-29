@@ -18,6 +18,7 @@ use Modules\Assistant\Services\ExecuteurOutils;
 use Modules\Assistant\Services\MoteurClaude;
 use Modules\Assistant\Services\PiecesJointes;
 use Modules\Assistant\Services\SuiviReponse;
+use Modules\Assistant\Tests\Concerns\FluxSimule;
 use Modules\Core\Enums\Role;
 use Modules\Core\Support\ContexteOutils;
 use Modules\Taches\Models\Tache;
@@ -65,7 +66,7 @@ class FichiersDiscussionTest extends TestCase
                 if (! str_starts_with($chemin, '/v1/files')) {
                     $this->test->requetes[] = json_decode((string) $request->getBody(), true);
 
-                    return array_shift($this->test->reponses) ?? MoteurClaudeTest::message([['type' => 'text', 'text' => 'Bien reçu.']]);
+                    return FluxSimule::pour($request, array_shift($this->test->reponses) ?? MoteurClaudeTest::message([['type' => 'text', 'text' => 'Bien reçu.']]));
                 }
 
                 $this->test->fichiersApi[] = $request->getMethod().' '.$chemin;

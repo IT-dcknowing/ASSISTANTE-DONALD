@@ -142,7 +142,7 @@ class AssistantController extends Controller
 
         return response()->json(match (true) {
             $reponse !== null => ['fini' => true, 'message' => Presentation::message($reponse)],
-            $etat !== null => ['fini' => false, 'etape' => $etat['etape'], 'secondes' => max(0, time() - $etat['debut'])],
+            $etat !== null => ['fini' => false, 'etape' => $etat['etape'], 'secondes' => max(0, time() - $etat['debut']), 'fil' => $etat['fil']],
             default => ['fini' => true, 'message' => null],
         });
     }

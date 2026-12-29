@@ -62,8 +62,9 @@ class Conversation extends Model
      *
      * @param  list<array<string, mixed>>  $actions
      * @param  list<array{nom: string, chemin: string, mime: string}>  $pieces
+     * @param  ?array{lignes: list<array{type: string, texte: string}>, secondes: int}  $reflexion
      */
-    public function ajouter(string $role, string $contenu, array $actions = [], ?int $entree = null, ?int $sortie = null, array $pieces = []): Message
+    public function ajouter(string $role, string $contenu, array $actions = [], ?int $entree = null, ?int $sortie = null, array $pieces = [], ?array $reflexion = null): Message
     {
         $this->touch();
 
@@ -72,6 +73,7 @@ class Conversation extends Model
             'contenu' => $contenu,
             'pieces' => $pieces ?: null,
             'actions' => $actions ?: null,
+            'reflexion' => $reflexion,
             'jetons_entree' => $entree,
             'jetons_sortie' => $sortie,
         ]);
