@@ -14,6 +14,7 @@ Route::middleware(['auth', 'can:lire-courriels'])->prefix('courriels')->name('co
     Route::post('/propositions/{proposition}', [CourrielsController::class, 'decider'])->whereNumber('proposition')->name('proposition');
     Route::get('/{courriel}/pieces/{index}', [CourrielsController::class, 'telechargerPiece'])->whereNumber(['courriel', 'index'])->name('piece');
     Route::post('/relever', [CourrielsController::class, 'relever'])->middleware('throttle:6,1')->name('relever');
+    Route::post('/remonter', [CourrielsController::class, 'remonter'])->middleware('throttle:6,1')->name('remonter');
     Route::post('/synthese', [CourrielsController::class, 'synthetiser'])->middleware('throttle:20,1')->name('synthese');
 });
 

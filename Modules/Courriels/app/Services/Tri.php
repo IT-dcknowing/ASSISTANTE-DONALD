@@ -3,6 +3,7 @@
 namespace Modules\Courriels\Services;
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -29,15 +30,18 @@ use Throwable;
  */
 class Tri
 {
+    /** Messages lus par Claude à chaque passage. */
+    public const PAR_PASSAGE = 20;
+
     /** Nombre de réponses inexploitables avant de renoncer à analyser un message. */
-    private const ESSAIS_MAX = 3;
+    public const ESSAIS_MAX = 3;
 
     /** Pannes d'affilée du moteur avant d'arrêter le passage. */
     private const PANNES_MAX = 2;
 
     private const PROPOSITIONS_MAX = 3;
 
-    public function __construct(private Resumeur $resumeur, private Documents $documents) {}
+    public function __construct(private Resumeur $resumeur, private Documents $documents, private Classement $classement) {}
 
     /**
      * Analyse les courriels récents qui ne l'ont pas encore été, du plus récent
@@ -45,21 +49,50 @@ class Tri
      *
      * @return int Nombre de courriels analysés
      */
-    public function trierEnAttente(int $limite = 20): int
+    public function trierEnAttente(int $limite = self::PAR_PASSAGE): int
     {
         if (! $this->resumeur->estDisponible()) {
             return 0;
         }
 
-        $reste = (int) config('courriels.analyse.maximum_par_jour', 150) - Courriel::query()->where('analyse_le', '>=', today())->count();
-        $courriels = Courriel::query()
+        $reste = (int) config('courriels.analyse.maximum_par_jour', 150) - Courriel::query()->where('analyse_le', '>=', today())->where('ancien', false)->count();
+
+        return $this->analyser(Courriel::query()
             ->whereNull('analyse_le')
             ->where('analyse_essais', '<', self::ESSAIS_MAX)
             ->recusDepuis((int) config('courriels.analyse.jours', 7))
             ->latest('recu_le')
             ->limit(max(0, min($limite, $reste)))
-            ->get();
+            ->get());
+    }
 
+    /**
+     * Fait lire les anciens messages repris en arrière, du plus récent au plus
+     * ancien. Leur plafond du jour est à part : le passé ne prend jamais la
+     * place des messages qui arrivent.
+     *
+     * @return int Nombre de courriels analysés
+     */
+    public function trierAnciens(int $limite = self::PAR_PASSAGE): int
+    {
+        if (! $this->resumeur->estDisponible()) {
+            return 0;
+        }
+
+        foreach (Reprise::aExpliquer()->where('automatique', true)->latest('recu_le')->limit(300)->get() as $courriel) {
+            if (($categorie = $this->classement->sansLecture($courriel)) !== null) {
+                $courriel->update(['categorie' => $categorie, 'analyse_le' => now()]);
+            }
+        }
+
+        return $this->analyser(Reprise::aExpliquer()->latest('recu_le')->limit(max(0, min($limite, Reprise::resteAExpliquerAujourdhui())))->get());
+    }
+
+    /**
+     * @param  Collection<int, Courriel>  $courriels
+     */
+    private function analyser(Collection $courriels): int
+    {
         $analyses = 0;
         $pannes = 0;
         foreach ($courriels as $courriel) {
@@ -150,8 +183,8 @@ class Tri
     private function documentsDuJour(Courriel $courriel): array
     {
         $documents = $this->documents->pour($courriel);
-        $reste = (int) config('courriels.documents.maximum_par_jour', 60)
-            - ($documents === [] ? 0 : (int) Courriel::query()->where('analyse_le', '>=', today())->sum('documents_lus'));
+        $reste = (int) ($courriel->ancien ? config('courriels.reprise.documents_par_jour', 30) : config('courriels.documents.maximum_par_jour', 60))
+            - ($documents === [] ? 0 : (int) Courriel::query()->where('analyse_le', '>=', today())->where('ancien', $courriel->ancien)->sum('documents_lus'));
 
         foreach ($documents as $document) {
             if ($document->estLisible() && --$reste < 0) {
@@ -241,13 +274,11 @@ class Tri
             $reperes[] = "Contact de l'application : {$contact->nom} (".mb_strtolower(Contact::RELATIONS[$contact->relation] ?? $contact->relation).').';
         }
 
-        $correction = Courriel::query()
-            ->where('expediteur_email', $courriel->expediteur_email)
-            ->where('categorie_corrigee', true)
-            ->latest('recu_le')
-            ->first();
-        if ($correction?->categorie !== null) {
-            $reperes[] = "Constant a lui-même classé un message précédent de cet expéditeur dans « {$correction->categorie->value} » : garde cette catégorie sauf raison évidente.";
+        $regle = $this->classement->regle($courriel->expediteur_email);
+        if ($regle !== null) {
+            $reperes[] = "Constant a décidé que cet expéditeur se classe dans « {$regle->value} » : garde cette catégorie.";
+        } elseif (Classement::estUnRobot($courriel)) {
+            $reperes[] = 'Adresse ou en-têtes d’un envoi automatique : ce n’est ni un client, ni un collaborateur, ni un partenaire.';
         }
 
         return $reperes;
@@ -259,7 +290,7 @@ class Tri
      */
     private function ranger(Courriel $courriel, array $analyse, array $documents): void
     {
-        $categorie = CategorieCourriel::tryFrom($this->texte($analyse['categorie'] ?? null, 30)) ?? CategorieCourriel::Automatique;
+        $categorie = $this->classement->verifier($courriel, CategorieCourriel::tryFrom($this->texte($analyse['categorie'] ?? null, 30)) ?? CategorieCourriel::Automatique);
         $attendu = $categorie->estSansSuite() ? AttenduCourriel::Rien : (AttenduCourriel::tryFrom($this->texte($analyse['attendu'] ?? null, 20)) ?? AttenduCourriel::Rien);
         $signal = $categorie->estSansSuite() ? null : SignalCourriel::tryFrom($this->texte($analyse['signal'] ?? null, 20));
         $suspect = ($analyse['suspect'] ?? false) === true;

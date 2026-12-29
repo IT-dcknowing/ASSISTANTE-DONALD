@@ -51,14 +51,7 @@ class Releve
             ini_set('memory_limit', '512M');
         }
 
-        /** @var list<array{0: BoiteMail, 1: ?BoiteMailConfig}> $boites */
-        $boites = $this->boite->estConfiguree() ? [[$this->boite, null]] : [];
-        foreach (BoiteMailConfig::query()->where('actif', true)->where('en_attente', false)->get() as $boiteConfig) {
-            if ($boiteConfig->aUnAcces() && ! $this->attendUneReconnexion($boiteConfig)) {
-                $boites[] = [$this->boites->lecteur($boiteConfig), $boiteConfig];
-            }
-        }
-
+        $boites = $this->lecteurs();
         $total = 0;
         $lues = 0;
         $panne = null;
@@ -90,6 +83,23 @@ class Releve
         }
 
         return $total;
+    }
+
+    /**
+     * Boîtes à lire : la principale si elle est réglée, puis les boîtes actives qui ont un accès.
+     *
+     * @return list<array{0: BoiteMail, 1: ?BoiteMailConfig}>
+     */
+    public function lecteurs(bool $memeRefusees = false): array
+    {
+        $boites = $this->boite->estConfiguree() ? [[$this->boite, null]] : [];
+        foreach (BoiteMailConfig::query()->where('actif', true)->where('en_attente', false)->get() as $boiteConfig) {
+            if ($boiteConfig->aUnAcces() && ($memeRefusees || ! $this->attendUneReconnexion($boiteConfig))) {
+                $boites[] = [$this->boites->lecteur($boiteConfig), $boiteConfig];
+            }
+        }
+
+        return $boites;
     }
 
     private function attendUneReconnexion(BoiteMailConfig $boite): bool
@@ -186,7 +196,7 @@ class Releve
      * @param  array{uid: int, brut: string}  $message
      * @return bool vrai si un nouveau courriel a été rangé
      */
-    private function ranger(array $message, string $dossier, ?BoiteMailConfig $boiteConfig): bool
+    public function ranger(array $message, string $dossier, ?BoiteMailConfig $boiteConfig): bool
     {
         if (Courriel::query()->where('dossier', $dossier)->where('uid', $message['uid'])->exists()) {
             return false;
@@ -213,7 +223,8 @@ class Releve
             $courriel = Courriel::query()->create([
                 ...$donnees,
                 ...$place,
-                'recu_le' => $donnees['recu_le'] ?? now(),
+                'recu_le' => $recuLe = $donnees['recu_le'] ?? now(),
+                'ancien' => $recuLe->lt(today()->subDays((int) config('courriels.analyse.jours', 7))),
                 'extrait' => Str::limit((string) preg_replace('/\s+/u', ' ', $donnees['corps']), 290),
             ]);
         } catch (Throwable $exception) {

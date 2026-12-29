@@ -42,6 +42,21 @@ return [
     ],
 
     /*
+    | Relecture en arrière d'une boîte (mois en cours, deux mois au plus) :
+    | messages reçus relus par boîte à chaque passage de dix minutes, et temps
+    | donné à l'ensemble. Le nombre de messages expliqués par jour se règle dans
+    | l'écran Réglages (courriels.reprise_par_jour).
+    | Un ancien envoi en nombre, sans document, est rangé sans être lu par
+    | Claude, sauf s'il vient d'un organisme de cette liste (administration, banque).
+    */
+    'reprise' => [
+        'par_passage' => (int) env('COURRIELS_REPRISE_PAR_PASSAGE', 60),
+        'secondes' => (int) env('COURRIELS_REPRISE_SECONDES', 150),
+        'documents_par_jour' => (int) env('COURRIELS_REPRISE_DOCUMENTS_JOUR', 30),
+        'toujours_lire' => ['gouv', 'impot', 'dgi', 'cnps', 'fdfp', 'cnam', 'douane', 'tresor', 'banque', 'bank', 'cga', 'oec'],
+    ],
+
+    /*
     | Lecture par Claude : un seul appel par message, jamais répété. Les
     | messages reçus il y a plus de N jours ne sont pas analysés, et le nombre
     | d'analyses par jour est plafonné (maîtrise du coût de l'API).

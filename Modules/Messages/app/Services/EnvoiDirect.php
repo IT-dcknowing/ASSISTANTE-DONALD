@@ -22,8 +22,6 @@ use Modules\Tiers\Models\Tiers;
  */
 class EnvoiDirect
 {
-    private const LIBELLES = ['sms' => 'SMS', 'whatsapp' => 'WhatsApp'];
-
     /** Correspondants du carnet : [nom, numéro]. */
     private ?Collection $carnet = null;
 
@@ -39,10 +37,6 @@ class EnvoiDirect
         if ($ordre === null) {
             return ['ok' => false, 'resume' => 'Envoi refusé : seul un ordre du propriétaire, donné dans la discussion, permet d’envoyer un message.'];
         }
-        if (! $this->expedition->estConfiguree($canal)) {
-            return ['ok' => false, 'resume' => self::LIBELLES[$canal].' n’est pas encore configuré dans la console Super Admin.'];
-        }
-
         $numero = self::numero($destinataire);
         $texte = trim($texte);
 
@@ -63,6 +57,18 @@ class EnvoiDirect
 
         $envoi = $this->enregistrer($canal, $numero, $texte);
 
+        // Canal pas encore relié : le message attend, tel quel, d'être relu quand il le sera.
+        if (! $this->expedition->estConfiguree($canal)) {
+            return [
+                'ok' => false,
+                'garde' => true,
+                'envoi_id' => $envoi->id,
+                'resume' => Expedition::pasPret($canal)." Pour {$envoi->destinataire()} : « {$texte} »",
+                'lien' => route('messages.index'),
+                'consigne' => 'PAS envoyé. Dis que la configuration n’est pas terminée et que le message est gardé, prêt à relire ; ne demande pas « Je l’envoie ? » et n’annonce aucune date.',
+            ];
+        }
+
         if ($ordre->dicteEnvoi($canal, $texte, fn (string $consigne): bool => $this->designe($consigne, $numero))) {
             return $this->expedier($envoi);
         }
@@ -71,7 +77,7 @@ class EnvoiDirect
             'ok' => false,
             'a_valider' => true,
             'envoi_id' => $envoi->id,
-            'resume' => 'À confirmer — '.self::LIBELLES[$canal]." à {$envoi->destinataire()} : « {$texte} »",
+            'resume' => 'À confirmer — '.Expedition::LIBELLES[$canal]." à {$envoi->destinataire()} : « {$texte} »",
             'consigne' => 'PAS encore envoyé. Montre le destinataire et le texte exact, demande « Je l’envoie ? », puis, dès que l’utilisateur répond oui, rappelle cet outil avec envoi_id : le message partira aussitôt.',
         ];
     }
@@ -136,7 +142,7 @@ class EnvoiDirect
             'canal' => $canal,
             'destinataire_nom' => $this->carnet()->firstWhere('numero', $numero)['nom'] ?? null,
             'destinataire_adresse' => $numero,
-            'objet' => self::LIBELLES[$canal],
+            'objet' => Expedition::LIBELLES[$canal],
             'corps' => $texte,
             'statut' => StatutEnvoi::AValider,
             'prepare_par' => 'donalde',

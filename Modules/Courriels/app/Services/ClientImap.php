@@ -5,6 +5,7 @@ namespace Modules\Courriels\Services;
 use Closure;
 use Illuminate\Support\Carbon;
 use Modules\Courriels\Contracts\BoiteAvecEnvoyes;
+use Modules\Courriels\Contracts\BoiteAvecHistorique;
 use Modules\Courriels\Contracts\BoiteMail;
 use Modules\Courriels\Exceptions\AccesRefuse;
 use Modules\Courriels\Exceptions\ServeurInjoignable;
@@ -15,7 +16,7 @@ use RuntimeException;
  * LOGIN ou XOAUTH2, EXAMINE, UID SEARCH, UID FETCH BODY.PEEK[] (le message reste
  * non lu), LOGOUT. Aucune commande d'écriture (STORE, COPY, EXPUNGE…) n'est émise.
  */
-class ClientImap implements BoiteAvecEnvoyes, BoiteMail
+class ClientImap implements BoiteAvecEnvoyes, BoiteAvecHistorique, BoiteMail
 {
     private const OCTETS_PAR_PASSAGE = 30_000_000;
 
@@ -170,9 +171,47 @@ class ClientImap implements BoiteAvecEnvoyes, BoiteMail
 
             $messages = [];
             foreach ($uids as $uid) {
-                $reponse = $this->commande("UID FETCH {$uid} (BODY.PEEK[HEADER.FIELDS (DATE TO CC SUBJECT IN-REPLY-TO REFERENCES)])");
-                if (isset($reponse['litteraux'][0])) {
-                    $messages[] = ['uid' => $uid, 'entetes' => $reponse['litteraux'][0]];
+                if (($entetes = $this->recupererEntetes($uid)) !== null) {
+                    $messages[] = ['uid' => $uid, 'entetes' => $entetes];
+                }
+            }
+
+            return $messages;
+        } finally {
+            $this->fermer();
+        }
+    }
+
+    public function reprendre(Carbon $depuis, Closure $choisir, int $secondes, bool $envoyes = false): ?array
+    {
+        if (! $this->estConfiguree()) {
+            throw new RuntimeException('Boîte mail non configurée.');
+        }
+
+        $fin = microtime(true) + $secondes;
+        $this->ouvrir();
+
+        try {
+            $this->authentifier();
+            $dossier = $envoyes ? $this->dossierEnvoyes() : $this->dossier();
+            if ($dossier === null) {
+                return null;
+            }
+            $this->commande('EXAMINE '.$this->chaine($dossier));
+
+            $messages = [];
+            $octets = 0;
+            foreach ($choisir($this->rechercher('SINCE '.$depuis->format('d-M-Y'))) as $uid) {
+                try {
+                    $brut = $envoyes ? $this->recupererEntetes($uid) : $this->recuperer($uid);
+                } catch (RuntimeException $exception) {
+                    // Ce qui est déjà lu compte ; le message qui bloque sera retenté en premier.
+                    return $messages !== [] ? $messages : throw $exception;
+                }
+                $messages[] = ['uid' => $uid, 'brut' => $brut];
+                $octets += strlen((string) $brut);
+                if ($octets >= self::OCTETS_PAR_PASSAGE || microtime(true) >= $fin) {
+                    break;
                 }
             }
 
@@ -300,6 +339,11 @@ class ClientImap implements BoiteAvecEnvoyes, BoiteMail
         sort($uids);
 
         return array_values(array_unique($uids));
+    }
+
+    private function recupererEntetes(int $uid): ?string
+    {
+        return $this->commande("UID FETCH {$uid} (BODY.PEEK[HEADER.FIELDS (DATE TO CC SUBJECT IN-REPLY-TO REFERENCES)])")['litteraux'][0] ?? null;
     }
 
     private function recuperer(int $uid): ?string

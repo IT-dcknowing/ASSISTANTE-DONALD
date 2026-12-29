@@ -104,8 +104,10 @@ class CourrielsASuivre implements SourceDePoints
         $haute = $courriel->urgence === UrgenceCourriel::Haute;
 
         return match (true) {
+            $courriel->ancien && $courriel->echeance_le?->lt(today()) === true => null,
             $courriel->echeance_le !== null => $courriel->echeance_le->copy()->subDays($haute ? 3 : 1)->startOfDay(),
-            $courriel->urgence === UrgenceCourriel::Basse => null,
+            // Un mail repris en arrière et sans échéance est listé, sans sonner : il attend depuis longtemps déjà.
+            $courriel->urgence === UrgenceCourriel::Basse, $courriel->ancien => null,
             default => $courriel->recu_le?->copy()->addHours($haute ? intdiv($delai + 1, 2) : $delai),
         };
     }
