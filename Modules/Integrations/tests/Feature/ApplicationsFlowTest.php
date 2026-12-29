@@ -15,6 +15,7 @@ use Modules\Core\Support\ContexteOutils;
 use Modules\Integrations\Outils\AgirApplicationFlow;
 use Modules\Integrations\Services\CatalogueSuite;
 use Modules\Integrations\Services\LiaisonSuite;
+use Modules\Integrations\Services\PointagesFlow;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -48,7 +49,7 @@ class ApplicationsFlowTest extends TestCase
         $this->app->useEnvironmentPath("{$this->serveur}/donalde");
         putenv("HOME={$this->serveur}");
         foreach (array_keys(app(CatalogueSuite::class)->toutes()) as $cle) {
-            config(["integrations.ponts.{$cle}" => ['dossier' => null, 'compte' => 0, 'entreprise' => 0, 'droits' => 'lire,ecrire,supprimer', 'adresse' => null, 'php' => $this->php(), 'delai' => 10]]);
+            config(["integrations.ponts.{$cle}" => ['vue_ensemble' => (bool) config("integrations.ponts.{$cle}.vue_ensemble"), 'dossier' => null, 'compte' => 0, 'entreprise' => 0, 'droits' => 'lire,ecrire,supprimer', 'adresse' => null, 'php' => $this->php(), 'delai' => 10]]);
         }
     }
 
@@ -62,7 +63,7 @@ class ApplicationsFlowTest extends TestCase
     public function test_chaque_demande_du_catalogue_a_sa_fonction_et_son_droit(): void
     {
         $dossier = module_path('Integrations', 'suite/acces');
-        foreach (['Refus', 'Acces', 'AccesRh', 'Selflow', 'Comptaflow', 'Rhflow', 'Gpflow'] as $classe) {
+        foreach (['Refus', 'Acces', 'PointagesDuSocle', 'AccesRh', 'Selflow', 'Comptaflow', 'Rhflow', 'Gpflow'] as $classe) {
             require_once "{$dossier}/{$classe}.php";
         }
 
@@ -87,7 +88,7 @@ class ApplicationsFlowTest extends TestCase
         $this->artisan('donalde:relier', ['application' => 'SelFlow', '--adresse' => 'https://selflow.exemple.com'])
             ->expectsOutputToContain("Dossier trouvé : {$bon}")
             ->expectsOutputToContain('Compte Constant')
-            ->expectsQuestion('Le numéro du compte du propriétaire, ou un nom à chercher (Entrée pour arrêter)', '25')
+            ->expectsQuestion('Le numéro du compte à relier, ou un nom de personne ou d’entreprise à chercher (Entrée pour arrêter)', '25')
             ->expectsQuestion(self::ENTREPRISE, 'ivoire')
             ->expectsOutputToContain('2. SARL IVOIRE')
             ->expectsQuestion(self::ENTREPRISE, '2')
@@ -115,7 +116,7 @@ class ApplicationsFlowTest extends TestCase
         $this->artisan('donalde:relier', ['numero' => '404'] + $options)->expectsOutputToContain('Rien n’a été écrit. Aucun compte')->assertFailed();
         $this->artisan('donalde:relier', ['--entreprise' => '7'] + $options)->expectsOutputToContain('ne voit pas l’entreprise n° 7')->assertFailed();
         $this->artisan('donalde:relier', ['--dossier' => $copie] + $options)->expectsConfirmation('Voulez-vous quand même relier cette copie ? (oui ou non)', 'no')->assertFailed();
-        $this->artisan('donalde:relier', ['--dossier' => $this->serveur] + $options)->expectsOutputToContain('n’est pas celui de SelFlow')->assertFailed();
+        $this->artisan('donalde:relier', ['--dossier' => $this->serveur] + $options)->expectsOutputToContain('n’est pas celui de SelFlow. Il y manque : artisan')->assertFailed();
         $this->artisan('donalde:relier', ['--adresse' => 'http://selflow.exemple.com'] + $options)->assertFailed();
         $this->artisan('donalde:relier', ['application' => 'taxflow'])->expectsOutputToContain('Application inconnue')->assertFailed();
         $this->assertSame($avant, $this->contenu());
@@ -155,6 +156,37 @@ class ApplicationsFlowTest extends TestCase
         $this->assertSame([], $this->appels());
     }
 
+    public function test_on_cherche_par_l_entreprise_et_on_voit_ou_sont_les_pointages(): void
+    {
+        $dossier = $this->application('public_html/rhflow-gp', 'https://gp.exemple.com', 'gpflow');
+        $this->artisan('donalde:relier', ['application' => 'gpflow', '--nom' => 'DC KNOWING', '--dossier' => $dossier])
+            ->expectsQuestion('Le numéro du compte à relier, ou un nom de personne ou d’entreprise à chercher (Entrée pour arrêter)', '25')
+            ->expectsQuestion(self::ENTREPRISE, '')
+            ->expectsConfirmation('Donalde agira au nom de Compte 25 dans GP Flow. Est-ce le bon compte ? (oui ou non)', 'yes')
+            ->expectsOutputToContain('Pointages : dernier le 29/12/2026, 40 sur les 30 derniers jours.')
+            ->assertSuccessful();
+        $this->assertSame(['DC KNOWING'], $this->appels()[0]['donnees']['mots']);
+        $this->artisan('donalde:relier', ['application' => 'gpflow'])->expectsOutputToContain('GP Flow est déjà relié.')->assertSuccessful();
+    }
+
+    public function test_la_vue_d_ensemble_ne_concerne_que_selflow(): void
+    {
+        foreach (['cellflow' => true, 'contaflow' => false] as $cle => $attendu) {
+            $this->relie($cle);
+            app(LiaisonSuite::class)->controler($cle);
+            $this->assertSame($attendu, collect($this->appels())->last()['vue_ensemble']);
+        }
+    }
+
+    public function test_les_pointages_viennent_de_rh_flow_quand_il_est_seul_relie(): void
+    {
+        $this->assertSame('gpflow', app(PointagesFlow::class)->application());
+        $this->relie('rhflow');
+        $this->assertSame('rhflow', app(PointagesFlow::class)->application());
+        $this->relie('gpflow');
+        $this->assertSame('gpflow', app(PointagesFlow::class)->application());
+    }
+
     public function test_le_refus_de_l_application_arrive_en_clair(): void
     {
         $this->relie('cellflow', 404);
@@ -185,7 +217,7 @@ class ApplicationsFlowTest extends TestCase
 
         $this->actingAs(User::factory()->create(['role' => Role::SuperAdmin, 'actif' => true]))->withSession([ExigerConfirmationRecente::CLE => time()]);
         $reponse = $this->get($page)->assertOk();
-        foreach (['TaskFlow', 'SelFlow', 'ComptaFlow', 'RH Flow', 'GP Flow', 'Tax Flow', 'Ce qui a été fait', 'Ressources utilisées', 'Configuration pas terminée', 'php artisan donalde:relier selflow'] as $texte) {
+        foreach (['TaskFlow', 'SelFlow', 'ComptaFlow', 'RH Flow', 'GP Flow', 'Ce qui a été fait', 'Ressources utilisées', 'Configuration pas terminée', 'php artisan donalde:relier selflow'] as $texte) {
             $reponse->assertSee($texte);
         }
         $this->post(route('admin.applications.verifier', 'cellflow'))->assertSessionHas('alerte', 'SelFlow : configuration pas terminée.');
@@ -236,10 +268,10 @@ class ApplicationsFlowTest extends TestCase
         return app(AgirApplicationFlow::class)->executer(['application' => $application, 'methode' => $methode, 'chemin' => $chemin, 'donnees' => $donnees]);
     }
 
-    private function application(string $chemin, ?string $adresse): string
+    private function application(string $chemin, ?string $adresse, string $cle = 'cellflow'): string
     {
         $dossier = "{$this->serveur}/{$chemin}";
-        foreach (['artisan', 'vendor/autoload.php', 'bootstrap/app.php', ...app(CatalogueSuite::class)->toutes()['cellflow']['reperes']] as $fichier) {
+        foreach (['artisan', 'vendor/autoload.php', 'bootstrap/app.php', ...app(CatalogueSuite::class)->toutes()[$cle]['reperes']] as $fichier) {
             File::ensureDirectoryExists(dirname("{$dossier}/{$fichier}"));
             touch("{$dossier}/{$fichier}");
         }
@@ -259,7 +291,7 @@ class ApplicationsFlowTest extends TestCase
                 file_put_contents(__DIR__.'/appels', json_encode($d)."\n", FILE_APPEND);
                 $corps = match (true) {
                     $d['methode'] === 'COMPTES' => ['data' => [['id' => 25, 'name' => 'Compte Constant', 'role' => 'Administrateur', 'company' => null]]],
-                    $d['chemin'] === '/api/donald/me' => ['name' => 'Compte '.$d['compte'], 'role' => 'Administrateur', 'company' => $d['entreprise'] === 2 ? 'SARL IVOIRE' : null, 'companies' => 3, 'all_companies' => true, 'droits' => $d['droits']],
+                    $d['chemin'] === '/api/donald/me' => ['name' => 'Compte '.$d['compte'], 'role' => 'Administrateur', 'company' => $d['entreprise'] === 2 ? 'SARL IVOIRE' : null, 'companies' => 3, 'all_companies' => true, 'app_companies' => $d['vue_ensemble'] ? 12 : null, 'droits' => $d['droits']] + ($d['application'] === 'gpflow' ? ['last_attendance' => '2026-12-29', 'attendance_30_days' => 40] : []),
                     $d['chemin'] === '/api/donald/companies' => ['data' => [['id' => 2, 'name' => 'SARL IVOIRE']]],
                     default => ['data' => ['id' => 3, 'name' => 'Essai']],
                 };

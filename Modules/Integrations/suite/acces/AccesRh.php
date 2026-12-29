@@ -5,6 +5,7 @@ namespace Donalde\Suite;
 use App\Http\Controllers\Api\DashboardApiController;
 use App\Models\Company;
 use App\Models\User;
+use App\Services\WeeklyAttendanceReportService;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -12,10 +13,11 @@ use Modules\Contracts\Models\Contract;
 use Modules\Employees\Models\Employee;
 use Modules\Leaves\Http\Controllers\LeavesController;
 use Modules\Leaves\Models\Leave;
+use Modules\Time\Models\Pointeuse;
 
 /**
  * Partie commune à RH Flow et GP Flow, bâtis sur le même socle : entreprises,
- * employés, contrats, congés. Aucun salaire ni compte bancaire ne sort.
+ * employés, contrats, congés, pointages. Aucun salaire ni compte bancaire ne sort.
  */
 abstract class AccesRh extends Acces
 {
@@ -31,7 +33,7 @@ abstract class AccesRh extends Acces
     public function comptes(array $mots): array
     {
         $requete = fn (): Builder => User::query()->whereIn('type', array_keys(self::TYPES));
-        $trouves = $mots === [] ? collect() : $this->rechercher($requete(), ['name', 'username', 'email'], implode(' ', $mots))->limit(20)->get();
+        $trouves = $mots === [] ? collect() : $this->chercherComptes($requete(), ['name', 'username', 'email'], 'company_id', $mots)->limit(50)->get();
         if ($trouves->isEmpty()) {
             $trouves = $requete()->where('type', 'super_admin')->limit(20)->get();
         }
@@ -80,6 +82,21 @@ abstract class AccesRh extends Acces
     protected function nomEntreprise(): string
     {
         return 'name';
+    }
+
+    /** Dit où les pointages sont vraiment tenus : les deux applications ont la même table. */
+    public function moi(array $donnees): array
+    {
+        $moi = parent::moi($donnees);
+        if (! $moi['company_id'] || ! class_exists(Pointeuse::class)) {
+            return $moi;
+        }
+        $pointages = Pointeuse::query()->where('company_id', $moi['company_id'])->where('auth_date', '<=', today()->toDateString());
+
+        return $moi + [
+            'last_attendance' => $this->jour((clone $pointages)->max('auth_date')),
+            'attendance_30_days' => (clone $pointages)->where('auth_date', '>=', today()->subDays(30)->toDateString())->count(),
+        ];
     }
 
     public function ensemble(array $donnees): array
@@ -175,6 +192,51 @@ abstract class AccesRh extends Acces
             'id' => $c->id, 'employe' => $c->employee?->name, 'type' => $c->type?->name, 'debut' => $this->jour($c->start_date), 'fin' => $this->jour($c->end_date),
             'jours_restants' => (int) today()->diffInDays(Carbon::parse($c->end_date)->startOfDay(), false), 'etat' => $c->status,
         ]) + ['company' => $this->libelleEntreprise($entreprise)];
+    }
+
+    /** Le calcul du rapport hebdomadaire de l'application quand elle l'a ; sinon {@see PointagesDuSocle}. */
+    public function pointages(array $donnees): array
+    {
+        $entreprise = $this->entrepriseVisee($donnees);
+        $d = $this->valider($donnees, $this->ciblage() + ['date' => ['nullable', 'date_format:Y-m-d']]);
+        $date = $d['date'] ?? today()->toDateString();
+        $calcul = class_exists(WeeklyAttendanceReportService::class) ? app(WeeklyAttendanceReportService::class) : new PointagesDuSocle;
+        $rapport = $calcul->buildReportData(Company::query()->findOrFail($entreprise), $date);
+        $aujourdhui = today()->toDateString();
+
+        return [
+            'data' => array_map(function (array $e) use ($aujourdhui): array {
+                // Le service compte absent un jour qui n'est pas encore venu, ou pas fini.
+                $jours = array_filter($e['days'], fn (array $j): bool => $j['date'] < $aujourdhui || ($j['date'] === $aujourdhui && $j['status_type'] === 'present'));
+                $nombre = fn (string $type): int => count(array_filter($jours, fn (array $j): bool => $j['status_type'] === $type));
+
+                return [
+                    'name' => $e['name'],
+                    'email' => $e['employee']->email,
+                    'present_days' => $e['present_days'],
+                    'late_days' => $e['late_days'],
+                    'late_minutes' => $e['late_minutes'],
+                    'justified_absences' => $nombre('justified_absence'),
+                    'unjustified_absences' => $nombre('unjustified_absence'),
+                    'incomplete_days' => count(array_filter($jours, fn (array $j): bool => $j['is_incomplete'] && $j['date'] < $aujourdhui)),
+                    'days' => array_values(array_map(fn (array $j): array => [
+                        'date' => $j['date'],
+                        'status' => match ($j['status_type']) {
+                            'present' => 'présent',
+                            'justified_absence' => 'absence justifiée',
+                            'unjustified_absence' => 'absent',
+                            'holiday' => 'férié',
+                            default => 'repos',
+                        },
+                        'arrival' => $j['arrival_time'] === '--:--' ? null : $j['arrival_time'],
+                        'departure' => $j['departure_time'] === '--:--' ? null : $j['departure_time'],
+                        'late_minutes' => $j['retard_minutes'],
+                    ], $jours)),
+                ];
+            }, $rapport['employees']),
+            'meta' => ['from' => $rapport['period']['start_date'], 'to' => $rapport['period']['end_date']],
+            'company' => $this->libelleEntreprise($entreprise),
+        ];
     }
 
     public function conges(array $donnees): array

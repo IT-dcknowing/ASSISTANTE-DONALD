@@ -29,7 +29,7 @@ class Selflow extends Acces
     public function comptes(array $mots): array
     {
         $requete = fn (): Builder => Utilisateur::query()->with('entreprise')->whereIn('role', ['superadmin', 'admin', 'admin_secondaire']);
-        $trouves = $mots === [] ? collect() : $this->rechercher($requete(), ['nom', 'prenom', 'email'], implode(' ', $mots))->limit(20)->get();
+        $trouves = $mots === [] ? collect() : $this->chercherComptes($requete(), ['nom', 'prenom', 'email'], 'entreprise_id', $mots)->limit(50)->get();
         if ($trouves->isEmpty()) {
             $trouves = $requete()->where('role', 'superadmin')->limit(20)->get();
         }
@@ -85,8 +85,11 @@ class Selflow extends Acces
     public function ensemble(array $donnees): array
     {
         $aujourdhui = today();
-        $entreprises = $this->visibles();
+        $entreprises = $this->suivies();
         $ids = (clone $entreprises)->select('id');
+        $duMois = Vente::query()->whereIn('point_de_vente_id', PointDeVente::query()->whereIn('entreprise_id', $ids)->select('id'))
+            ->where('etape', 'Facture')->where(fn (Builder $r) => $r->whereNull('type_facture')->orWhere('type_facture', '!=', 'avoir'))
+            ->whereBetween('date_vente', [$aujourdhui->copy()->startOfMonth(), $aujourdhui->copy()->endOfMonth()]);
 
         return ['data' => [
             'entreprises' => (clone $entreprises)->count(),
@@ -100,20 +103,30 @@ class Selflow extends Acces
             'paiements_a_verifier' => PaiementAbonnement::query()->whereIn('entreprise_id', $ids)->whereIn('statut', PaiementAbonnement::A_TRAITER)->count(),
             'utilisateurs' => Utilisateur::query()->whereIn('entreprise_id', $ids)->count(),
             'points_de_vente' => PointDeVente::query()->whereIn('entreprise_id', $ids)->count(),
-        ]];
+            'entreprises_qui_ont_facture_ce_mois' => PointDeVente::query()->whereIn('entreprise_id', $ids)->whereIn('id', (clone $duMois)->select('point_de_vente_id'))->distinct()->count('entreprise_id'),
+            'factures_du_mois' => (clone $duMois)->count(),
+            'total_ttc_facture_ce_mois' => (float) (clone $duMois)->sum('montant_ttc'),
+        ], 'portee' => $this->portee()];
     }
 
     public function entreprises(array $donnees): array
     {
         $d = $this->valider($donnees, ['q' => ['nullable', 'string', 'max:100'], 'page' => ['nullable', 'integer']]);
 
-        return $this->paginer($this->rechercher($this->visibles(), ['nom'], $d['q'] ?? null)->orderBy('nom'), $d, fn (Entreprise $e): array => $this->resumeEntreprise($e));
+        return $this->paginer($this->rechercher($this->suivies(), ['nom'], $d['q'] ?? null)->orderBy('nom'), $d, fn (Entreprise $e): array => $this->resumeEntreprise($e)) + ['portee' => $this->portee()];
     }
 
     public function entreprise(string $id, array $donnees): array
     {
-        $e = $this->visibles()->findOrFail((int) $id);
+        $e = $this->suivies()->findOrFail((int) $id);
         $sites = PointDeVente::query()->where('entreprise_id', $e->id);
+        if (! $this->visibles()->whereKey($e->id)->exists()) {
+            // Entreprise d'un autre client : de quoi suivre son abonnement, rien de plus.
+            return ['data' => $this->resumeEntreprise($e) + [
+                'points_de_vente' => $sites->count(),
+                'utilisateurs' => Utilisateur::query()->where('entreprise_id', $e->id)->count(),
+            ], 'portee' => 'suivi seulement : le compte relié n’ouvre pas cette entreprise'];
+        }
 
         return ['data' => $this->resumeEntreprise($e) + [
             'responsable' => trim("{$e->gerant_prenom} {$e->gerant_nom}") ?: null,
@@ -133,7 +146,7 @@ class Selflow extends Acces
     {
         $d = $this->valider($donnees, ['state' => ['nullable', 'in:expired,soon,active,to_pay'], 'q' => ['nullable', 'string', 'max:100'], 'page' => ['nullable', 'integer']]);
         $aujourdhui = today();
-        $requete = $this->rechercher($this->visibles(), ['nom'], $d['q'] ?? null);
+        $requete = $this->rechercher($this->suivies(), ['nom'], $d['q'] ?? null);
         match ($d['state'] ?? null) {
             'expired' => $requete->where('abonnement_expire_le', '<', $aujourdhui),
             'soon' => $requete->whereBetween('abonnement_expire_le', [$aujourdhui, $aujourdhui->copy()->addDays(30)->endOfDay()]),
@@ -340,6 +353,11 @@ class Selflow extends Acces
         $this->brouillonVisible((int) $id)->delete();
 
         return ['ok' => true];
+    }
+
+    private function portee(): string
+    {
+        return $this->vueEnsemble || $this->perimetre() === null ? 'toutes les entreprises de SelFlow' : 'entreprises du compte relié';
     }
 
     private function ventes(int $entreprise): Builder

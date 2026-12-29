@@ -57,6 +57,8 @@ return [
             'adresse' => env('SELFLOW_ADRESSE'),
             'compte' => (int) env('SELFLOW_COMPTE_ID', 0),
             'entreprise' => (int) env('SELFLOW_ENTREPRISE_ID', 0),
+            // Compter les entreprises et suivre les abonnements de toute l'application. Les actions restent sur celles du compte.
+            'vue_ensemble' => (bool) env('SELFLOW_VUE_ENSEMBLE', true),
             'droits' => env('SELFLOW_DROITS', 'lire,ecrire,supprimer'),
             'php' => env('SELFLOW_PHP'),
             'delai' => 90,
@@ -116,7 +118,7 @@ return [
     | envoi_jour : 1 = lundi … 7 = dimanche. pointages : gpflow ou rhflow.
     */
     'equipe' => [
-        'pointages' => env('INTEGRATIONS_POINTAGES', 'gpflow'),
+        'pointages' => env('INTEGRATIONS_POINTAGES'),
         'envoi_jour' => (int) env('EQUIPE_RAPPORT_JOUR', 5),
         'envoi_heure' => env('EQUIPE_RAPPORT_HEURE', '18:30'),
         'conservation_mois' => (int) env('EQUIPE_CONSERVATION_MOIS', 12),

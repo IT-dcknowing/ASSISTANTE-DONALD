@@ -5,6 +5,7 @@ namespace Modules\Integrations\Console;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Carbon;
 use Modules\Core\Enums\Role;
 use Modules\Core\Models\AuditLog;
 use Modules\Core\Support\Configuration;
@@ -28,6 +29,7 @@ class RelierApplication extends Command
     protected $signature = 'donalde:relier
         {application? : selflow, comptaflow, rhflow ou gpflow ; sans nom, montre l’état de toutes}
         {numero? : Numéro du compte au nom duquel Donalde agira ; sans numéro, la liste s’affiche}
+        {--nom= : Nom du compte ou de l’entreprise à chercher, au lieu de celui du propriétaire}
         {--dossier= : Dossier de l’application, celui qui contient artisan}
         {--adresse= : Adresse de l’application (https://…)}
         {--entreprise= : Numéro de l’entreprise du propriétaire dans l’application}
@@ -61,6 +63,8 @@ class RelierApplication extends Command
         }
 
         if ($this->pont->estConfigure($application['cle']) && $this->argument('numero') === null && ! $this->option('changer')) {
+            $this->line("{$application['titre']} est déjà relié. Pour changer de compte ou de dossier, ajoutez --changer.");
+
             return $this->montrer($application, $this->liaison->controler($application['cle']));
         }
 
@@ -172,7 +176,7 @@ class RelierApplication extends Command
             // Le dossier du site est souvent donné avec « public » au bout.
             $reel = $reel !== false && basename($reel) === 'public' ? dirname($reel) : $reel;
             if ($reel === false || ! CatalogueSuite::estSonDossier($application, $reel)) {
-                $this->error("Ce dossier n’est pas celui de {$titre}. C’est celui qui contient son fichier artisan.");
+                $this->error("Ce dossier n’est pas celui de {$titre}. ".($reel === false ? 'Il n’existe pas, ou Donalde ne peut pas le lire.' : 'Il y manque : '.implode(', ', CatalogueSuite::fichiersManquants($application, $reel)).'.'));
 
                 return null;
             }
@@ -231,6 +235,7 @@ class RelierApplication extends Command
     private function estCopie(string $dossier, ?string $adresse): bool
     {
         return preg_match(self::COPIE, basename($dossier)) === 1
+            || preg_match(self::COPIE, basename(dirname($dossier))) === 1
             || preg_match(self::COPIE, (string) parse_url((string) $adresse, PHP_URL_HOST)) === 1;
     }
 
@@ -240,9 +245,11 @@ class RelierApplication extends Command
     private function choisirCompte(array $application): ?int
     {
         $titre = $application['titre'];
+        $cherche = trim((string) $this->option('nom'));
         $proprietaire = User::query()->where('role', Role::Proprietaire)->where('actif', true)->orderBy('id')->value('name');
         // Le mot le plus long du nom suffit et résiste à l'ordre nom, prénom.
         $mots = collect(preg_split('/[\s,.-]+/u', (string) $proprietaire, -1, PREG_SPLIT_NO_EMPTY))->filter(fn (string $m): bool => mb_strlen($m) >= 3)->sortByDesc(fn (string $m): int => mb_strlen($m))->take(1)->values()->all();
+        $mots = $cherche !== '' ? [$cherche] : $mots;
 
         while (true) {
             try {
@@ -263,7 +270,7 @@ class RelierApplication extends Command
                 $this->table(['N°', 'Nom', 'Rôle', 'Entreprise'], array_map(fn (array $c): array => [$c['id'], $c['name'] ?? '', $c['role'] ?? '', $c['company'] ?? 'toutes'], $comptes));
             }
 
-            $reponse = trim((string) $this->ask('Le numéro du compte du propriétaire, ou un nom à chercher (Entrée pour arrêter)'));
+            $reponse = trim((string) $this->ask('Le numéro du compte à relier, ou un nom de personne ou d’entreprise à chercher (Entrée pour arrêter)'));
             if ($reponse === '') {
                 $this->warn('Rien n’a été écrit.');
 
@@ -337,6 +344,12 @@ class RelierApplication extends Command
         }
         $this->line("Compte relié : {$r['nom']}, {$r['role']}.");
         $this->line('Entreprises : '.$this->perimetre($r).'.');
+        if ($r['application'] !== null) {
+            $this->line("Vue d’ensemble : {$r['application']} entreprises dans toute l’application, en lecture seule.");
+        }
+        if ($r['pointages'] !== null) {
+            $this->line($r['dernier_pointage'] === null ? 'Pointages : aucun ici pour cette entreprise.' : 'Pointages : dernier le '.Carbon::parse($r['dernier_pointage'])->format('d/m/Y').", {$r['pointages']} sur les 30 derniers jours.");
+        }
         $this->line('Donalde peut : '.str_replace('ecrire', 'écrire', implode(', ', $r['droits'])).'.');
         $this->info("La liaison avec {$application['titre']} marche.");
 

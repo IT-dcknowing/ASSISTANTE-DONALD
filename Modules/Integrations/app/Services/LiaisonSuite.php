@@ -17,11 +17,11 @@ class LiaisonSuite
     /**
      * Ne modifie rien dans l'application et ne rend aucun secret.
      *
-     * @return array{ok: bool, message: string, nom: ?string, role: ?string, entreprise: ?string, entreprises: int, toutes: bool, droits: list<string>, le: string}
+     * @return array{ok: bool, message: string, nom: ?string, role: ?string, entreprise: ?string, entreprises: int, toutes: bool, application: ?int, dernier_pointage: ?string, pointages: ?int, droits: list<string>, le: string}
      */
     public function controler(string $cle): array
     {
-        $resultat = ['ok' => false, 'message' => '', 'nom' => null, 'role' => null, 'entreprise' => null, 'entreprises' => 0, 'toutes' => false, 'droits' => [], 'le' => now()->toIso8601String()];
+        $resultat = ['ok' => false, 'message' => '', 'nom' => null, 'role' => null, 'entreprise' => null, 'entreprises' => 0, 'toutes' => false, 'application' => null, 'dernier_pointage' => null, 'pointages' => null, 'droits' => [], 'le' => now()->toIso8601String()];
 
         try {
             $moi = $this->flow->executer($cle, 'GET', '/api/donald/me');
@@ -32,6 +32,9 @@ class LiaisonSuite
                 'entreprise' => is_string($moi['company'] ?? null) ? $moi['company'] : null,
                 'entreprises' => (int) ($moi['companies'] ?? 0),
                 'toutes' => (bool) ($moi['all_companies'] ?? false),
+                'application' => is_int($moi['app_companies'] ?? null) ? $moi['app_companies'] : null,
+                'dernier_pointage' => is_string($moi['last_attendance'] ?? null) ? $moi['last_attendance'] : null,
+                'pointages' => is_int($moi['attendance_30_days'] ?? null) ? $moi['attendance_30_days'] : null,
                 'droits' => array_values(array_filter((array) ($moi['droits'] ?? []), is_string(...))),
             ] + $resultat;
         } catch (Throwable $exception) {
