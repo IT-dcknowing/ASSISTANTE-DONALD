@@ -1,5 +1,6 @@
 import { envoyerFormulaire } from './fichiers';
 import { demanderConfirmation } from './confirmation';
+import { lecture } from './lecteur';
 
 const CLE_OUVERT = 'donalde.volet.ouvert';
 /** À partir de cette largeur, le volet se place à côté de la discussion au lieu de la recouvrir (px). */
@@ -8,8 +9,6 @@ const LARGEUR_COTE_A_COTE = 1280;
 const RYTHME_AGENTS = 5000;
 const RYTHME_REPOS = 30000;
 const RYTHME_FERME = 45000;
-
-const ZOOMS = [50, 75, 100, 125, 150, 200, 300];
 
 const coteACote = () => window.innerWidth >= LARGEUR_COTE_A_COTE;
 const simplifier = (texte) => texte.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
@@ -25,11 +24,10 @@ export default ({ url }) => {
     let minuteurAnnonce = null;
     let demande = 0;
     let dernier = '';
-    let pdf = null; // Hors de l'état réactif : objet technique du lecteur de PDF.
-    let ouvertures = 0;
     const deplies = new Set();
 
     return {
+        ...lecture('#volet'),
         voletOuvert: false,
         onglet: 'cours',
         compteurs: { agents: 0, attente: 0, suggerees: 0 },
@@ -40,10 +38,6 @@ export default ({ url }) => {
         annonce: { texte: '', ok: true, lien: null },
         fichiersAgent: [],
         fichiersDiscussion: [],
-        fichier: null,
-        zoom: 100,
-        ouverture: false,
-        erreurVue: '',
 
         init() {
             try {
@@ -160,57 +154,14 @@ export default ({ url }) => {
             return this.fichiersDiscussion.filter((f) => mots.every((mot) => simplifier(f.nom).includes(mot)));
         },
 
-        /** Ouvre un fichier à côté de la discussion, qui reste utilisable. */
-        async ouvrirFichier(fichier) {
-            if (!fichier?.vue) return;
-            this.quitterFichier();
-            const moi = ++ouvertures;
-            this.zoom = 100;
-            this.erreurVue = '';
-            this.ouverture = true;
-            this.fichier = { ...fichier };
+        surOuverture() {
             this.voletOuvert = true;
-            if (fichier.vue !== 'pdf') return;
-            try {
-                // Le lecteur de PDF ne se charge qu'au premier PDF ouvert.
-                const { montrerPdf } = await import('./pdf');
-                await this.$nextTick();
-                if (moi !== ouvertures) return;
-                const ouvert = await montrerPdf(document.querySelector('#volet .vue-pdf'), document.querySelector('#volet .vue'), fichier.url, this.zoom);
-                if (moi !== ouvertures) {
-                    ouvert.detruire();
-                    return;
-                }
-                pdf = ouvert;
-                this.ouverture = false;
-            } catch (erreur) {
-                if (moi === ouvertures) this.echecVue(erreur?.name === 'PasswordException' ? 'Ce PDF est protégé par un mot de passe : téléchargez-le pour l’ouvrir.' : null);
-            }
-        },
-
-        echecVue(message = null) {
-            this.ouverture = false;
-            this.erreurVue = message ?? 'Ce fichier ne s’affiche pas ici. Téléchargez-le pour l’ouvrir.';
-        },
-
-        quitterFichier() {
-            ouvertures++;
-            pdf?.detruire();
-            pdf = null;
-            this.fichier = null;
         },
 
         retourListe() {
             this.quitterFichier();
             this.onglet = 'fichiers';
             this.releverVolet();
-        },
-
-        /** @param {number} sens -1 réduit, 1 agrandit, 0 revient à la largeur du volet */
-        zoomer(sens) {
-            const rang = ZOOMS.indexOf(this.zoom) + sens;
-            this.zoom = sens === 0 ? 100 : ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, rang))];
-            pdf?.zoomer(this.zoom);
         },
 
         retenir(evenement) {

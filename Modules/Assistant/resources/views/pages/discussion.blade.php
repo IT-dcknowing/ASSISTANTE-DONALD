@@ -193,5 +193,4 @@
     </div>
     @include('assistant::volet.volet')
     </div>
-    @include('assistant::partials.apercu-page')
 </x-core::layouts.app>

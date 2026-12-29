@@ -15,6 +15,10 @@ main.classeur{background:#FFF;min-height:100vh}
 main.diapositives{max-width:900px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .diapositive{background:#FFF;padding:28px 32px;box-shadow:0 1px 6px rgba(0,0,0,.15);min-height:220px}
 .diapositive small{color:#6B6B6B}
+.diapo{position:relative;container-type:inline-size;overflow:hidden;background:#FFF;box-shadow:0 1px 6px rgba(0,0,0,.2);line-height:1.2}
+.diapo .f{position:absolute;display:flex;flex-direction:column;overflow-wrap:break-word}.diapo .f>*{flex:none}
+.diapo p{margin:0;white-space:pre-wrap}.diapo img{position:absolute;max-width:none}.diapo .cadre{position:absolute;overflow:hidden}
+.diapo table{width:100%;height:100%;table-layout:fixed}.diapo td{overflow:hidden}.diapo .manque{position:absolute;display:grid;place-items:center;text-align:center;color:#6B6B6B;background:rgba(0,0,0,.05);font-size:1.6cqw}
 h1,h2,h3,h4{line-height:1.25;margin:1.1em 0 .4em}h1{font-size:1.75em}h2{font-size:1.35em}h3{font-size:1.15em}h4{font-size:1em}
 main>:first-child,.diapositive h2{margin-top:0}
 p{margin:0 0 .6em}p.saut{height:.6em;margin:0}.item{position:relative;margin-bottom:.25em}.puce{display:inline-block;min-width:18px;margin-left:-18px;padding-right:6px}

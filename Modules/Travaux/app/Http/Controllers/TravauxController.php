@@ -122,16 +122,9 @@ class TravauxController extends Controller
     public function telecharger(Request $request, Travail $travail, FichierTravail $fichier, VueFichier $vues): Response
     {
         $this->verifierAcces($request, $travail);
-        abort_unless($fichier->travail_id === $travail->id && Storage::disk('local')->exists($fichier->chemin), 404);
+        abort_unless($fichier->travail_id === $travail->id, 404);
 
-        if ($request->boolean('apercu') && ($reponse = $vues->reponse($request, $fichier->chemin, $fichier->nom, (string) $fichier->mime)) !== null) {
-            return $reponse;
-        }
-
-        return Storage::disk('local')->download($fichier->chemin, $fichier->nom, [
-            'Content-Type' => $fichier->mime ?: 'application/octet-stream',
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        return $vues->servir($request, $fichier->chemin, $fichier->nom, (string) $fichier->mime);
     }
 
     public function annuler(Request $request, Travail $travail, AnnulationTravail $annulation): RedirectResponse|JsonResponse

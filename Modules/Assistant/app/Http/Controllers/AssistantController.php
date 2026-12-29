@@ -11,7 +11,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Modules\Agenda\Models\Evenement;
 use Modules\Assistant\Contracts\MoteurDonalde;
@@ -155,20 +154,12 @@ class AssistantController extends Controller
         $this->verifierAcces($request, $message);
 
         $piece = $message->pieces[$indice] ?? null;
-        $apercu = $request->boolean('apercu');
-        $chemin = $apercu ? ($piece['lecture'] ?? $piece['chemin'] ?? '') : ($piece['chemin'] ?? '');
-        abort_if($piece === null || ! Storage::disk('local')->exists($chemin), 404);
+        abort_if($piece === null, 404);
 
-        $mime = isset($piece['lecture']) && $apercu ? 'image/jpeg' : $piece['mime'];
-        if ($apercu && ($reponse = $vues->reponse($request, $chemin, $piece['nom'], $mime)) !== null) {
-            return $reponse;
-        }
-
-        return Storage::disk('local')->download($chemin, $piece['nom'], [
-            'Content-Type' => in_array($mime, ['text/html', 'image/svg+xml', 'text/xml', 'application/xml'], true) ? 'application/octet-stream' : $mime,
-            'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'private, max-age=86400',
-        ]);
+        // Une photo dans un format que le navigateur ne montre pas a une version lisible à côté.
+        return isset($piece['lecture']) && $request->boolean('apercu')
+            ? $vues->servir($request, $piece['lecture'], 'image.jpg', 'image/jpeg')
+            : $vues->servir($request, $piece['chemin'], $piece['nom'], $piece['mime']);
     }
 
     public function renommer(Request $request, Conversation $conversation): RedirectResponse

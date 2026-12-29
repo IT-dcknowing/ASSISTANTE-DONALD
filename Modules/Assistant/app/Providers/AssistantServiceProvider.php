@@ -26,6 +26,7 @@ use Modules\Core\Enums\Role;
 use Modules\Core\Support\ContexteOutils;
 use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
+use Modules\Core\Support\Panneaux;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class AssistantServiceProvider extends ModuleServiceProvider
@@ -74,6 +75,9 @@ class AssistantServiceProvider extends ModuleServiceProvider
 
         $this->app->make(Navigation::class)->ajouter('assistant', 'Parler à Donalde', 'assistant.index', 'donalde', 15, groupe: 'pilotage');
         $this->app->make(Outils::class)->enregistrer(GererDiscussions::class, SupprimerDiscussion::class, LireStyleSite::class);
+
+        // Document ouvert à droite sur toutes les pages ; il reste ouvert quand on change de page.
+        $this->app->make(Panneaux::class)->ajouter('assistant.lecteur', 'assistant::volet.lecteur', fn (): array => [], colonne: 'global');
 
         // Renommer ou supprimer une discussion : réservé au propriétaire de Donalde.
         Gate::define('gerer-conversations', fn (User $utilisateur): bool => $utilisateur->role === Role::Proprietaire && $utilisateur->actif);

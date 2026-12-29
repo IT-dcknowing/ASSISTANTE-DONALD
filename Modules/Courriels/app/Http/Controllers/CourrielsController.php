@@ -7,9 +7,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Modules\Assistant\Services\VueFichier;
 use Modules\Courriels\Contracts\BoiteMail;
 use Modules\Courriels\Contracts\Resumeur;
 use Modules\Courriels\Enums\CategorieCourriel;
@@ -20,7 +20,7 @@ use Modules\Courriels\Services\Decisions;
 use Modules\Courriels\Services\Releve;
 use Modules\Courriels\Services\Reponses;
 use Modules\Courriels\Services\Tri;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
@@ -138,13 +138,14 @@ class CourrielsController extends Controller
         return $retour->with($reponse['ok'] ? 'succes' : 'alerte', $reponse['message']);
     }
 
-    public function telechargerPiece(Courriel $courriel, int $index): StreamedResponse
+    /**
+     * Document joint : ouvert à droite ou téléchargé.
+     */
+    public function piece(Request $request, Courriel $courriel, int $index, VueFichier $vues): Response
     {
         $piece = ($courriel->pieces_jointes ?? [])[$index] ?? abort(404);
-        $chemin = (string) ($piece['chemin'] ?? '');
-        abort_unless($chemin !== '' && Storage::disk('local')->exists($chemin), 404);
 
-        return Storage::disk('local')->download($chemin, (string) ($piece['nom'] ?? 'piece-jointe'));
+        return $vues->servir($request, (string) ($piece['chemin'] ?? ''), (string) ($piece['nom'] ?? 'document'), (string) ($piece['type'] ?? ''));
     }
 
     public function relever(Releve $releve, BoiteMail $boite, Tri $tri, Reponses $reponses): RedirectResponse

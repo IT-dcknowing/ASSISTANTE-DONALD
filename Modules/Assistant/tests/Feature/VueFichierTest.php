@@ -53,8 +53,10 @@ class VueFichierTest extends TestCase
             'page web' => ['a.html', 'text/html', 'page'],
             'son' => ['a.mp3', 'audio/mpeg', 'media'],
             'ancien Excel' => ['a.xls', 'application/vnd.ms-excel', null],
-            'dessin SVG' => ['a.svg', 'image/svg+xml', null],
-            'archive' => ['a.zip', 'application/zip', null],
+            'image au type inconnu' => ['scan.JPG', 'application/octet-stream', 'image'],
+            'dessin SVG' => ['a.svg', 'image/svg+xml', 'page'],
+            'archive' => ['a.zip', 'application/zip', 'page'],
+            'message Outlook' => ['a.msg', 'application/vnd.ms-outlook', null],
         ];
     }
 

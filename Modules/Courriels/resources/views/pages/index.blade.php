@@ -108,7 +108,7 @@
                             @if(! empty($courriel->pieces_jointes))
                                 <div class="flex flex-wrap gap-1.5 mt-2">
                                     @foreach($courriel->pieces_jointes as $idx => $piece)
-                                        <a href="{{ route('courriels.piece', [$courriel, $idx]) }}" class="badge b-neutre no-underline hover:border-black">
+                                        <a href="{{ route('courriels.piece', [$courriel, $idx]) }}" class="badge b-neutre no-underline hover:border-black" data-sans-prechargement>
                                             📎 {{ $piece['nom'] ?? 'Pièce' }} ({{ max(1, (int) round(($piece['taille'] ?? 0) / 1024)) }} Ko)
                                         </a>
                                     @endforeach
