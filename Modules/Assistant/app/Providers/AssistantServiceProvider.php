@@ -12,14 +12,17 @@ use Modules\Assistant\Contracts\Transcription;
 use Modules\Assistant\Outils\GererDiscussions;
 use Modules\Assistant\Outils\SupprimerDiscussion;
 use Modules\Assistant\Services\Consignes;
+use Modules\Assistant\Services\EspaceAnalyse;
 use Modules\Assistant\Services\ExecuteurOutils;
 use Modules\Assistant\Services\MoteurClaude;
 use Modules\Assistant\Services\MoteurNonConfigure;
 use Modules\Assistant\Services\PiecesJointes;
+use Modules\Assistant\Services\SuiviReponse;
 use Modules\Assistant\Services\SyntheseElevenLabs;
 use Modules\Assistant\Services\SyntheseNavigateur;
 use Modules\Assistant\Services\TranscriptionElevenLabs;
 use Modules\Core\Enums\Role;
+use Modules\Core\Support\ContexteOutils;
 use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
 use Nwidart\Modules\Support\ModuleServiceProvider;
@@ -47,10 +50,13 @@ class AssistantServiceProvider extends ModuleServiceProvider
         parent::register();
 
         $this->app->bind(MoteurDonalde::class, function ($app): MoteurDonalde {
-            $moteur = new MoteurClaude($app['config']->get('assistant.claude'), $app->make(ExecuteurOutils::class), $app->make(Consignes::class), $app->make(PiecesJointes::class));
+            $moteur = new MoteurClaude($app['config']->get('assistant.claude'), $app->make(ExecuteurOutils::class), $app->make(Consignes::class), $app->make(PiecesJointes::class), espace: $app->make(EspaceAnalyse::class), suivi: $app->make(SuiviReponse::class), contexte: $app->make(ContexteOutils::class));
 
             return $moteur->estConfigure() ? $moteur : new MoteurNonConfigure;
         });
+
+        $this->app->singleton(SuiviReponse::class);
+        $this->app->bind(EspaceAnalyse::class, fn ($app): EspaceAnalyse => new EspaceAnalyse((array) $app['config']->get('assistant.fichiers'), $app->make(PiecesJointes::class)));
 
         $this->app->bind(SyntheseVocale::class, function ($app): SyntheseVocale {
             $synthese = new SyntheseElevenLabs($app['config']->get('assistant.voix'));

@@ -201,6 +201,18 @@ final class OrdreProprietaire
     }
 
     /**
+     * Le message demande lui-même une suppression (« supprime la tâche de demain »), ou accepte celle qui vient d'être montrée.
+     */
+    public function demandeSuppression(): bool
+    {
+        $texte = self::normaliser($this->texte);
+        $verbe = '(?:supprim|efface|effacer|enleve|enlever|retire|retirer|annule|annuler)[a-z]*';
+
+        return $this->confirmeSuppression()
+            || (preg_match('/\b'.$verbe.'\b/', $texte) === 1 && preg_match('/\b(?:ne|n|sans|jamais)(?: [a-z]+){0,2} '.$verbe.'\b/', $texte) !== 1);
+    }
+
+    /**
      * « Relance Awa », « relance-les », « relance toute l'équipe » : ordre de relancer
      * cette personne avec le message proposé. Un autre nom ne vaut pas pour elle.
      */

@@ -24,7 +24,7 @@ class AssistantController extends Controller
             'conversation_id' => ['nullable', 'integer', 'exists:conversations,id'],
         ]);
 
-        $conversation = isset($donnees['conversation_id']) ? Conversation::query()->find($donnees['conversation_id']) : null;
+        $conversation = isset($donnees['conversation_id']) ? Conversation::query()->visiblesPar($request->user())->findOrFail($donnees['conversation_id']) : null;
         $reponse = $donalde->demander($donnees['texte'], $conversation, 'mobile', ordre: $donnees['texte']);
 
         return response()->json([

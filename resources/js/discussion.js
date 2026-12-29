@@ -1,9 +1,22 @@
 import { EcouteContinue, garderEcranAllume, parler, arreterParole, reconnaissanceDisponible, messageErreurMicro } from './voix';
+import { envoyerFormulaire, oublier, trier } from './fichiers';
 
 /** Silence (ms) après lequel, en mains libres, la phrase est envoyée à Donalde. */
 const SILENCE_ENVOI = 2000;
 /** Hauteur maximale de la zone de saisie avant défilement (px). */
 const HAUTEUR_SAISIE_MAX = 260;
+/** Rythme de lecture de l'avancement d'une réponse (ms). */
+const RYTHME_SUIVI = 1500;
+const RYTHME_SUIVI_LONG = 4000;
+
+/** Texte à lire à voix haute : sans signes de mise en forme ni tableaux. */
+const texteParle = (texte) => texte
+    .split('\n')
+    .filter((ligne) => !/^\s*\|/.test(ligne))
+    .join('\n')
+    .replace(/^\s*#{1,6}\s+/gm, '')
+    .replace(/\*\*|__|`/g, '')
+    .trim();
 
 /**
  * Composant Alpine de l'écran « Discussion avec Donalde ».
@@ -16,7 +29,7 @@ const HAUTEUR_SAISIE_MAX = 260;
  * Mode mains libres (à activer soi-même) : chaque phrase part après une pause
  * de 2 secondes et Donalde répond à voix haute.
  */
-export default ({ urlEnvoyer, urlVoix, conversation = null, messages = [] }) => {
+export default ({ urlEnvoyer, urlSuite, urlVoix, conversation = null, messages = [], attente = null, limites }) => {
     // Hors de l'état réactif d'Alpine : objets techniques du micro.
     let ecouteur = null;
     let libererEcran = null;
@@ -27,6 +40,9 @@ export default ({ urlEnvoyer, urlVoix, conversation = null, messages = [] }) => 
     // Fil de messages : suit le dernier message quand sa hauteur change (clavier, champ agrandi).
     let observateurFil = null;
     let auDernierMessage = true;
+    let minuteurSuivi = null;
+    let detruit = false;
+    let survols = 0;
 
     return {
         messages,
@@ -34,6 +50,11 @@ export default ({ urlEnvoyer, urlVoix, conversation = null, messages = [] }) => 
         saisie: '',
         fichiers: [],
         envoiEnCours: false,
+        etape: '',
+        secondes: 0,
+        depot: false,
+        erreurEnvoi: '',
+        copie: null,
         ecoute: false,
         etatMicro: 'arret',
         mainsLibres: false,
@@ -46,13 +67,19 @@ export default ({ urlEnvoyer, urlVoix, conversation = null, messages = [] }) => 
         init() {
             this.$nextTick(() => {
                 this.defiler();
+                if (attente) this.attendre(attente);
                 if (!window.ResizeObserver || !this.$refs.fil) return;
                 observateurFil = new ResizeObserver(() => auDernierMessage && this.defiler());
                 observateurFil.observe(this.$refs.fil);
+                // Une image qui finit de se charger allonge le fil : rester sur le dernier message.
+                observateurFil.observe(this.$refs.fil.firstElementChild);
             });
         },
 
         destroy() {
+            detruit = true;
+            clearTimeout(minuteurSuivi);
+            this.fichiers.forEach(oublier);
             observateurFil?.disconnect();
             this.arreterMicro();
             arreterParole();
@@ -83,28 +110,40 @@ export default ({ urlEnvoyer, urlVoix, conversation = null, messages = [] }) => 
         },
 
         ajouterFichiers(evenement) {
-            const ajouts = Array.from(evenement.target.files || []);
-            this.fichiers = [...this.fichiers, ...ajouts].slice(0, 10);
+            this.joindre(Array.from(evenement.target.files || []));
             evenement.target.value = '';
         },
 
+        joindre(ajouts) {
+            const { fichiers, erreur } = trier(this.fichiers, ajouts, limites);
+            this.fichiers = fichiers;
+            this.erreurEnvoi = erreur;
+        },
+
         coller(evenement) {
-            const items = Array.from(evenement.clipboardData?.items || []);
-            const ajouts = [];
-            for (const item of items) {
-                if (item.kind === 'file') {
-                    const fichier = item.getAsFile();
-                    if (fichier) ajouts.push(fichier);
-                }
-            }
-            if (ajouts.length > 0) {
-                evenement.preventDefault();
-                this.fichiers = [...this.fichiers, ...ajouts].slice(0, 10);
-            }
+            const ajouts = Array.from(evenement.clipboardData?.files || []);
+            if (ajouts.length === 0) return;
+            evenement.preventDefault();
+            this.joindre(ajouts);
+        },
+
+        /** Glisser-déposer : le compteur évite le clignotement en passant d'un élément à l'autre. */
+        survoler(evenement, pas) {
+            if (!evenement.dataTransfer?.types?.includes('Files')) return;
+            evenement.preventDefault();
+            survols = Math.max(0, survols + pas);
+            this.depot = survols > 0;
+        },
+
+        deposer(evenement) {
+            survols = 0;
+            this.depot = false;
+            this.joindre(Array.from(evenement.dataTransfer?.files || []));
         },
 
         retirerFichier(index) {
-            this.fichiers.splice(index, 1);
+            this.fichiers.splice(index, 1).forEach(oublier);
+            this.erreurEnvoi = '';
         },
 
         async envoyer(texte = null) {
@@ -112,6 +151,7 @@ export default ({ urlEnvoyer, urlVoix, conversation = null, messages = [] }) => 
             const pieces = texte === null ? [...this.fichiers] : [];
             if ((!message && pieces.length === 0) || this.envoiEnCours) return;
             arreterParole();
+            this.erreurEnvoi = '';
             // Envoi manuel : on vide le champ et réinitialise la dictée sans couper le micro.
             if (texte === null) {
                 clearTimeout(minuteurSilence);
@@ -120,27 +160,21 @@ export default ({ urlEnvoyer, urlVoix, conversation = null, messages = [] }) => 
                 this.fichiers = [];
                 reinitialiserDictée();
             }
-            const etiquettePieces = pieces.length > 0 ? `\n[Pièces jointes : ${pieces.map((f) => f.name).join(', ')}]` : '';
-            this.messages.push({ role: 'user', contenu: (message || 'Fichier(s) envoyé(s)') + etiquettePieces });
+            const rang = this.messages.push({ role: 'user', contenu: message, fichiers: pieces, actions: [] }) - 1;
             this.envoiEnCours = true;
+            this.secondes = 0;
+            this.etape = pieces.length > 0 ? 'Envoi des fichiers…' : 'Donalde lit votre message';
             this.$nextTick(() => this.defiler());
 
             try {
-                const csrf = document.querySelector('meta[name="csrf-token"]').content;
-                let corps;
-                const entetes = { Accept: 'application/json', 'X-CSRF-TOKEN': csrf };
-                if (pieces.length > 0) {
-                    corps = new FormData();
-                    if (message) corps.append('message', message);
-                    if (this.conversation) corps.append('conversation', this.conversation);
-                    pieces.forEach((f) => corps.append('fichiers[]', f));
-                } else {
-                    entetes['Content-Type'] = 'application/json';
-                    corps = JSON.stringify({ message, conversation: this.conversation });
-                }
-                const reponse = await fetch(urlEnvoyer, { method: 'POST', headers: entetes, body: corps });
-                const donnees = await reponse.json();
-                if (!reponse.ok) throw new Error(donnees.message || 'Erreur');
+                const corps = new FormData();
+                corps.append('suivi', '1');
+                if (message) corps.append('message', message);
+                if (this.conversation) corps.append('conversation', this.conversation);
+                pieces.forEach((f) => corps.append('fichiers[]', f.fichier, f.nom));
+                const donnees = await envoyerFormulaire(urlEnvoyer, corps, (part) => {
+                    if (pieces.length > 0) this.etape = part < 100 ? `Envoi des fichiers… ${part} %` : 'Donalde ouvre vos fichiers';
+                });
                 const nouvelle = this.conversation !== donnees.conversation;
                 this.conversation = donnees.conversation;
                 if (nouvelle) {
@@ -149,15 +183,72 @@ export default ({ urlEnvoyer, urlVoix, conversation = null, messages = [] }) => 
                     adresse.searchParams.set('conversation', donnees.conversation);
                     window.history.replaceState(window.history.state, '', adresse);
                 }
-                this.messages.push({ role: 'assistant', contenu: donnees.reponse, actions: donnees.actions || [] });
-                this.envoiEnCours = false;
-                this.$nextTick(() => this.defiler());
-                if (this.voixActive) this.dire(donnees.reponse);
+                this.messages.splice(rang, 1, donnees.message);
+                pieces.forEach(oublier);
+                this.attendre(donnees.attente, true);
             } catch (erreur) {
-                this.messages.push({ role: 'assistant', contenu: "Je n'ai pas pu traiter la demande : " + erreur.message, erreur: true });
-            } finally {
+                // Rien n'est parti : le texte et les fichiers reviennent dans la zone de saisie.
+                this.messages.splice(rang, 1);
+                this.saisie = this.saisie ? `${message}\n${this.saisie}` : message;
+                this.fichiers = [...pieces, ...this.fichiers];
+                this.erreurEnvoi = `Message non envoyé. ${erreur.message}`;
                 this.envoiEnCours = false;
-                this.$nextTick(() => this.defiler());
+            }
+        },
+
+        /** Suit la réponse jusqu'à son arrivée, même après une coupure de réseau ou un rechargement. */
+        attendre(id, lireAVoixHaute = false) {
+            this.envoiEnCours = true;
+            this.etape ||= 'Donalde réfléchit';
+            const debut = Date.now();
+            const verifier = async () => {
+                try {
+                    const reponse = await fetch(urlSuite.replace('__ID__', id), { headers: { Accept: 'application/json' } });
+                    if (detruit) return;
+                    if (reponse.status === 401 || reponse.status === 404) throw Object.assign(new Error(), { definitif: true });
+                    if (reponse.ok) {
+                        const etat = await reponse.json();
+                        if (etat.fini) {
+                            this.terminer(etat.message, lireAVoixHaute);
+                            return;
+                        }
+                        this.etape = etat.etape;
+                        this.secondes = etat.secondes;
+                    }
+                } catch (erreur) {
+                    if (erreur.definitif) {
+                        this.terminer(null);
+                        return;
+                    }
+                    this.etape = 'Connexion perdue, nouvel essai…';
+                }
+                if (!detruit) minuteurSuivi = setTimeout(verifier, Date.now() - debut > 60000 ? RYTHME_SUIVI_LONG : RYTHME_SUIVI);
+            };
+            minuteurSuivi = setTimeout(verifier, lireAVoixHaute ? RYTHME_SUIVI : 0);
+        },
+
+        terminer(message, lireAVoixHaute = false) {
+            this.envoiEnCours = false;
+            this.etape = '';
+            this.messages.push(message ?? {
+                role: 'assistant', contenu: 'Ma réponse s’est interrompue. Votre message et vos fichiers sont bien enregistrés : écrivez « continue » pour que je reprenne.', fichiers: [], actions: [],
+            });
+            this.$nextTick(() => this.defiler());
+            if (message && lireAVoixHaute && this.voixActive) this.dire(message.contenu);
+        },
+
+        duree() {
+            if (this.secondes < 5) return '';
+            return this.secondes < 60 ? `${this.secondes} s` : `${Math.floor(this.secondes / 60)} min ${String(this.secondes % 60).padStart(2, '0')}`;
+        },
+
+        async copier(message, rang) {
+            try {
+                await navigator.clipboard.writeText(message.contenu);
+                this.copie = rang;
+                setTimeout(() => (this.copie = null), 2000);
+            } catch {
+                this.erreurEnvoi = 'Copie impossible sur ce navigateur.';
             }
         },
 
@@ -172,7 +263,7 @@ export default ({ urlEnvoyer, urlVoix, conversation = null, messages = [] }) => 
         async dire(texte) {
             ecouteur?.suspendre();
             try {
-                await parler(texte, urlVoix);
+                await parler(texteParle(texte), urlVoix);
             } finally {
                 ecouteur?.reprendre();
             }
