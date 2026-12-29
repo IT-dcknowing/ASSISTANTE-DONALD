@@ -8,8 +8,8 @@
                 <form method="POST" action="{{ route('taches.basculer', $tache) }}">
                     @csrf<button class="coche !w-[22px] !h-[22px]" aria-label="Marquer « {{ $tache->titre }} » comme faite"></button>
                 </form>
-                <a href="{{ route('taches.edit', $tache) }}" class="flex-1 min-w-0">
-                    <b>{{ $tache->titre }}</b>
+                <a href="{{ route('taches.show', $tache) }}" class="flex-1 min-w-0">
+                    <b>{{ $tache->titreCourt() }}</b>
                     <small><em class="{{ $tache->estEnRetard() ? 'text-alerte' : ($commencee ? '' : 'text-gris') }}">{{ $tache->estEnRetard() ? 'En retard' : $tache->statut->libelle() }}</em>@if($tache->interlocuteur) · {{ $tache->interlocuteur }}@endif</small>
                 </a>
                 @if($tache->aUneHeure() || $tache->estEnRetard())<time>{{ $tache->echeance_at->isToday() ? $tache->echeance_at->format('H\hi') : $tache->echeance_at->translatedFormat('j M') }}</time>@endif

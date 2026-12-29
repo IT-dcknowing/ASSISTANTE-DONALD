@@ -11,7 +11,9 @@ use Modules\Assistant\Models\Conversation;
 use Modules\Core\Enums\Role;
 use Modules\Core\Support\ContexteOutils;
 use Modules\Courriels\Enums\CategorieCourriel;
+use Modules\Courriels\Enums\TypeProposition;
 use Modules\Courriels\Models\Courriel;
+use Modules\Courriels\Models\PropositionCourriel;
 use Modules\Documents\Enums\Espace;
 use Modules\Documents\Models\Document;
 use Modules\Documents\Models\DossierDocuments;
@@ -19,6 +21,7 @@ use Modules\Documents\Outils\ChercherDocuments;
 use Modules\Documents\Outils\RangerDocument;
 use Modules\Documents\Services\LectureDrive;
 use Modules\Documents\Services\Rangement;
+use Modules\Taches\Models\Tache;
 use Modules\Tiers\Enums\TypeTiers;
 use Modules\Tiers\Models\Tiers;
 use Modules\Travaux\Models\FichierTravail;
@@ -209,6 +212,16 @@ class GestionDesDocumentsTest extends TestCase
             $this->assertStringStartsWith('sandbox;', $politique);
             $this->assertStringNotContainsString('allow-scripts', $politique);
         }
+    }
+
+    public function test_la_fiche_d_une_tache_montre_les_documents_de_son_courriel(): void
+    {
+        $courriel = $this->courriel('Contrat.pdf', ['sujet' => 'Contrat à relire']);
+        $tache = Tache::factory()->create();
+        PropositionCourriel::factory()->create(['courriel_id' => $courriel->id, 'type' => TypeProposition::Tache, 'resultat_id' => $tache->id]);
+
+        $this->get(route('taches.show', $tache))->assertOk()->assertSee('Contrat à relire')->assertSee(route('memoire.documents.fichier', Document::query()->sole()), false);
+        $this->get(route('taches.show', Tache::factory()->create()))->assertOk()->assertDontSee('Contrat à relire');
     }
 
     public function test_les_documents_sont_reserves_au_proprietaire(): void

@@ -38,7 +38,7 @@ class TachesTaskFlowASuivre implements SourceDePoints
                 ? new PointAttention(
                     cle: "taskflow:disparue:{$lien->id}",
                     titre: "« {$titre} » n’est plus dans TaskFlow",
-                    lien: route('taches.edit', $lien->tache_id),
+                    lien: route('taches.show', $lien->tache_id),
                     detail: 'Elle est toujours dans Donalde. Gardez-la ici, remettez-la, ou supprimez-la.',
                     actions: [$garder, $renvoyer],
                     discret: 'Une tâche n’est plus dans TaskFlow',
@@ -46,7 +46,7 @@ class TachesTaskFlowASuivre implements SourceDePoints
                 : new PointAttention(
                     cle: "taskflow:refusee:{$lien->id}:{$lien->updated_at->timestamp}",
                     titre: "« {$titre} » n’est pas encore dans TaskFlow",
-                    lien: route('taches.edit', $lien->tache_id),
+                    lien: route('taches.show', $lien->tache_id),
                     detail: $lien->erreur.'. Dites à Donalde à qui la confier.',
                     rappelDes: now(),
                     actions: [$garder],

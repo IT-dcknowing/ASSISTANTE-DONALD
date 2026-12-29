@@ -9,6 +9,8 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Modules\Core\Services\Suivi;
+use Modules\Core\Support\TempsRestant;
+use Modules\Core\Support\Veilles;
 
 /**
  * Écran « À suivre » : tout ce qui attend le propriétaire, avec la prochaine
@@ -16,13 +18,23 @@ use Modules\Core\Services\Suivi;
  */
 class SuiviController extends Controller
 {
-    public function index(Suivi $suivi): View
+    /** @var array<string, array{0: string, 1: string}> tranche => [titre court, explication] */
+    public const TRANCHES = [
+        TempsRestant::RETARD => ['En retard', 'La date est passée'],
+        TempsRestant::JOUR => ['Aujourd’hui', 'Quelques heures, ou une urgence'],
+        TempsRestant::CINQ_JOURS => ['D’ici 5 jours', 'À préparer maintenant'],
+        TempsRestant::DIX_JOURS => ['D’ici 10 jours', 'À garder en vue'],
+        Suivi::A_DECIDER => ['À confirmer', 'Sans date : une réponse ou une décision de votre part'],
+    ];
+
+    public function index(Suivi $suivi, Veilles $veilles): View
     {
-        $tous = $suivi->points(avecReportes: true);
+        $tous = $suivi->points(avecReportes: true, avecEcheances: true);
 
         return view('core::pages.suivi', [
-            'points' => $tous->whereNull('reporteAu')->groupBy('domaine'),
-            'total' => $tous->whereNull('reporteAu')->count(),
+            'groupes' => Suivi::classer($tous->whereNull('reporteAu')->values()),
+            'tranches' => self::TRANCHES,
+            'domaines' => $veilles->domaines(),
             'reportes' => $tous->whereNotNull('reporteAu')->sortBy('reporteAu')->values(),
         ]);
     }

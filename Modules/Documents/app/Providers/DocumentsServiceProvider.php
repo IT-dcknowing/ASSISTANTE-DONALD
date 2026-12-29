@@ -4,6 +4,7 @@ namespace Modules\Documents\Providers;
 
 use App\Models\User;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Modules\Assistant\Models\Message;
@@ -11,7 +12,10 @@ use Modules\Core\Enums\Role;
 use Modules\Core\Events\FichiersBientotEffaces;
 use Modules\Core\Events\FichiersEffaces;
 use Modules\Core\Support\Outils;
+use Modules\Core\Support\Panneaux;
+use Modules\Courriels\Enums\TypeProposition;
 use Modules\Courriels\Models\Courriel;
+use Modules\Courriels\Models\PropositionCourriel;
 use Modules\Documents\Console\RangerDocuments;
 use Modules\Documents\Enums\Espace;
 use Modules\Documents\Models\Document;
@@ -19,6 +23,7 @@ use Modules\Documents\Models\DossierDocuments;
 use Modules\Documents\Outils\ChercherDocuments;
 use Modules\Documents\Outils\RangerDocument;
 use Modules\Documents\Services\Rangement;
+use Modules\Taches\Models\Tache;
 use Modules\Tiers\Models\Tiers;
 use Modules\Travaux\Models\FichierTravail;
 use Nwidart\Modules\Support\ModuleServiceProvider;
@@ -47,7 +52,27 @@ class DocumentsServiceProvider extends ModuleServiceProvider
 
         $this->app->make(Outils::class)->enregistrer(ChercherDocuments::class, RangerDocument::class);
 
+        $this->app->make(Panneaux::class)->ajouter('documents.tache', 'documents::panneaux.tache', $this->courrielDeLaTache(...), colonne: 'tache');
+
         $this->rangerAuFilDeLEau();
+    }
+
+    /**
+     * Sur la fiche d'une tâche née d'un courriel : ce courriel et ses documents, à ouvrir sans la quitter.
+     *
+     * @return array{courriel: ?Courriel, documents: Collection<int, Document>}
+     */
+    private function courrielDeLaTache(): array
+    {
+        $tache = request()->route('tache');
+        $courriel = $tache instanceof Tache && Gate::allows('gerer-documents')
+            ? PropositionCourriel::query()->where('type', TypeProposition::Tache)->where('resultat_id', $tache->id)->latest('id')->first()?->courriel
+            : null;
+
+        return [
+            'courriel' => $courriel,
+            'documents' => $courriel === null ? new Collection : Document::query()->where('source', Document::COURRIEL)->where('source_id', $courriel->id)->orderBy('source_indice')->get(),
+        ];
     }
 
     /**

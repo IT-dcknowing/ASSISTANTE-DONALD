@@ -54,6 +54,6 @@ class RestaurerTache implements OutilDonalde
 
         $etat = $this->miroir->envoyer($tache);
 
-        return ['ok' => true, 'id' => $tache->id, 'resume' => "Tâche « {$tache->titre} » récupérée.".($etat !== null ? ' '.$etat : ''), 'lien' => route('taches.edit', $tache)];
+        return ['ok' => true, 'id' => $tache->id, 'resume' => "Tâche « {$tache->titre} » récupérée.".($etat !== null ? ' '.$etat : ''), 'lien' => route('taches.show', $tache)];
     }
 }

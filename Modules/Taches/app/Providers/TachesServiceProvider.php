@@ -88,7 +88,7 @@ class TachesServiceProvider extends ModuleServiceProvider
 
             return Tache::query()->ouvertes()->whereBetween('echeance_at', [$debut, $fin])->orderBy('echeance_at')->limit(100)->get()
                 ->reject(fn (Tache $t): bool => $placees->has($t->id.':'.$t->echeance_at->toDateString()))
-                ->map(fn (Tache $t): Prevu => new Prevu($t->titre, $t->echeance_at, route('taches.edit', $t), $t->interlocuteur ? 'Avec '.$t->interlocuteur : null, ! $t->aUneHeure()));
+                ->map(fn (Tache $t): Prevu => new Prevu($t->titre, $t->echeance_at, route('taches.show', $t), $t->interlocuteur ? 'Avec '.$t->interlocuteur : null, ! $t->aUneHeure(), $t->description));
         });
 
         $panneaux->ajouter('taches.volet', 'taches::panneaux.volet', fn (): array => [

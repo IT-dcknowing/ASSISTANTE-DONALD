@@ -83,6 +83,16 @@ class Veilles
         return $rappels;
     }
 
+    /**
+     * Domaines regardés, pour dire au propriétaire ce qui a été vérifié.
+     *
+     * @return list<string>
+     */
+    public function domaines(): array
+    {
+        return array_values(array_unique(array_column($this->sources, 'domaine')));
+    }
+
     public function estDansRituels(string $source): bool
     {
         return $this->sources[$source]['dansRituels'] ?? false;

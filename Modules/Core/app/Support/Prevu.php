@@ -16,6 +16,8 @@ class Prevu
 
     /**
      * @param  bool  $touteLaJournee  la date compte, pas l'heure
+     * @param  ?string  $texte  ce qu'il faut savoir, montré quand on déplie la ligne
+     * @param  string  $bouton  ce que fait le lien
      */
     public function __construct(
         public readonly string $titre,
@@ -23,5 +25,12 @@ class Prevu
         public readonly string $lien,
         public readonly ?string $detail = null,
         public readonly bool $touteLaJournee = false,
+        public readonly ?string $texte = null,
+        public readonly string $bouton = 'Voir le détail',
     ) {}
+
+    public function cle(): string
+    {
+        return md5($this->domaine.$this->titre.$this->quand->toDateTimeString().$this->lien);
+    }
 }

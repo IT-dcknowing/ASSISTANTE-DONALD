@@ -28,6 +28,9 @@ class PointAttention
      * @param  ?string  $discret  version sans nom ni détail, pour l'écran verrouillé du téléphone
      * @param  ?string  $bouton  libellé d'un bouton qui ouvre le lien, quand le geste se fait là-bas
      * @param  ?string  $annonce  texte complet de la notification quand le point y est seul ; par défaut, le détail
+     * @param  ?Carbon  $echeance  date qui classe le point par temps restant ; null : rien à attendre, seulement une décision
+     * @param  bool  $aUneHeure  l'heure de l'échéance compte, pas seulement le jour
+     * @param  bool  $aVenir  échéance qui approche sans rien réclamer : montrée dans « À suivre », jamais comptée ni rappelée
      */
     public function __construct(
         public readonly string $cle,
@@ -43,7 +46,24 @@ class PointAttention
         public readonly ?string $discret = null,
         public readonly ?string $annonce = null,
         public readonly ?string $bouton = null,
+        public readonly ?Carbon $echeance = null,
+        public readonly bool $aUneHeure = false,
+        public readonly bool $aVenir = false,
     ) {}
+
+    /**
+     * Simple nouvelle, déjà annoncée : rien à faire, à confirmer ni à surveiller.
+     */
+    public function estUneInformation(): bool
+    {
+        return ! $this->haute && $this->echeance === null && $this->rappelDes === null
+            && $this->actions === [] && $this->regler === null && $this->bouton === null;
+    }
+
+    public function reste(): ?TempsRestant
+    {
+        return $this->echeance === null ? null : new TempsRestant($this->echeance, $this->aUneHeure);
+    }
 
     public function ligne(): string
     {
