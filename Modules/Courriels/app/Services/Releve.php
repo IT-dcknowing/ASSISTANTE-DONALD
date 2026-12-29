@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Modules\Core\Models\Setting;
+use Modules\Core\Support\MarqueInterne;
 use Modules\Courriels\Contracts\BoiteAvecEnvoyes;
 use Modules\Courriels\Contracts\BoiteMail;
 use Modules\Courriels\Exceptions\AccesRefuse;
@@ -198,6 +199,11 @@ class Releve
     public function ranger(array $message, string $dossier, ?BoiteMailConfig $boiteConfig): bool
     {
         if (Courriel::query()->where('dossier', $dossier)->where('uid', $message['uid'])->exists()) {
+            return false;
+        }
+
+        // Un code de connexion envoyé par Donalde n'est pas du courrier : ni rangé, ni résumé, ni annoncé.
+        if (MarqueInterne::reconnaitre($message['brut'])) {
             return false;
         }
 

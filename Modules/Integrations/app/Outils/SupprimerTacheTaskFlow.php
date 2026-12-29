@@ -6,10 +6,11 @@ use Illuminate\Support\Str;
 use Modules\Core\Contracts\OutilDonalde;
 use Modules\Integrations\Contracts\TaskFlow;
 use Modules\Integrations\Services\SuppressionFlow;
+use Modules\Integrations\Services\TachesDesDeuxCotes;
 
 class SupprimerTacheTaskFlow implements OutilDonalde
 {
-    public function __construct(private TaskFlow $taskFlow, private SuppressionFlow $suppression) {}
+    public function __construct(private TaskFlow $taskFlow, private SuppressionFlow $suppression, private TachesDesDeuxCotes $deuxCotes) {}
 
     public function nom(): string
     {
@@ -18,7 +19,7 @@ class SupprimerTacheTaskFlow implements OutilDonalde
 
     public function description(): string
     {
-        return 'Supprime une tâche dans TASKFLOW à partir de son identifiant, en deux temps : le premier appel montre la tâche, le second, après le « oui » de l’utilisateur, supprime. Appelle dès que la suppression est demandée.';
+        return 'Supprime une tâche de TASKFLOW par son numéro TASKFLOW (pour une tâche de Donalde, même présente dans TASKFLOW, utilise supprimer_tache), en deux temps : le premier appel montre la tâche, le second, après le « oui » de l’utilisateur, supprime. Appelle dès que la suppression est demandée.';
     }
 
     public function schema(): array
@@ -35,7 +36,7 @@ class SupprimerTacheTaskFlow implements OutilDonalde
     public function executer(array $parametres): array
     {
         if (! $this->taskFlow->estConfigure()) {
-            return ['ok' => false, 'resume' => "TASKFLOW n'est pas encore connecté."];
+            return ['ok' => false, 'resume' => 'TaskFlow : configuration pas terminée.'];
         }
         if ($this->taskFlow->lectureSeule()) {
             return ['ok' => false, 'resume' => TaskFlow::MESSAGE_LECTURE_SEULE];
@@ -56,7 +57,7 @@ class SupprimerTacheTaskFlow implements OutilDonalde
             function () use ($id): string {
                 $this->taskFlow->supprimerTache($id);
 
-                return "Tâche TASKFLOW #{$id} supprimée.";
+                return "Tâche TASKFLOW #{$id} supprimée".($this->deuxCotes->retireeLaBas($id) ? ', dans Donalde aussi.' : '.');
             },
         );
     }

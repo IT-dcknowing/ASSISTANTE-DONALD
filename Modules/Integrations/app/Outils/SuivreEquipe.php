@@ -41,7 +41,7 @@ class SuivreEquipe implements OutilDonalde
             return ['ok' => false, 'resume' => 'Le suivi de l’équipe est réservé au propriétaire.'];
         }
         if (! $this->suivi->estConfigure()) {
-            return ['ok' => false, 'resume' => 'TASKFLOW n’est pas encore connecté : l’administrateur doit renseigner son adresse et son jeton.'];
+            return ['ok' => false, 'resume' => 'TaskFlow : configuration pas terminée.'];
         }
 
         $jour = (string) ($parametres['semaine'] ?? '');

@@ -42,6 +42,8 @@ return [
     'ponts' => [
         'taskflow' => [
             'dossier' => env('TASKFLOW_DOSSIER'),
+            // Seulement pour ouvrir une tâche dans le navigateur.
+            'adresse' => env('TASKFLOW_ADRESSE'),
             'compte' => (int) env('TASKFLOW_COMPTE_ID', 0),
             'droits' => env('TASKFLOW_DROITS', 'lire,ecrire,message,supprimer'),
             // Programme PHP en ligne de commande, si celui trouvé seul ne convient pas.

@@ -5,10 +5,12 @@ namespace Modules\Core\Concerns;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Modules\Core\Services\CodeParMail;
 use Modules\Core\Support\Totp;
 
 /**
- * Double authentification TOTP pour le modèle utilisateur.
+ * Double authentification du modèle utilisateur : application (TOTP), code
+ * envoyé par mail, ou les deux. Les codes de secours valent pour les deux.
  *
  * Le secret est chiffré en base (APP_KEY) ; les codes de secours ne sont
  * conservés que sous forme d'empreintes et ne s'affichent qu'une fois.
@@ -17,10 +19,42 @@ use Modules\Core\Support\Totp;
  * @property ?array<int, string> $two_factor_recovery_codes
  * @property ?Carbon $two_factor_confirmed_at
  * @property ?int $two_factor_dernier_pas
+ * @property ?string $code_mail_adresse
+ * @property ?Carbon $code_mail_actif_le
  */
 trait AuthentificationDouble
 {
     public function doubleAuthActive(): bool
+    {
+        return $this->applicationActive() || $this->codeMailActif();
+    }
+
+    public function codeMailActif(): bool
+    {
+        return $this->code_mail_actif_le !== null && filled($this->code_mail_adresse);
+    }
+
+    /**
+     * @param  string  $adresse  adresse qui vient de recevoir un code d'essai, et dont le code a été recopié
+     * @return list<string>|null codes de secours à noter, s'il n'en restait pas
+     */
+    public function activerCodeMail(string $adresse): ?array
+    {
+        $this->forceFill(['code_mail_adresse' => $adresse, 'code_mail_actif_le' => now()])->save();
+
+        return $this->codesSecoursRestants() === 0 ? $this->regenererCodesSecours() : null;
+    }
+
+    public function desactiverCodeMail(): void
+    {
+        $this->forceFill([
+            'code_mail_actif_le' => null, 'code_mail_adresse' => null,
+            ...($this->applicationActive() ? [] : ['two_factor_recovery_codes' => null]),
+        ])->save();
+        app(CodeParMail::class)->oublier($this);
+    }
+
+    public function applicationActive(): bool
     {
         return $this->two_factor_secret !== null && $this->two_factor_confirmed_at !== null;
     }
@@ -36,8 +70,8 @@ trait AuthentificationDouble
         $this->forceFill([
             'two_factor_secret' => $secret,
             'two_factor_confirmed_at' => null,
-            'two_factor_recovery_codes' => null,
             'two_factor_dernier_pas' => null,
+            ...($this->codeMailActif() ? [] : ['two_factor_recovery_codes' => null]),
         ])->save();
 
         return $secret;
@@ -59,22 +93,36 @@ trait AuthentificationDouble
         return $this->regenererCodesSecours();
     }
 
-    public function desactiverDoubleAuth(): void
+    /**
+     * Retire l'application seulement ; le code par mail, s'il est actif, continue avec ses codes de secours.
+     */
+    public function desactiverApplication(): void
     {
         $this->forceFill([
             'two_factor_secret' => null,
             'two_factor_confirmed_at' => null,
-            'two_factor_recovery_codes' => null,
             'two_factor_dernier_pas' => null,
+            ...($this->codeMailActif() ? [] : ['two_factor_recovery_codes' => null]),
         ])->save();
     }
 
     /**
-     * Vérifie un code TOTP ou, à défaut, consomme un code de secours.
+     * Retire tout : application, code par mail et codes de secours.
+     */
+    public function desactiverDoubleAuth(): void
+    {
+        $this->desactiverCodeMail();
+        $this->desactiverApplication();
+    }
+
+    /**
+     * Vérifie le code de l'application, celui reçu par mail ou, à défaut, consomme un code de secours.
      */
     public function verifierDoubleAuth(string $code): bool
     {
-        return $this->verifierCodeTotp($code) || $this->consommerCodeSecours($code);
+        return ($this->applicationActive() && $this->verifierCodeTotp($code))
+            || ($this->codeMailActif() && app(CodeParMail::class)->verifier($this, $code) !== null)
+            || $this->consommerCodeSecours($code);
     }
 
     /**

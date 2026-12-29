@@ -89,7 +89,6 @@ final class Gestes
 
         // Applications du cabinet, équipe, documents
         'consulter_taskflow' => 'Je regarde les tâches du cabinet dans TaskFlow',
-        'creer_tache_taskflow' => 'Je prépare la tâche dans TaskFlow',
         'modifier_tache_taskflow' => 'Je mets la tâche à jour dans TaskFlow',
         'supprimer_tache_taskflow' => 'Je m’occupe de la tâche à retirer dans TaskFlow',
         'suivi_equipe' => 'Je regarde où en est l’équipe',
