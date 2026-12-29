@@ -91,7 +91,7 @@ class SuiviEquipe
         $rapport->update(['envoye_le' => now()]);
         $totaux = $rapport->donnees['totaux'];
 
-        // Aucun nom dans la notification : elle peut s'afficher sur un écran verrouillé.
+        // Aucun nom dans la notification : le détail reste dans l'application.
         $lignes = [
             "{$totaux['terminees']} tâche(s) terminée(s), dont {$totaux['terminees_en_retard']} après l’échéance",
             "{$totaux['en_retard']} en retard, {$totaux['ouvertes']} ouverte(s) en tout",
@@ -106,6 +106,8 @@ class SuiviEquipe
             implode("\n", $lignes),
             'equipe',
             route('integrations.equipe', ['semaine' => $rapport->semaine_du->toDateString()]),
+            cle: 'equipe:rapport:'.$rapport->semaine_du->toDateString(),
+            discret: 'Le rapport de la semaine est prêt',
         ));
         AuditLog::noter('equipe.rapport_envoye', $rapport);
 

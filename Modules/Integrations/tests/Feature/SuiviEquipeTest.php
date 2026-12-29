@@ -215,6 +215,8 @@ class SuiviEquipeTest extends TestCase
         $suivi = app(Suivi::class);
         $point = $suivi->points()->first(fn ($p): bool => str_starts_with($p->cle, 'equipe:1:'));
         $this->assertTrue($point->haute);
+        // Aucun nom sur l'écran verrouillé.
+        $this->assertStringNotContainsString('Awa', (string) $point->discret);
 
         $this->actingAs($this->constant);
         $this->ecrit('Fais-moi le point sur l’équipe');
@@ -235,7 +237,7 @@ class SuiviEquipeTest extends TestCase
     {
         return [
             'par le nom' => ['Relance Awa sur ses tâches', true],
-            'politesse' => ['Donald, relance-la', true],
+            'politesse' => ['Donalde, relance-la', true],
             'toute l’équipe' => ['relance toute l’équipe', true],
             'autre personne' => ['Relance Koffi', false],
             'un client' => ['Relance le client Awalé', false],

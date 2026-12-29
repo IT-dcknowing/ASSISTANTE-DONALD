@@ -34,6 +34,7 @@ class EquipeASuivre implements SourceDePoints
                 detail: "TASKFLOW ne répond plus depuis le {$depuis->translatedFormat('j F à H\hi')} : {$panne['raison']}.",
                 haute: true,
                 rappelDes: $depuis->copy()->addHours(3),
+                discret: 'Le suivi de l’équipe est interrompu',
             );
         }
 
@@ -65,6 +66,7 @@ class EquipeASuivre implements SourceDePoints
                     $this->suivi->texteRelance($employe),
                     clot: false,
                 )] : [],
+                discret: 'Un collaborateur a des tâches en retard',
             );
         }
 
@@ -76,6 +78,7 @@ class EquipeASuivre implements SourceDePoints
                 lien: $lien,
                 detail: $aValider->take(3)->map(fn (array $t): string => Str::limit($t['titre'], 70))->join(', ').($aValider->count() > 3 ? '…' : ''),
                 rappelDes: now(),
+                discret: 'Des tâches de l’équipe attendent une validation',
             );
         }
     }

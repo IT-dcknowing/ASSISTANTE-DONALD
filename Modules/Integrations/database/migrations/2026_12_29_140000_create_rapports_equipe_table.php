@@ -13,8 +13,8 @@ return new class extends Migration
             $table->date('semaine_du')->unique();
             // Chiffré par l'application (cast encrypted:array).
             $table->longText('donnees');
-            $table->timestamp('releve_le');
-            $table->timestamp('envoye_le')->nullable();
+            $table->dateTime('releve_le');
+            $table->dateTime('envoye_le')->nullable();
             $table->timestamps();
         });
     }
