@@ -85,6 +85,22 @@ class PlanificationTest extends TestCase
         $this->assertSame(['08:00', '09:00'], Evenement::query()->orderBy('debut_at')->get()->map(fn (Evenement $e): string => $e->debut_at->format('H:i'))->all());
     }
 
+    public function test_un_creneau_qui_ne_bouge_pas_n_est_pas_redonne_et_la_duree_est_gardee(): void
+    {
+        $a = Tache::factory()->create(['priorite' => 1, 'echeance_at' => null]);
+        $b = Tache::factory()->create(['priorite' => 2, 'echeance_at' => null]);
+        $this->outil('planifier_taches', ['taches' => [['id' => $a->id, 'duree_minutes' => 120]]]);
+
+        // L'heure demandée pour A est passée : son créneau de 8 h reste à elle.
+        $resultat = $this->outil('planifier_taches', ['taches' => [['id' => $a->id, 'debut' => '2026-12-29T08:00:00'], ['id' => $b->id]]]);
+        $this->assertSame([], $resultat['places'][0]['chevauche']);
+        $this->assertSame('10:00', Evenement::query()->where('tache_id', $b->id)->sole()->debut_at->format('H:i'));
+
+        $this->outil('planifier_taches', ['taches' => [['id' => $a->id]], 'du' => '2026-12-31', 'de' => '8h']);
+        $deplace = Evenement::query()->where('tache_id', $a->id)->sole();
+        $this->assertSame(['2026-12-31 08:00', '10:00'], [$deplace->debut_at->format('Y-m-d H:i'), $deplace->fin_at->format('H:i')]);
+    }
+
     public function test_une_echeance_n_est_pas_depassee_et_ce_qui_ne_tient_pas_est_dit(): void
     {
         $this->rendezVous('2026-12-30 08:00', '2026-12-30 18:00');

@@ -4,6 +4,7 @@ namespace Modules\Finances\Outils;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Core\Support\Fcfa;
 use Modules\Core\Support\OutilControle;
 use Modules\Finances\Models\Mouvement;
 
@@ -34,12 +35,18 @@ class SupprimerMouvement extends OutilControle
 
     protected function titre(Model $element): string
     {
-        return $element->enClair();
+        // Sans la date, dont le jour se confondrait avec un montant.
+        return implode(' ', array_filter([$element->transfert ? 'transfert' : $element->sens->libelle(), Fcfa::format($element->montant), $element->poste, $element->tiers]));
+    }
+
+    protected function identite(Model $element): string
+    {
+        return $element->transfert ?? (string) $element->id;
     }
 
     protected function reperes(Model $element): string
     {
-        return $element->enClair().' francs CFA F '.$element->montant.' '.$element->compte->type.' '.$element->compte->perimetre;
+        return $element->enClair().' francs CFA F '.$element->compte->type.' '.$element->compte->perimetre;
     }
 
     protected function decrire(Model $element): string

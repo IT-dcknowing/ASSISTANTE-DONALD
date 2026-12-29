@@ -6,7 +6,6 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Modules\Core\Contracts\OutilDonalde;
 use Modules\Core\Models\AuditLog;
@@ -24,8 +23,6 @@ use Modules\Core\Models\AuditLog;
  */
 abstract class OutilControle implements OutilDonalde
 {
-    private const MINUTES = 30;
-
     /** Éléments traités par un seul appel. */
     private const MAXIMUM = 50;
 
@@ -34,7 +31,7 @@ abstract class OutilControle implements OutilDonalde
         'valider' => ['Validation', 'Je valide ?', 'Validé'],
     ];
 
-    public function __construct(protected ContexteOutils $contexte) {}
+    public function __construct(protected ContexteOutils $contexte, protected Accords $accords) {}
 
     /**
      * Noms courants du type visé, le singulier d'abord (« contact », « contacts »).
@@ -89,6 +86,16 @@ abstract class OutilControle implements OutilDonalde
     protected function reperes(Model $element): string
     {
         return $this->titre($element);
+    }
+
+    /**
+     * Identité de l'élément : deux lignes qui vont toujours ensemble n'en font qu'un.
+     *
+     * @param  TModele  $element
+     */
+    protected function identite(Model $element): string
+    {
+        return (string) $element->getKey();
     }
 
     /**
@@ -162,8 +169,8 @@ abstract class OutilControle implements OutilDonalde
             }
         }
 
-        $cible = $this->cible($ids->all());
-        if ($this->estConfirme($ordre, $cible) || $this->estOrdonne($ordre, $elements)) {
+        $montre = $this->contenu($elements);
+        if ($this->accords->consommer($this->nom(), $montre, $this->noms()) || $this->estOrdonne($ordre, $elements)) {
             $resume = $fait.' : '.$elements->map(fn (Model $e): string => $this->decrire($e))->join(' ; ').'.';
             DB::transaction(function () use ($elements): void {
                 foreach ($elements as $element) {
@@ -175,13 +182,14 @@ abstract class OutilControle implements OutilDonalde
             return ['ok' => true, 'resume' => $resume];
         }
 
-        $this->montrer($cible, $elements->count());
+        $ouiSuffit = $this->accords->montrer($this->nom(), $montre, $this->action(), $elements->count());
+        $reponse = $ouiSuffit ? 'oui' : '« oui, '.($this->action() === 'supprimer' ? 'supprime' : 'valide').' » (l’utilisateur ne l’avait pas demandé : un simple « oui » ne suffira pas)';
 
         return [
             'ok' => false,
             'a_valider' => true,
             'resume' => "À confirmer — {$libelle} : ".$elements->map(fn (Model $e): string => $this->decrire($e).' (n° '.$e->getKey().')')->join(' ; '),
-            'consigne' => "RIEN n’est encore fait. Montre exactement ce qui est visé et demande « {$question} » (ou lequel, si plusieurs éléments peuvent correspondre). Dès que l’utilisateur répond oui, rappelle cet outil avec les mêmes identifiants.",
+            'consigne' => "RIEN n’est encore fait. Montre exactement ce qui est visé et demande « {$question} » (ou lequel, si plusieurs éléments peuvent correspondre). Dès que l’utilisateur répond {$reponse}, rappelle cet outil avec les mêmes identifiants.",
         ];
     }
 
@@ -193,28 +201,29 @@ abstract class OutilControle implements OutilDonalde
      */
     public function annoncer(Model $element): void
     {
-        if ($this->contexte->messageUtilisateurId() !== null) {
-            $this->montrer($this->cible([$element->getKey()]), 1);
-        }
+        $this->accords->montrer($this->nom(), $this->contenu($this->requete()->whereKey($element->getKey())->get()), $this->action(), demande: true);
     }
 
     /**
-     * @param  list<int>  $ids
+     * Ce qui est montré, élément par élément : l'accord ne vaut que pour ce contenu.
+     *
+     * @param  Collection<int, TModele>  $elements
      */
-    private function cible(array $ids): string
+    private function contenu(Collection $elements): string
     {
-        return $this->nom().':'.implode(',', $ids);
+        return $elements->sortBy(fn (Model $e): int => $e->getKey())
+            ->map(fn (Model $e): string => $e->getKey().'|'.$this->decrire($e).'|'.$this->reperes($e))->join("\n");
     }
 
     /**
      * Repères de tous les éléments du type, pour savoir si l'ordre n'en désigne qu'un.
      *
-     * @return iterable<int|string, string>
+     * @return iterable<string, string>
      */
     private function candidats(): iterable
     {
         foreach ($this->candidatsParmi()->lazyById() as $element) {
-            yield $element->getKey() => $this->reperes($element);
+            yield $this->identite($element) => $this->reperes($element);
         }
     }
 
@@ -226,39 +235,6 @@ abstract class OutilControle implements OutilDonalde
         $seul = $elements->first();
 
         return $elements->count() === 1 && ! $this->toujoursMontrer($seul)
-            && $ordre->ordonne($this->action(), $this->noms(), $seul->getKey(), $this->titre($seul), $this->candidats(...));
-    }
-
-    /**
-     * Accord donné juste après avoir vu cette cible ; il ne sert qu'une fois.
-     */
-    private function estConfirme(OrdreProprietaire $ordre, string $cible): bool
-    {
-        $cle = $this->cle($this->contexte->messagePrecedentId());
-        $montres = Cache::get($cle, []);
-        if (! isset($montres['cibles'][$cible]) || ! $ordre->confirmeAction($this->action(), $montres['nombre'])) {
-            return false;
-        }
-
-        unset($montres['cibles'][$cible]);
-        Cache::put($cle, $montres, now()->addMinutes(self::MINUTES));
-
-        return true;
-    }
-
-    private function montrer(string $cible, int $nombre): void
-    {
-        $cle = $this->cle($this->contexte->messageUtilisateurId());
-        $montres = Cache::get($cle, ['nombre' => 0, 'cibles' => []]);
-        if (! isset($montres['cibles'][$cible])) {
-            $montres['nombre'] += $nombre;
-            $montres['cibles'][$cible] = true;
-            Cache::put($cle, $montres, now()->addMinutes(self::MINUTES));
-        }
-    }
-
-    private function cle(?int $message): string
-    {
-        return 'donalde.montre.'.$this->contexte->conversationId().'.'.($message ?? 'aucun');
+            && $ordre->ordonne($this->action(), $this->noms(), $this->identite($seul), $this->titre($seul), $this->candidats(...));
     }
 }

@@ -55,7 +55,7 @@ class SupprimerEvenement extends OutilControle
         };
 
         return "{$element->titre} {$element->lieu} ".$debut->translatedFormat('l j F').$jour
-            .($element->toute_journee ? '' : ' '.$debut->format('G\h').((int) $debut->format('i') === 0 ? ' '.$debut->format('H\h').' '.$debut->format('G\h00').' heures '.$debut->format('G') : $debut->format('i').' '.$debut->format('H\hi')));
+            .($element->toute_journee ? '' : ' '.$debut->format('G\hi'));
     }
 
     protected function decrire(Model $element): string

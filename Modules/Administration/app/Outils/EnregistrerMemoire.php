@@ -3,16 +3,18 @@
 namespace Modules\Administration\Outils;
 
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Modules\Administration\Models\MemoireCategorie;
 use Modules\Administration\Models\MemoireEntree;
 use Modules\Administration\Services\DepotMemoire;
 use Modules\Core\Contracts\OutilDonalde;
 use Modules\Core\Models\AuditLog;
+use Modules\Core\Support\Accords;
 use Modules\Core\Support\ContexteOutils;
 
 class EnregistrerMemoire implements OutilDonalde
 {
-    public function __construct(private DepotMemoire $depot, private ContexteOutils $contexte) {}
+    public function __construct(private DepotMemoire $depot, private ContexteOutils $contexte, private Accords $accords) {}
 
     public function nom(): string
     {
@@ -59,6 +61,19 @@ class EnregistrerMemoire implements OutilDonalde
             }
             if (isset($champs['contenu']) && mb_strlen($entree->contenu) > ConsulterMemoire::EXTRAIT) {
                 return ['ok' => false, 'erreur' => 'Cette entrée est trop longue pour être réécrite ici sans perte : utilise complement, ou corrige-la à l’écran Mémoire IA.'];
+            }
+            if (isset($champs['contenu'])) {
+                $montre = $entree->id.'|'.$entree->contenu.'|'.json_encode($champs).'|'.$complement;
+                if (! $this->accords->consommer($this->nom(), $montre, ['entrée', 'mémoire', 'note', 'correction'])) {
+                    $this->accords->montrer($this->nom(), $montre, 'valider', demande: true);
+
+                    return [
+                        'ok' => false,
+                        'a_valider' => true,
+                        'resume' => "À confirmer — dans la mémoire « {$entree->titre} », remplacer « ".Str::limit($entree->contenu, 300).' » par « '.Str::limit($champs['contenu'], 300).' »',
+                        'consigne' => 'RIEN n’est encore changé. Montre l’ancien et le nouveau texte, demande « Je valide ? », puis, au « oui », rappelle cet outil avec les mêmes paramètres.',
+                    ];
+                }
             }
             if ($complement !== '') {
                 $champs['contenu'] = trim(($champs['contenu'] ?? $entree->contenu)."\n\n".$complement);

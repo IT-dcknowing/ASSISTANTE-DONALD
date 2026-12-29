@@ -3,7 +3,6 @@
 namespace Modules\Taches\Outils;
 
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 use Modules\Agenda\Models\Evenement;
 use Modules\Agenda\Services\CreneauxLibres;
 use Modules\Core\Contracts\OutilDonalde;
@@ -74,15 +73,12 @@ class PlanifierTaches implements OutilDonalde
         $au = Carbon::parse($parametres['au'] ?? $du->copy()->addDays(6)->toDateString());
         $rang = array_flip($taches->keys()->all());
 
-        // Créneaux à venir de ces tâches : réutilisés, donc déjà considérés comme libres.
-        $anciens = Evenement::query()->whereIn('tache_id', $taches->keys())->where('debut_at', '>', now())->orderBy('debut_at')->get();
-        $aDeplacer = $anciens->groupBy('tache_id');
-        $sauf = $anciens->modelKeys();
+        // Créneaux à venir de ces tâches : ils se déplacent un par un, jamais libérés d'avance.
+        $aDeplacer = Evenement::query()->whereIn('tache_id', $taches->keys())->where('debut_at', '>', now())->orderBy('debut_at')->get()->toBase()->groupBy('tache_id');
 
         $places = [];
         $refus = $demandes->reject(fn (array $d): bool => $taches->has((int) ($d['id'] ?? 0)))
             ->map(fn (array $d): string => 'tâche n° '.($d['id'] ?? '?').' : introuvable ou déjà terminée')->values()->all();
-        $prises = collect();
 
         // Les heures fixées d'abord, puis le reste par priorité dans les trous.
         $ordre = $demandes->filter(fn (array $d): bool => $taches->has((int) ($d['id'] ?? 0)))
@@ -90,7 +86,8 @@ class PlanifierTaches implements OutilDonalde
 
         foreach ($ordre as $demande) {
             $tache = $taches[(int) $demande['id']];
-            $duree = max(10, min(600, (int) ($demande['duree_minutes'] ?? self::DUREE)));
+            $ancien = $aDeplacer->get($tache->id)?->first();
+            $duree = max(10, min(600, (int) ($demande['duree_minutes'] ?? $ancien?->debut_at->diffInMinutes($ancien->finEffective()) ?? self::DUREE)));
 
             if (isset($demande['debut'])) {
                 $debut = Carbon::parse($demande['debut'])->timezone(config('app.timezone'));
@@ -100,7 +97,7 @@ class PlanifierTaches implements OutilDonalde
                     continue;
                 }
             } else {
-                $debut = $this->premierTrou($tache, $duree, $du, $au, $parametres, $prises, $sauf);
+                $debut = $this->premierTrou($tache, $duree, $du, $au, $parametres, $ancien);
                 if ($debut === null) {
                     $refus[] = "« {$tache->titre} » : pas de trou de {$duree} minutes".($tache->echeance_at?->isFuture() && $tache->echeance_at->lte($au->copy()->endOfDay()) ? ' avant son échéance' : ' sur la période');
 
@@ -113,7 +110,6 @@ class PlanifierTaches implements OutilDonalde
             $evenement->fill(['titre' => $tache->titre, 'pole' => $tache->pole, 'debut_at' => $debut, 'fin_at' => $fin, 'source' => self::SOURCE])->save();
             AuditLog::noter('tache.planifiee', $evenement, ['titre' => $tache->titre, 'debut' => $debut->toDateTimeString()], 'donalde');
 
-            $prises->push(['debut' => $debut, 'fin' => $fin]);
             $places[] = [
                 'evenement_id' => $evenement->id,
                 'tache_id' => $tache->id,
@@ -146,12 +142,10 @@ class PlanifierTaches implements OutilDonalde
 
     /**
      * @param  array<string, mixed>  $parametres
-     * @param  Collection<int, array{debut: Carbon, fin: Carbon}>  $prises
-     * @param  list<int>  $sauf
      */
-    private function premierTrou(Tache $tache, int $duree, Carbon $du, Carbon $au, array $parametres, Collection $prises, array $sauf): ?Carbon
+    private function premierTrou(Tache $tache, int $duree, Carbon $du, Carbon $au, array $parametres, ?Evenement $ancien): ?Carbon
     {
-        $plages = $this->creneaux->plages($du, $au, $duree, $parametres['de'] ?? CreneauxLibres::DEBUT, $parametres['a'] ?? CreneauxLibres::FIN, (bool) ($parametres['dimanche'] ?? false), $prises, $sauf);
+        $plages = $this->creneaux->plages($du, $au, $duree, $parametres['de'] ?? CreneauxLibres::DEBUT, $parametres['a'] ?? CreneauxLibres::FIN, (bool) ($parametres['dimanche'] ?? false), $ancien === null ? [] : [$ancien->id]);
         $debut = $plages->first()['debut'] ?? null;
 
         // Une échéance à venir est respectée ; une échéance dépassée ne bloque pas.

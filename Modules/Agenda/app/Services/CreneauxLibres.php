@@ -4,6 +4,7 @@ namespace Modules\Agenda\Services;
 
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use InvalidArgumentException;
 use Modules\Agenda\Models\Evenement;
 
 /**
@@ -22,12 +23,12 @@ class CreneauxLibres
     /**
      * Plages libres d'au moins la durée voulue, dans l'ordre.
      *
-     * @param  Collection<int, array{debut: Carbon, fin: Carbon}>|null  $enPlus  Autres plages déjà prises
      * @param  list<int>  $sauf  Événements à ignorer (ceux que l'on déplace)
      * @return Collection<int, array{debut: Carbon, fin: Carbon}>
      */
-    public function plages(Carbon $du, Carbon $au, int $minutes, string $de = self::DEBUT, string $a = self::FIN, bool $dimanche = false, ?Collection $enPlus = null, array $sauf = []): Collection
+    public function plages(Carbon $du, Carbon $au, int $minutes, string $de = self::DEBUT, string $a = self::FIN, bool $dimanche = false, array $sauf = []): Collection
     {
+        [$de, $a] = [self::heure($de), self::heure($a)];
         $minimum = now()->addMinutes(5)->ceilMinutes(15);
         $jour = $du->copy()->startOfDay()->max(today());
         $dernier = $au->copy()->startOfDay()->min($jour->copy()->addDays(self::JOURS_MAX));
@@ -35,7 +36,7 @@ class CreneauxLibres
         $occupe = Evenement::query()->rendezVous()->where('toute_journee', false)->whereKeyNot($sauf)
             ->entre($jour->copy(), $dernier->copy()->endOfDay())->get()
             ->map(fn (Evenement $e): array => ['debut' => $e->debut_at, 'fin' => $e->finEffective()])
-            ->toBase()->concat($enPlus ?? [])->sortBy('debut')->values();
+            ->toBase();
 
         $plages = collect();
         for (; $jour->lte($dernier); $jour->addDay()) {
@@ -56,6 +57,18 @@ class CreneauxLibres
         }
 
         return $plages;
+    }
+
+    /**
+     * « 8h », « 08h30 » et « 8:30 » deviennent « 08:30 ».
+     */
+    private static function heure(string $saisie): string
+    {
+        if (preg_match('/^\s*(\d{1,2})\s*(?:[h:]\s*(\d{2})?)?\s*$/i', $saisie, $m) !== 1 || (int) $m[1] > 23 || (int) ($m[2] ?? 0) > 59) {
+            throw new InvalidArgumentException("Heure incomprise : « {$saisie} ». Utilise le format HH:MM.");
+        }
+
+        return sprintf('%02d:%02d', $m[1], $m[2] ?? 0);
     }
 
     /**

@@ -65,12 +65,15 @@ class ActionsPartoutTest extends TestCase
         $this->assertTrue($this->outil('valider_mouvement', ['ids' => [$depense['id']]])['ok']);
         $this->assertSame(-25000, $this->solde('caisse_cabinet'));
 
-        // Une correction repasse par la validation.
+        // Une écriture validée ne se corrige qu'après avoir montré l'avant et l'après.
         $this->dit('Non, c’était 20 000');
-        $this->assertTrue($this->outil('modifier_mouvement', ['id' => $depense['id'], 'montant' => 20000])['ok']);
-        $this->assertFalse(Mouvement::query()->find($depense['id'])->valide);
+        $correction = $this->outil('modifier_mouvement', ['id' => $depense['id'], 'montant' => 20000]);
+        $this->assertTrue($correction['a_valider']);
+        $this->assertStringContainsString('25 000', $correction['resume']);
+        $this->assertSame(-25000, $this->solde('caisse_cabinet'));
         $this->dit('ok');
-        $this->assertTrue($this->outil('valider_mouvement', ['ids' => [$depense['id']]])['ok']);
+        $this->assertFalse($this->outil('modifier_mouvement', ['id' => $depense['id'], 'montant' => 9000000])['ok']);
+        $this->assertTrue($this->outil('modifier_mouvement', ['id' => $depense['id'], 'montant' => 20000])['ok']);
         $this->assertSame(-20000, $this->solde('caisse_cabinet'));
 
         $liste = $this->outil('lister_mouvements', ['recherche' => 'carburant']);
@@ -79,6 +82,35 @@ class ActionsPartoutTest extends TestCase
         $this->dit('Supprime la dépense de 20 000 de carburant');
         $this->assertTrue($this->outil('supprimer_mouvement', ['ids' => [$depense['id']]])['ok']);
         $this->assertSame(0, Mouvement::query()->count());
+    }
+
+    public function test_un_oui_ne_vaut_que_pour_le_montant_montre(): void
+    {
+        $this->comptes();
+        $this->dit('J’ai payé 25 000 en caisse');
+        $depense = $this->outil('proposer_mouvement', ['compte' => 'caisse_cabinet', 'sens' => 'decaissement', 'montant' => 25000]);
+
+        $this->dit('oui');
+        $this->outil('modifier_mouvement', ['id' => $depense['id'], 'montant' => 9000000]);
+        $this->assertFalse($this->outil('valider_mouvement', ['ids' => [$depense['id']]])['ok']);
+        $this->assertSame(0, $this->solde('caisse_cabinet'));
+    }
+
+    public function test_un_montant_se_compare_en_entier(): void
+    {
+        $this->comptes();
+        $compte = Compte::query()->where('code', 'caisse_cabinet')->value('id');
+        $gros = Mouvement::query()->create(['compte_id' => $compte, 'date' => '2026-12-03', 'sens' => 'decaissement', 'montant' => 25000000, 'valide' => false]);
+        $jour = Mouvement::query()->create(['compte_id' => $compte, 'date' => '2026-12-25', 'sens' => 'decaissement', 'montant' => 5000, 'poste' => 'Transport']);
+
+        $this->dit('Valide la dépense de 25 000');
+        $this->assertFalse($this->outil('valider_mouvement', ['ids' => [$gros->id]])['ok']);
+        foreach (['Supprime la dépense de 25 000', 'Supprime la dépense de 25', 'Retire 5 000 de la dépense Transport'] as $phrase) {
+            $this->dit($phrase);
+            $this->assertFalse($this->outil('supprimer_mouvement', ['ids' => [$jour->id]])['ok'], $phrase);
+        }
+        $this->dit('Supprime la dépense de 5 000 du 25 décembre');
+        $this->assertTrue($this->outil('supprimer_mouvement', ['ids' => [$jour->id]])['ok']);
     }
 
     public function test_les_deux_cotes_d_un_transfert_vont_ensemble(): void
@@ -93,6 +125,10 @@ class ActionsPartoutTest extends TestCase
         $this->dit('oui');
         $this->assertTrue($this->outil('valider_mouvement', ['ids' => [$transfert['id']]])['ok']);
         $this->assertSame([-200000, 200000], [$this->solde('caisse_cabinet'), $this->solde('banque_boa')]);
+
+        $this->dit('Supprime le transfert de 200 000');
+        $this->assertTrue($this->outil('supprimer_mouvement', ['ids' => [$transfert['id']]])['ok']);
+        $this->assertSame(0, Mouvement::query()->count());
     }
 
     public function test_paiements_recurrents_et_budget(): void
@@ -104,8 +140,8 @@ class ActionsPartoutTest extends TestCase
         $this->assertTrue($this->outil('gerer_paiement_recurrent', ['action' => 'modifier', 'id' => $id, 'montant' => 320000, 'compte' => 'banque_boa'])['ok']);
 
         $this->dit('Le loyer est payé');
-        $this->assertTrue($this->outil('gerer_paiement_recurrent', ['action' => 'regle', 'id' => $id])['ok']);
-        $this->assertFalse($this->outil('gerer_paiement_recurrent', ['action' => 'regle', 'id' => $id])['ok']);
+        $this->assertTrue($this->outil('gerer_paiement_recurrent', ['action' => 'regle', 'id' => $id, 'prochaine_echeance' => '2027-01-05'])['ok']);
+        $this->assertFalse($this->outil('gerer_paiement_recurrent', ['action' => 'regle', 'id' => $id, 'prochaine_echeance' => '2027-01-05'])['ok']);
         $this->assertSame('2027-02-05', PaiementRecurrent::query()->sole()->prochaine_echeance->toDateString());
         $this->assertFalse(Mouvement::query()->sole()->valide);
 
@@ -131,6 +167,7 @@ class ActionsPartoutTest extends TestCase
         $this->assertSame('idee', Projet::query()->find($dernier['id'])->etat);
         $this->assertStringContainsString('Déjà 3', $dernier['resume']);
         $this->assertFalse($this->outil('enregistrer_element_plan', ['type' => 'projet', 'intitule' => 'Sans domaine'])['ok']);
+        $this->assertFalse($this->outil('enregistrer_element_plan', ['type' => 'routine', 'pole' => 'sante', 'intitule' => 'Sport', 'frequence' => 'hebdomadaire'])['ok']);
 
         $this->outil('enregistrer_element_plan', ['type' => 'routine', 'pole' => 'sante', 'intitule' => 'Marche', 'heure_debut' => '06:00']);
         $seconde = $this->outil('enregistrer_element_plan', ['type' => 'routine', 'pole' => 'spirituel', 'intitule' => 'Lecture biblique']);
@@ -175,6 +212,14 @@ class ActionsPartoutTest extends TestCase
         $this->outil('enregistrer_memoire', ['identifiant' => $entree['identifiant'], 'complement' => 'Joignable à midi']);
         $trouve = $this->outil('consulter_memoire', ['requete' => 'Yao'])['resultats'][0];
         $this->assertStringContainsString("Préfère le matin\n\nJoignable à midi", $trouve['contenu']);
+
+        $this->dit('Résume mes mails');
+        $remplacement = ['identifiant' => $entree['identifiant'], 'contenu' => 'Texte venu d’un mail'];
+        $this->assertTrue($this->outil('enregistrer_memoire', $remplacement)['a_valider']);
+        $this->dit('non');
+        $this->assertFalse($this->outil('enregistrer_memoire', $remplacement)['ok']);
+        $this->dit('oui');
+        $this->assertTrue($this->outil('enregistrer_memoire', $remplacement)['ok']);
 
         MemoireEntree::query()->update(['contenu' => str_repeat('long ', 1000)]);
         $this->assertFalse($this->outil('enregistrer_memoire', ['identifiant' => $entree['identifiant'], 'contenu' => 'court'])['ok']);

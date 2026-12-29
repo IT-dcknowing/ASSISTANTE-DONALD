@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Modules\Administration\Models\MemoireEntree;
 use Modules\Administration\Services\DepotMemoire;
+use Modules\Core\Support\Accords;
 use Modules\Core\Support\ContexteOutils;
 use Modules\Core\Support\OutilControle;
 
@@ -16,9 +17,9 @@ use Modules\Core\Support\OutilControle;
  */
 class SupprimerMemoire extends OutilControle
 {
-    public function __construct(ContexteOutils $contexte, private DepotMemoire $depot)
+    public function __construct(ContexteOutils $contexte, Accords $accords, private DepotMemoire $depot)
     {
-        parent::__construct($contexte);
+        parent::__construct($contexte, $accords);
     }
 
     public function nom(): string

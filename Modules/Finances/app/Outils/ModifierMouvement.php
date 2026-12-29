@@ -5,6 +5,7 @@ namespace Modules\Finances\Outils;
 use Illuminate\Support\Carbon;
 use Modules\Core\Contracts\OutilDonalde;
 use Modules\Core\Models\AuditLog;
+use Modules\Core\Support\Accords;
 use Modules\Core\Support\ContexteOutils;
 use Modules\Finances\Enums\Nature;
 use Modules\Finances\Enums\Sens;
@@ -13,7 +14,7 @@ use Modules\Finances\Models\Mouvement;
 
 class ModifierMouvement implements OutilDonalde
 {
-    public function __construct(private ContexteOutils $contexte, private ValiderMouvement $validation) {}
+    public function __construct(private ContexteOutils $contexte, private ValiderMouvement $validation, private Accords $accords) {}
 
     public function nom(): string
     {
@@ -22,7 +23,7 @@ class ModifierMouvement implements OutilDonalde
 
     public function description(): string
     {
-        return 'Corrige un mouvement de trésorerie (identifiant obtenu via lister_mouvements) : montant, date, sens, compte, poste, tiers, nature, note. Seuls les champs fournis changent. Le mouvement corrigé redevient « à valider » et sort des soldes jusqu’à la validation : propose de le valider et, sur le « oui », appelle valider_mouvement.';
+        return 'Corrige un mouvement de trésorerie (identifiant obtenu via lister_mouvements) : montant, date, sens, compte, poste, tiers, nature, note. Seuls les champs fournis changent. Un mouvement « à valider » est corrigé tout de suite et le reste : propose de le valider et, sur le « oui », appelle valider_mouvement. Pour un mouvement déjà validé, l’outil renvoie d’abord l’avant et l’après à faire confirmer ; sur le « oui », rappelle-le avec les mêmes paramètres.';
     }
 
     public function schema(): array
@@ -79,15 +80,32 @@ class ModifierMouvement implements OutilDonalde
             return ['ok' => false, 'erreur' => 'Rien à changer.'];
         }
 
+        if ($mouvement->valide) {
+            $ancien = Mouvement::query()->with('compte')->find($mouvement->id)->enClair();
+            $nouveau = $mouvement->load('compte')->enClair();
+            $montre = "{$mouvement->id}|{$ancien}|{$nouveau}|".json_encode($mouvement->getDirty());
+            if (! $this->accords->consommer($this->nom(), $montre, ['correction', 'mouvement', 'dépense', 'recette'])) {
+                $this->accords->montrer($this->nom(), $montre, 'valider', demande: true);
+
+                return [
+                    'ok' => false,
+                    'a_valider' => true,
+                    'resume' => "À confirmer — correction d’un mouvement validé : {$ancien} deviendrait {$nouveau}",
+                    'consigne' => 'RIEN n’est encore changé. Montre l’avant et l’après, demande « Je valide la correction ? », puis, au « oui », rappelle cet outil avec les mêmes paramètres.',
+                ];
+            }
+        }
+
         $avant = array_intersect_key($mouvement->getRawOriginal(), $mouvement->getDirty());
-        $mouvement->valide = false;
         $mouvement->save();
         AuditLog::noter('mouvement.modifie', $mouvement, ['avant' => $avant, 'apres' => array_intersect_key($mouvement->getAttributes(), $avant)], 'donalde');
-        $this->validation->annoncer($mouvement);
+        if (! $mouvement->valide) {
+            $this->validation->annoncer($mouvement);
+        }
 
         return [
             'ok' => true,
-            'resume' => 'Corrigé, à valider : '.$mouvement->load('compte')->enClair().'.',
+            'resume' => ($mouvement->valide ? 'Corrigé : ' : 'Corrigé, à valider : ').$mouvement->load('compte')->enClair().'.',
             'lien' => route('finances.index'),
         ];
     }

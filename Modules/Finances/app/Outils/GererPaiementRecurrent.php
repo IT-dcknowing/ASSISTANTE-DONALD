@@ -39,7 +39,7 @@ class GererPaiementRecurrent implements OutilDonalde
                 'pole' => ['type' => 'string', 'enum' => array_column(Pole::cases(), 'value')],
                 'montant' => ['type' => 'integer', 'description' => 'FCFA', 'minimum' => 1],
                 'frequence' => ['type' => 'string', 'enum' => ['mensuelle', 'trimestrielle', 'annuelle']],
-                'prochaine_echeance' => ['type' => 'string', 'description' => 'AAAA-MM-JJ'],
+                'prochaine_echeance' => ['type' => 'string', 'description' => 'AAAA-MM-JJ ; pour regle : l’échéance payée, telle que renvoyée par lister'],
                 'rappel_jours_avant' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 30],
                 'compte' => ['type' => 'string', 'enum' => array_column(Compte::parDefaut(), 'code'), 'description' => 'Compte qui paie'],
                 'poste' => ['type' => 'string'],
@@ -63,7 +63,7 @@ class GererPaiementRecurrent implements OutilDonalde
             return ['ok' => false, 'erreur' => 'Échéance introuvable : appelle d’abord cet outil avec l’action lister.'];
         }
 
-        return $parametres['action'] === 'regle' ? $this->regler($paiement) : $this->modifier($paiement, $parametres);
+        return $parametres['action'] === 'regle' ? $this->regler($paiement, $parametres['prochaine_echeance'] ?? null) : $this->modifier($paiement, $parametres);
     }
 
     /**
@@ -126,12 +126,11 @@ class GererPaiementRecurrent implements OutilDonalde
     /**
      * @return array<string, mixed>
      */
-    private function regler(PaiementRecurrent $paiement): array
+    private function regler(PaiementRecurrent $paiement, ?string $echeance): array
     {
-        // Deux appels pour la même demande ne doivent pas sauter une échéance.
-        $cle = "paiement-regle.{$paiement->id}.{$this->contexte->messageUtilisateurId()}";
-        if (! cache()->add($cle, true, now()->addHour())) {
-            return ['ok' => false, 'erreur' => 'Déjà noté pour cette demande.'];
+        // La date évite de sauter une échéance si l'outil est appelé deux fois.
+        if ($paiement->prochaine_echeance->toDateString() !== $echeance) {
+            return ['ok' => false, 'erreur' => 'L’échéance en cours de « '.$paiement->libelle.' » est le '.$paiement->prochaine_echeance->toDateString().' : redonne cette date dans prochaine_echeance si c’est bien elle qui est payée. Rien n’a été noté.'];
         }
 
         $mouvement = $paiement->marquerPaye(valide: false);

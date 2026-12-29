@@ -78,6 +78,12 @@ class EnregistrerElementPlan implements OutilDonalde
         }
 
         $element->fill($validation->validated());
+        if ($element instanceof Routine) {
+            $element->jours = $element->jours === null ? null : array_values(array_unique(array_map(intval(...), $element->jours)));
+            if ($element->frequence === 'hebdomadaire' && blank($element->jours)) {
+                return ['ok' => false, 'erreur' => 'Une routine hebdomadaire a besoin de ses jours (1 lundi à 7 dimanche).'];
+            }
+        }
         $attente = match ($type) {
             'projet' => $this->limiterProjet($element),
             'routine' => $this->limiterRoutine($element, $creation),
