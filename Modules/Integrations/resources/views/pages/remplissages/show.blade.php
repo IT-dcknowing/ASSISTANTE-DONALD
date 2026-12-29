@@ -14,9 +14,9 @@
                 <a href="{{ $remplissage->lien }}" target="_blank" rel="noopener noreferrer" class="btn btn-or btn-sm">Ouvrir le fichier</a>
             @endif
             @if($remplissage->resultat)
-                <a href="{{ route('integrations.remplissages.telecharger', [$remplissage, 'apres']) }}" class="btn btn-blanc btn-sm">Télécharger rempli</a>
+                <a href="{{ route('integrations.remplissages.telecharger', [$remplissage, 'apres']) }}" class="btn btn-blanc btn-sm">Ouvrir le fichier rempli</a>
             @endif
-            <a href="{{ route('integrations.remplissages.telecharger', [$remplissage, 'avant']) }}" class="btn btn-blanc btn-sm">Télécharger la copie d’avant</a>
+            <a href="{{ route('integrations.remplissages.telecharger', [$remplissage, 'avant']) }}" class="btn btn-blanc btn-sm">Ouvrir la copie d’avant</a>
         </x-slot:actions>
     </x-core::titre>
 

@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Modules\Assistant\Services\VueFichier;
+use Modules\Core\Events\FichiersBientotEffaces;
+use Modules\Core\Events\FichiersEffaces;
 use Modules\Core\Models\AuditLog;
 use Modules\Travaux\Contracts\MoteurAgent;
 use Modules\Travaux\Jobs\ExecuterTravail;
@@ -122,16 +124,9 @@ class TravauxController extends Controller
     public function telecharger(Request $request, Travail $travail, FichierTravail $fichier, VueFichier $vues): Response
     {
         $this->verifierAcces($request, $travail);
-        abort_unless($fichier->travail_id === $travail->id && Storage::disk('local')->exists($fichier->chemin), 404);
+        abort_unless($fichier->travail_id === $travail->id, 404);
 
-        if ($request->boolean('apercu') && ($reponse = $vues->reponse($request, $fichier->chemin, $fichier->nom, (string) $fichier->mime)) !== null) {
-            return $reponse;
-        }
-
-        return Storage::disk('local')->download($fichier->chemin, $fichier->nom, [
-            'Content-Type' => $fichier->mime ?: 'application/octet-stream',
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        return $vues->servir($request, $fichier->chemin, $fichier->nom, (string) $fichier->mime);
     }
 
     public function annuler(Request $request, Travail $travail, AnnulationTravail $annulation): RedirectResponse|JsonResponse
@@ -153,9 +148,11 @@ class TravauxController extends Controller
         $this->verifierAcces($request, $travail);
         abort_unless($travail->statut->estFini(), 409);
 
+        FichiersBientotEffaces::dispatch(FichiersBientotEffaces::TRAVAIL, $travail->fichiers()->pluck('id')->all());
         Storage::disk('local')->deleteDirectory($travail->dossier());
         AuditLog::noter('travail.supprime', $travail, ['titre' => $travail->titre]);
         $travail->delete();
+        FichiersEffaces::dispatch();
 
         return redirect()->route('travaux.index')->with('succes', 'Travail supprimé.');
     }

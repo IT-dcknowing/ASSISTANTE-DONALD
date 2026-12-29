@@ -5,13 +5,13 @@ namespace Modules\Integrations\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Modules\Assistant\Services\VueFichier;
 use Modules\Core\Enums\Role;
 use Modules\Integrations\Exceptions\RemplissageImpossible;
 use Modules\Integrations\Models\Remplissage;
 use Modules\Integrations\Services\RemplissageFichiers;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Compte rendu d'un fichier rempli sur ordre, avec la copie d'avant.
@@ -33,13 +33,13 @@ class RemplissagesController extends Controller
         ]);
     }
 
-    public function telecharger(Request $request, Remplissage $remplissage, string $version): StreamedResponse
+    public function telecharger(Request $request, Remplissage $remplissage, string $version, VueFichier $vues): Response
     {
         $this->verifierAcces($request, $remplissage);
         $chemin = $version === 'avant' ? $remplissage->copie : $remplissage->resultat;
-        abort_if($chemin === null || ! Storage::disk('local')->exists($chemin), 404);
+        abort_if($chemin === null, 404);
 
-        return Storage::disk('local')->download($chemin, pathinfo($remplissage->nom, PATHINFO_FILENAME).($version === 'avant' ? ' (avant)' : ' (rempli)').'.'.pathinfo($chemin, PATHINFO_EXTENSION), ['X-Content-Type-Options' => 'nosniff']);
+        return $vues->servir($request, $chemin, pathinfo($remplissage->nom, PATHINFO_FILENAME).($version === 'avant' ? ' (avant)' : ' (rempli)').'.'.pathinfo($chemin, PATHINFO_EXTENSION), (string) $remplissage->mime);
     }
 
     public function annuler(Request $request, Remplissage $remplissage, RemplissageFichiers $service): RedirectResponse

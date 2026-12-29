@@ -50,6 +50,21 @@ final class TypeFichier
         };
     }
 
+    /**
+     * Dessin de cette famille dans la barre d'icônes de l'application.
+     */
+    public static function icone(string $famille): string
+    {
+        return match ($famille) {
+            'image' => 'image',
+            'audio', 'video' => 'son',
+            'tableur' => 'tableau',
+            'archive' => 'dossier',
+            'courriel' => 'mail',
+            default => 'rapports',
+        };
+    }
+
     public static function estRefuse(string $nom): bool
     {
         return in_array(self::extension($nom), self::REFUSES, true);

@@ -31,7 +31,7 @@
                     @if(! empty($courriel->documents))
                         <p class="micro mb-2 {{ $courriel->explication ? 'mt-4' : '' }}">Documents joints</p>
                         @foreach($courriel->documents as $document)
-                            <p class="text-sm mt-2"><b>{{ $document['nom'] }}</b> : @if($document['probleme'])<span class="muted">non lu, {{ $document['probleme'] }}.</span>@else{{ $document['contenu'] ?: 'lu, rien à signaler.' }}@endif</p>
+                            <p class="text-sm mt-2">@php($idx = collect($courriel->pieces_jointes ?? [])->search(fn (array $p): bool => trim((string) ($p['nom'] ?? '')) === trim($document['nom'])))@if($idx !== false)<a href="{{ route('courriels.piece', [$courriel, $idx]) }}" class="font-bold text-black underline decoration-or decoration-2 underline-offset-2" data-sans-prechargement>{{ $document['nom'] }}</a>@else<b>{{ $document['nom'] }}</b>@endif : @if($document['probleme'])<span class="muted">non lu, {{ $document['probleme'] }}.</span>@else{{ $document['contenu'] ?: 'lu, rien à signaler.' }}@endif</p>
                         @endforeach
                     @endif
                 </section>
@@ -61,9 +61,9 @@
                 <p class="aide mb-4">De <a href="{{ route('courriels.index', ['expediteur' => $courriel->expediteur_email, 'periode' => 'toutes']) }}" class="text-black" title="Voir tous ses messages">{{ $courriel->expediteur_email }}</a>@if($courriel->destinataires), à {{ \Illuminate\Support\Str::limit($courriel->destinataires, 200) }}@endif</p>
                 <p class="text-sm whitespace-pre-line break-words">{{ $courriel->corps ?: $courriel->extrait }}</p>
                 @if(! empty($courriel->pieces_jointes))
-                    <div class="flex flex-wrap gap-1.5 mt-4">
+                    <div class="fichiers-grille mt-4">
                         @foreach($courriel->pieces_jointes as $idx => $piece)
-                            <a href="{{ route('courriels.piece', [$courriel, $idx]) }}" class="badge no-underline">{{ $piece['nom'] ?? 'Pièce' }} ({{ max(1, (int) round(($piece['taille'] ?? 0) / 1024)) }} Ko)</a>
+                            @include('assistant::partials.lien-fichier', ['url' => route('courriels.piece', [$courriel, $idx]), 'nom' => $piece['nom'] ?? 'document', 'taille' => $piece['taille'] ?? 0])
                         @endforeach
                     </div>
                 @endif

@@ -1,4 +1,4 @@
-{{-- Aperçu d'une page HTML créée ou reçue, ouvert par l'événement « apercu-page ». La page est isolée : ni session, ni programme, ni réseau. --}}
+{{-- Aperçu d'une page HTML créée ou reçue, ouvert par l'événement « apercu-page ». La page est isolée : ni session, ni données de Donalde (EnTetesSecurite). --}}
 <dialog class="apercu-page" x-data="{ page: null, etroit: false }" aria-label="Aperçu de la page"
     @apercu-page.window="page = $event.detail; etroit = false; $el.showModal()" @close="page = null">
     <div class="apercu-page-barre">
@@ -8,6 +8,6 @@
         <button type="button" class="btn btn-blanc btn-icone btn-sm" @click="$root.close()" aria-label="Fermer l’aperçu"><x-core::icone nom="fermer" taille="16" /></button>
     </div>
     <template x-if="page">
-        <iframe class="apercu-page-cadre" :class="etroit && 'apercu-page-etroit'" :src="page.page" :title="'Aperçu de ' + page.nom" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>
+        <iframe class="apercu-page-cadre" :class="etroit && 'apercu-page-etroit'" :src="page.page" :title="'Aperçu de ' + page.nom" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>
     </template>
 </dialog>

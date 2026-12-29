@@ -213,6 +213,7 @@ class BilanDuMoisTest extends TestCase
         $pdf = $this->get(route('bilans.pdf', Bilan::query()->sole()))->assertOk()->assertHeader('Content-Type', 'application/pdf')->getContent();
         $this->assertStringStartsWith('%PDF-1.', $pdf);
         $this->assertStringContainsString('%%EOF', $pdf);
+        $this->getJson(route('bilans.pdf', [Bilan::query()->sole(), 'vue' => 1]))->assertOk()->assertJson(['vue' => 'pdf']);
     }
 
     public function test_le_pdf_supporte_un_mois_vide_et_un_mois_tres_charge(): void

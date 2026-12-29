@@ -14,5 +14,6 @@
     "Courriels": true,
     "Reunions": true,
     "Travaux": true,
-    "Messages": true
+    "Messages": true,
+    "Documents": true
 }

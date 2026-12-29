@@ -3,6 +3,7 @@
 namespace Modules\Rituels\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -71,8 +72,13 @@ class BilanController extends Controller
         });
     }
 
-    public function pdf(Request $request, Bilan $bilan, PdfBilan $pdf): Response
+    public function pdf(Request $request, Bilan $bilan, PdfBilan $pdf): JsonResponse|Response
     {
+        // Ouvert à droite par un clic, comme tout document (resources/js/lecteur.js).
+        if ($request->boolean('vue')) {
+            return response()->json(['nom' => $bilan->nomDuFichier(), 'vue' => 'pdf', 'url' => $request->url()]);
+        }
+
         return response($pdf->fabriquer($bilan), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => ($request->boolean('voir') ? 'inline' : 'attachment').'; filename="'.$bilan->nomDuFichier().'"',

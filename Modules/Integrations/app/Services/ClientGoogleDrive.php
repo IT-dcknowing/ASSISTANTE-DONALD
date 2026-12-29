@@ -51,7 +51,7 @@ class ClientGoogleDrive
     }
 
     /**
-     * @return list<array{id: string, nom: string, type: string, modifie_le: ?string, lien: ?string, drive: string}>
+     * @return list<array{id: string, nom: string, type: string, modifie_le: ?string, lien: ?string, drive: string, drive_id: int}>
      */
     public function listerFichiers(DriveGoogle $drive, ?string $recherche = null, int $limite = 15): array
     {
@@ -85,6 +85,7 @@ class ClientGoogleDrive
             'modifie_le' => $f['modifiedTime'] ?? null,
             'lien' => $f['webViewLink'] ?? null,
             'drive' => $drive->libelle,
+            'drive_id' => $drive->id,
         ])->values()->all();
     }
 
@@ -123,6 +124,39 @@ class ClientGoogleDrive
             'lien' => $meta['webViewLink'] ?? null,
             'contenu' => mb_substr($contenu, 0, 20000),
         ];
+    }
+
+    /**
+     * Fichier à montrer ou à télécharger. Google Docs et Slides arrivent en PDF, Google Sheets en Excel.
+     *
+     * @return array{nom: string, mime: string, contenu: string}
+     */
+    public function telecharger(DriveGoogle $drive, string $fichierId, int $tailleMax): array
+    {
+        $jeton = $this->obtenirJeton($drive);
+        $adresse = 'https://www.googleapis.com/drive/v3/files/'.rawurlencode($fichierId);
+        $meta = Http::withToken($jeton)->timeout(20)->get($adresse, ['fields' => 'id,name,mimeType,size', 'supportsAllDrives' => 'true'])->throw()->json();
+
+        $mime = (string) ($meta['mimeType'] ?? '');
+        $nom = (string) ($meta['name'] ?? 'document');
+        if ((int) ($meta['size'] ?? 0) > $tailleMax) {
+            throw new RuntimeException('Ce document est trop lourd pour s’ouvrir ici : ouvrez-le dans Google Drive.');
+        }
+
+        [$export, $extension] = match ($mime) {
+            'application/vnd.google-apps.document', 'application/vnd.google-apps.presentation', 'application/vnd.google-apps.drawing' => ['application/pdf', '.pdf'],
+            'application/vnd.google-apps.spreadsheet' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.xlsx'],
+            default => [null, ''],
+        };
+        if ($export === null && str_starts_with($mime, 'application/vnd.google-apps.')) {
+            throw new RuntimeException('Ce type de fichier Google ne s’ouvre que dans Google Drive.');
+        }
+
+        $reponse = $export === null
+            ? Http::withToken($jeton)->timeout(60)->get($adresse, ['alt' => 'media', 'supportsAllDrives' => 'true'])
+            : Http::withToken($jeton)->timeout(60)->get($adresse.'/export', ['mimeType' => $export]);
+
+        return ['nom' => $nom.$extension, 'mime' => $export ?? $mime, 'contenu' => $reponse->throw()->body()];
     }
 
     public function creerFichierTexte(DriveGoogle $drive, string $nom, string $contenu): array

@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Modules\Assistant\Models\Conversation;
 use Modules\Assistant\Services\PiecesJointes;
+use Modules\Core\Events\FichiersBientotEffaces;
+use Modules\Core\Events\FichiersEffaces;
 use Modules\Core\Support\Accords;
 use Modules\Core\Support\ContexteOutils;
 use Modules\Core\Support\OutilControle;
@@ -29,7 +31,7 @@ class SupprimerDiscussion extends OutilControle
 
     public function description(): string
     {
-        return 'Supprime définitivement une ou plusieurs discussions passées avec tous leurs messages et leurs fichiers (identifiants obtenus via gerer_discussions). Appelle dès que la suppression est demandée : l’outil renvoie ce qu’il faut faire confirmer. La discussion en cours se supprime à l’écran.';
+        return 'Supprime définitivement une ou plusieurs discussions passées avec tous leurs messages et leurs fichiers, sauf ceux qui sont rangés dans un dossier de la gestion des documents (identifiants obtenus via gerer_discussions). Appelle dès que la suppression est demandée : l’outil renvoie ce qu’il faut faire confirmer. La discussion en cours se supprime à l’écran.';
     }
 
     protected function autorise(User $auteur): bool
@@ -75,7 +77,9 @@ class SupprimerDiscussion extends OutilControle
     protected function agir(Model $element): void
     {
         $messages = $element->messages()->whereNotNull('pieces')->get();
+        FichiersBientotEffaces::dispatch(FichiersBientotEffaces::DISCUSSION, $messages->modelKeys());
         $element->delete();
         $this->pieces->effacer($messages);
+        FichiersEffaces::dispatch();
     }
 }

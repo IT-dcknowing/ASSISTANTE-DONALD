@@ -21,7 +21,7 @@ class GoogleDriveOutil implements OutilDonalde
 
     public function description(): string
     {
-        return 'Accède aux comptes Google Drive configurés (cabinet, personnel, etc.) : lister les Drives, rechercher/lister des fichiers, lire le texte d’un document ou enregistrer une note/compte-rendu texte.';
+        return 'Accède aux comptes Google Drive configurés (cabinet, personnel, etc.) : lister les Drives, rechercher/lister des fichiers, lire le texte d’un document ou enregistrer une note/compte-rendu texte. Pour citer un fichier, fais un lien Markdown avec son nom et son adresse « ouvrir ».';
     }
 
     public function schema(): array
@@ -75,6 +75,9 @@ class GoogleDriveOutil implements OutilDonalde
                     $parametres['recherche'] ?? null,
                     (int) ($parametres['limite'] ?? 15),
                 ))->values()->all();
+
+                // « ouvrir » montre le document dans l'application, à droite ; « lien » mène à Google.
+                $fichiers = array_map(fn (array $f): array => $f + ['ouvrir' => route('memoire.documents.drive.fichier', [$f['drive_id'], $f['id']])], $fichiers);
 
                 return ['ok' => true, 'contenu_externe' => true, 'fichiers' => $fichiers];
             }

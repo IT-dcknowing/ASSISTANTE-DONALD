@@ -8,7 +8,7 @@
         <x-slot:actions>
             <a href="{{ route('travaux.index') }}" class="btn btn-blanc btn-sm"><x-core::icone nom="retour" taille="15" /> Travaux</a>
             @if($statut->estFini())
-                <form method="POST" action="{{ route('travaux.destroy', $travail) }}" data-confirmer="Supprimer ce travail et ses fichiers ?">
+                <form method="POST" action="{{ route('travaux.destroy', $travail) }}" data-confirmer="Supprimer ce travail et ses fichiers ? Ceux qui sont rangés dans un dossier de la gestion des documents y restent.">
                     @csrf @method('DELETE')
                     <button class="btn btn-blanc btn-sm"><x-core::icone nom="poubelle" taille="15" /> Supprimer</button>
                 </form>
@@ -66,11 +66,7 @@
             <div class="carte p-5 flex flex-col gap-3">
                 <p class="micro">Fichiers produits</p>
                 @forelse($sorties as $fichier)
-                    <a href="{{ route('travaux.fichier', [$travail, $fichier]) }}" class="btn btn-or btn-sm justify-start w-full">
-                        <x-core::icone nom="rapports" taille="15" />
-                        <span class="truncate flex-1 text-left">{{ $fichier->nom }}</span>
-                        <span class="aide flex-none">{{ $fichier->tailleAffichee() }}</span>
-                    </a>
+                    @include('assistant::partials.lien-fichier', ['url' => route('travaux.fichier', [$travail, $fichier]), 'nom' => $fichier->nom, 'taille' => $fichier->taille])
                 @empty
                     <p class="aide">{{ $statut->estFini() ? 'Aucun fichier produit.' : 'Les fichiers apparaîtront ici à la fin du travail.' }}</p>
                 @endforelse
@@ -79,9 +75,7 @@
                 <div class="carte p-5 flex flex-col gap-2">
                     <p class="micro">Fichiers fournis</p>
                     @foreach($entrees as $fichier)
-                        <a href="{{ route('travaux.fichier', [$travail, $fichier]) }}" class="text-sm flex gap-2 items-center">
-                            <x-core::icone nom="dossier" taille="14" /><span class="truncate flex-1">{{ $fichier->nom }}</span><span class="aide">{{ $fichier->tailleAffichee() }}</span>
-                        </a>
+                        @include('assistant::partials.lien-fichier', ['url' => route('travaux.fichier', [$travail, $fichier]), 'nom' => $fichier->nom, 'taille' => $fichier->taille])
                     @endforeach
                 </div>
             @endif

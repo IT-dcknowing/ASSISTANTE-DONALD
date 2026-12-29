@@ -9,11 +9,11 @@ use DOMNode;
 use DOMXPath;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
+use Modules\Assistant\Support\ArchiveXml;
 use Modules\Assistant\Support\Presentation;
 use Modules\Assistant\Support\TypeFichier;
 use RuntimeException;
 use Throwable;
-use ZipArchive;
 
 /**
  * Aperçu d'un document Word, Excel, PowerPoint, CSV ou texte : une page HTML
@@ -26,7 +26,7 @@ use ZipArchive;
 class ApercuDocument
 {
     /** Formats dont on sait fabriquer l'aperçu. */
-    private const EXTENSIONS = ['docx', 'xlsx', 'xlsm', 'pptx', 'csv', 'tsv', 'txt', 'md', 'log', 'json', 'xml', 'yml', 'yaml', 'ini', 'sql', 'php', 'js', 'ts', 'css', 'py', 'kt', 'java', 'eml'];
+    private const EXTENSIONS = ['docx', 'xlsx', 'xlsm', 'pptx', 'csv', 'tsv', 'txt', 'md', 'log', 'json', 'xml', 'yml', 'yaml', 'ini', 'sql', 'php', 'js', 'ts', 'css', 'py', 'kt', 'java', 'eml', 'svg', 'zip'];
 
     private const LIGNES_MAX = 1000;
 
@@ -37,9 +37,6 @@ class ApercuDocument
     /** Éléments Word au plus : au-delà, la page devient trop lourde pour un téléphone. */
     private const BLOCS_MAX = 3000;
 
-    /** Taille d'une partie décompressée (octets) : une archive piégée ne sature pas la mémoire. */
-    private const PARTIE_MAX = 25_000_000;
-
     private const IMAGES_MAX = 12_000_000;
 
     private const TEXTE_MAX = 400_000;
@@ -48,7 +45,7 @@ class ApercuDocument
 
     private const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 
-    private ZipArchive $zip;
+    private ArchiveXml $archive;
 
     private int $imagesRestantes = self::IMAGES_MAX;
 
@@ -83,6 +80,8 @@ class ApercuDocument
                 'docx' => $this->dansArchive($chemin, $this->word(...)),
                 'xlsx', 'xlsm' => $this->dansArchive($chemin, $this->excel(...)),
                 'pptx' => $this->diapositives($chemin, $nom),
+                'svg' => $this->dessin($chemin),
+                'zip' => $this->dansArchive($chemin, $this->contenuArchive(...)),
                 'csv', 'tsv' => $this->csv($chemin, $nom),
                 default => $this->texte($chemin, $nom),
             };
@@ -94,15 +93,14 @@ class ApercuDocument
     }
 
     /**
-     * @param  callable(): array{0: string, 1: ?string, 2: string}  $lecture
-     * @return array{0: string, 1: ?string, 2: string}
+     * @template T
+     *
+     * @param  callable(): T  $lecture
+     * @return T
      */
-    private function dansArchive(string $chemin, callable $lecture): array
+    private function dansArchive(string $chemin, callable $lecture): mixed
     {
-        $this->zip = new ZipArchive;
-        if ($this->zip->open($chemin, ZipArchive::RDONLY) !== true) {
-            throw new RuntimeException('Archive illisible.');
-        }
+        $this->archive = new ArchiveXml($chemin);
         $this->imagesRestantes = self::IMAGES_MAX;
         $this->liens = $this->titres = $this->listes = $this->numeros = [];
         $this->blocs = 0;
@@ -110,41 +108,16 @@ class ApercuDocument
         try {
             return $lecture();
         } finally {
-            $this->zip->close();
+            $this->archive->fermer();
         }
-    }
-
-    private function partie(string $nom, int $max = self::PARTIE_MAX): ?string
-    {
-        $infos = $this->zip->statName($nom);
-
-        return $infos === false || $infos['size'] > $max ? null : ($this->zip->getFromName($nom, $max) ?: null);
-    }
-
-    private function xml(string $nom): ?DOMDocument
-    {
-        $contenu = $this->partie($nom);
-        // Un document bureautique n'a jamais de DTD : c'est la porte des entités piégées.
-        if ($contenu === null || stripos($contenu, '<!DOCTYPE') !== false) {
-            return null;
-        }
-        $document = new DOMDocument;
-
-        return @$document->loadXML($contenu, LIBXML_NONET | LIBXML_COMPACT) ? $document : null;
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, string> Partie ou adresse par identifiant de lien
      */
-    private function relations(string $partie, string $base): array
+    private function relations(string $partie): array
     {
-        $liens = [];
-        foreach ($this->xml($partie)?->getElementsByTagName('Relationship') ?? [] as $lien) {
-            $cible = $lien->getAttribute('Target');
-            $liens[$lien->getAttribute('Id')] = $lien->getAttribute('TargetMode') === 'External' || str_starts_with($cible, '/') ? ltrim($cible, '/') : $base.$cible;
-        }
-
-        return $liens;
+        return array_map(fn (array $lien): string => $lien['cible'], $this->archive->relations($partie));
     }
 
     // ---------------------------------------------------------------- Texte
@@ -190,10 +163,36 @@ class ApercuDocument
     }
 
     /**
+     * Montré comme une image : ce qu'un dessin contient de programme ne tourne pas.
+     *
+     * @return array{0: string, 1: ?string, 2: string}
+     */
+    private function dessin(string $chemin): array
+    {
+        return ['<img alt="" src="data:image/svg+xml;base64,'.base64_encode((string) file_get_contents($chemin)).'">', null, 'feuille'];
+    }
+
+    /**
+     * @return array{0: string, 1: ?string, 2: string}
+     */
+    private function contenuArchive(): array
+    {
+        $fichiers = $this->archive->contenu(self::LIGNES_MAX);
+        $lignes = array_map(fn (array $f): array => [['texte' => $f['nom']], ['texte' => TypeFichier::tailleAffichee($f['taille']), 'nombre' => true]], $fichiers);
+
+        return [$this->tableau([[['texte' => 'Fichier'], ['texte' => 'Taille']], ...$lignes], entete: true), 'Contenu du dossier compressé. Téléchargez-le pour ouvrir ses fichiers.', 'classeur'];
+    }
+
+    /**
      * @return array{0: string, 1: ?string, 2: string}
      */
     private function diapositives(string $chemin, string $nom): array
     {
+        $fidele = rescue(fn (): ?string => $this->dansArchive($chemin, fn (): ?string => (new ApercuPresentation($this->archive))->corps()), report: false);
+        if ($fidele !== null) {
+            return [$fidele, 'Aperçu simplifié : les animations et les graphiques se voient dans le fichier téléchargé.', 'diapositives'];
+        }
+
         $texte = $this->extrait->lire($chemin, $nom) ?? throw new RuntimeException('Présentation illisible.');
         $corps = '';
         foreach (preg_split('/^\[Diapositive (\d+)\]\n?/m', $texte, flags: PREG_SPLIT_NO_EMPTY | PREG_SPLIT_DELIM_CAPTURE) as $i => $morceau) {
@@ -255,17 +254,17 @@ class ApercuDocument
     private function excel(): array
     {
         $chaines = [];
-        foreach ($this->xml('xl/sharedStrings.xml')?->getElementsByTagName('si') ?? [] as $si) {
+        foreach ($this->archive->xml('xl/sharedStrings.xml')?->getElementsByTagName('si') ?? [] as $si) {
             $chaines[] = self::textes($si);
         }
         $styles = $this->stylesExcel();
-        $liens = $this->relations('xl/_rels/workbook.xml.rels', 'xl/');
+        $liens = $this->relations('xl/workbook.xml');
 
         $feuilles = [];
-        foreach ($this->xml('xl/workbook.xml')?->getElementsByTagName('sheet') ?? [] as $feuille) {
+        foreach ($this->archive->xml('xl/workbook.xml')?->getElementsByTagName('sheet') ?? [] as $feuille) {
             $partie = $liens[$feuille->getAttributeNS(self::R, 'id')] ?? '';
             if (str_contains($partie, 'worksheets/') && in_array($feuille->getAttribute('state'), ['', 'visible'], true) && count($feuilles) < self::FEUILLES_MAX) {
-                $feuilles[] = ['nom' => $feuille->getAttribute('name'), 'xml' => $this->xml($partie)];
+                $feuilles[] = ['nom' => $feuille->getAttribute('name'), 'xml' => $this->archive->xml($partie)];
             }
         }
         if ($feuilles === []) {
@@ -284,7 +283,7 @@ class ApercuDocument
                 $notes['formules'] = 'Certaines formules ne sont calculées qu’à l’ouverture dans Excel : elles s’affichent telles quelles.';
             }
         }
-        if ($this->zip->locateName('xl/charts/chart1.xml') !== false) {
+        if ($this->archive->partie('xl/charts/chart1.xml') !== null) {
             $notes['graphiques'] = 'Les graphiques se voient dans le fichier téléchargé.';
         }
 
@@ -392,7 +391,7 @@ class ApercuDocument
      */
     private function stylesExcel(): array
     {
-        $xml = $this->xml('xl/styles.xml');
+        $xml = $this->archive->xml('xl/styles.xml');
         if ($xml === null) {
             return [];
         }
@@ -479,13 +478,13 @@ class ApercuDocument
      */
     private function word(): array
     {
-        $corps = $this->xml('word/document.xml')?->getElementsByTagNameNS(self::W, 'body')->item(0);
+        $corps = $this->archive->xml('word/document.xml')?->getElementsByTagNameNS(self::W, 'body')->item(0);
         if (! $corps instanceof DOMElement) {
             throw new RuntimeException('Document Word illisible.');
         }
 
-        $this->liens = $this->relations('word/_rels/document.xml.rels', 'word/');
-        foreach ($this->xml('word/styles.xml')?->getElementsByTagNameNS(self::W, 'style') ?? [] as $style) {
+        $this->liens = $this->relations('word/document.xml');
+        foreach ($this->archive->xml('word/styles.xml')?->getElementsByTagNameNS(self::W, 'style') ?? [] as $style) {
             $nom = Str::lower($this->valeur($style, 'name') ?? '');
             $niveau = $this->valeur($style, 'pPr/outlineLvl');
             if (preg_match('/^(?:heading|titre) (\d)$/', $nom, $m) === 1) {
@@ -505,7 +504,7 @@ class ApercuDocument
 
     private function lireListes(): void
     {
-        $xml = $this->xml('word/numbering.xml');
+        $xml = $this->archive->xml('word/numbering.xml');
         $modeles = [];
         foreach ($xml?->getElementsByTagNameNS(self::W, 'abstractNum') ?? [] as $modele) {
             foreach ($modele->getElementsByTagNameNS(self::W, 'lvl') as $niveau) {
@@ -700,7 +699,7 @@ class ApercuDocument
         }
         $partie = $this->liens[$blip->getAttributeNS(self::R, 'embed')] ?? '';
         $type = ['png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'gif' => 'image/gif'][TypeFichier::extension($partie)] ?? null;
-        $contenu = $type === null ? null : $this->partie($partie, max(1, $this->imagesRestantes));
+        $contenu = $type === null ? null : $this->archive->partie($partie, max(1, $this->imagesRestantes));
         if ($contenu === null) {
             return '<span class="absente">Image à voir dans le fichier téléchargé</span>';
         }

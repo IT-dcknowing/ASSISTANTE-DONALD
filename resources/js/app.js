@@ -4,6 +4,9 @@ import { EcouteContinue, ecouteEnCours, reconnaissanceDisponible, messageErreurM
 import donaldeDiscussion from './discussion';
 import listeDiscussions from './groupes';
 import voletTaches from './volet';
+import { lecteurDocuments, ouvrirLesFichiersADroite } from './lecteur';
+import rangementDocuments from './documents';
+import { memoireEntree, rechercheVive } from './memoire';
 import { enregistreurReunion, reunionDirecte, reunionAttente } from './reunion';
 import { travailSuivi } from './travail';
 import { demarrerNavigation, fermetureAutomatique } from './navigation';
@@ -15,6 +18,9 @@ Alpine.store('reunion', enregistreurReunion());
 Alpine.data('donaldeDiscussion', donaldeDiscussion);
 Alpine.data('listeDiscussions', listeDiscussions);
 Alpine.data('voletTaches', voletTaches);
+Alpine.data('lecteurDocuments', lecteurDocuments);
+Alpine.data('memoireEntree', memoireEntree);
+Alpine.data('rangementDocuments', rangementDocuments);
 Alpine.data('reunionDirecte', reunionDirecte);
 Alpine.data('reunionAttente', reunionAttente);
 Alpine.data('travailSuivi', travailSuivi);
@@ -113,6 +119,10 @@ document.addEventListener('click', (evenement) => {
     bouton.setAttribute('aria-pressed', 'true');
     ecoute.demarrer();
 });
+
+// Un lien vers un fichier l'ouvre à droite, sur toutes les pages.
+ouvrirLesFichiersADroite();
+rechercheVive();
 
 // Navigation sans rechargement (après les écouteurs ci-dessus).
 demarrerNavigation();

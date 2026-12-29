@@ -12,6 +12,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Modules\Administration\Models\DriveGoogle;
 use Modules\Core\Enums\Role;
+use Modules\Core\Events\FichiersBientotEffaces;
 
 /**
  * Un fichier rempli sur ordre : ce qui a été écrit, ce que les cases contenaient,
@@ -99,6 +100,7 @@ class Remplissage extends Model
 
     protected function pruning(): void
     {
+        FichiersBientotEffaces::dispatch(FichiersBientotEffaces::REMPLI, [$this->id]);
         Storage::disk('local')->delete(array_filter([$this->copie, $this->resultat]));
     }
 }

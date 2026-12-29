@@ -20,6 +20,7 @@ class MettreAJour extends Command
         'Ancien cache vidé' => ['optimize:clear', []],
         'Base de données à jour' => ['migrate', ['--force' => true]],
         'Mémoire de base chargée' => ['donalde:memoire:charger', []],
+        'Documents rangés' => ['donalde:documents:ranger', []],
         'Nouveau cache prêt' => ['optimize', []],
         'Tâches de fond relancées' => ['queue:restart', []],
     ];
@@ -41,9 +42,9 @@ class MettreAJour extends Command
                 continue;
             }
 
-            // La mémoire se recharge à part : elle ne doit pas laisser le site sans cache.
-            if ($commande === 'donalde:memoire:charger') {
-                $this->warn('La mémoire de base n’a pas été chargée. La mise à jour continue.');
+            // Ces deux étapes se relancent à part : elles ne doivent pas laisser le site sans cache.
+            if (str_starts_with($commande, 'donalde:')) {
+                $this->warn("Étape passée : « {$commande} ». La mise à jour continue ; relancez cette commande ensuite.");
 
                 continue;
             }

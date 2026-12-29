@@ -51,6 +51,9 @@
                     <dt>Origine</dt><dd>{{ $sources[$tache->source] ?? 'Ajoutée' }} le {{ $tache->created_at->translatedFormat('j F') }}</dd>
                 </dl>
             </section>
+            @foreach(app(\Modules\Core\Support\Panneaux::class)->rendre('tache') as $panneau)
+                @include($panneau['vue'], $panneau['donnees'])
+            @endforeach
             @if($tache->statut->estOuverte())
                 <section class="carte p-5">
                     <h2 class="font-bold !font-sans text-base !tracking-normal mb-3">Reporter</h2>

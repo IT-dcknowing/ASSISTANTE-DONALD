@@ -309,17 +309,27 @@ class FichiersDiscussionTest extends TestCase
         [$page, $dessin] = $envoi['message']['fichiers'];
 
         $this->get($page['url'])->assertDownload('page.html')->assertHeader('Content-Type', 'application/octet-stream');
-        $this->get($dessin['url'].'?apercu=1')->assertDownload('dessin.svg')->assertHeader('Content-Type', 'application/octet-stream');
+        $this->get($dessin['url'])->assertDownload('dessin.svg')->assertHeader('Content-Type', 'application/octet-stream');
         $this->assertNull($dessin['page']);
+        // Un dessin est montré comme une image : ses programmes ne tournent pas.
+        $vu = $this->get($dessin['url'].'?apercu=1')->assertOk()->assertSee('data:image/svg+xml;base64,', false)->assertDontSee('<script', false);
+        $this->assertStringNotContainsString('allow-scripts', (string) $vu->headers->get('Content-Security-Policy'));
 
         $apercu = $this->get($page['page'])->assertOk()->assertHeader('X-Frame-Options', 'SAMEORIGIN')->assertHeader('X-Content-Type-Options', 'nosniff');
         $politique = (string) $apercu->headers->get('Content-Security-Policy');
         $this->assertStringStartsWith('sandbox ', $politique);
         $this->assertStringContainsString("default-src 'none'", $politique);
         $this->assertStringContainsString("frame-ancestors 'self'", $politique);
-        foreach (['allow-same-origin', 'allow-scripts', 'allow-forms', 'allow-top-navigation', 'script-src', 'connect-src'] as $ouverture) {
+        // Elle s'affiche comme dans un navigateur, programmes compris, mais rien de ce qu'on y taperait ne peut en sortir.
+        $this->assertStringContainsString('sandbox allow-scripts;', $politique);
+        $this->assertStringContainsString("connect-src 'none'", $politique);
+        $this->assertStringContainsString("form-action 'none'", $politique);
+        foreach (['allow-same-origin', 'allow-forms', 'allow-top-navigation', 'allow-popups', ' https:;', '*'] as $ouverture) {
             $this->assertStringNotContainsString($ouverture, $politique);
         }
+        // Ouverte seule dans un onglet, sans le cadre qui la retient, elle perd ses programmes.
+        $seule = (string) $this->get($page['page'], ['Sec-Fetch-Dest' => 'document'])->headers->get('Content-Security-Policy');
+        $this->assertStringNotContainsString('allow-scripts', $seule);
 
         // Le reste de l'application garde ses protections, et la page reste privée.
         $this->get(route('assistant.index'))->assertHeader('X-Frame-Options', 'DENY');
