@@ -101,6 +101,22 @@ final class OrdreProprietaire
     }
 
     /**
+     * Le message contient-il un mot commençant par l'une de ces racines (sans accents) ?
+     */
+    public function parleDe(string ...$racines): bool
+    {
+        return preg_match('/\b(?:'.implode('|', $racines).')/', self::normaliser($this->texte)) === 1;
+    }
+
+    /**
+     * Le message retient, nie ou remet à plus tard : à ne pas prendre pour un ordre d'agir tout de suite.
+     */
+    public function hesite(): bool
+    {
+        return preg_match('/\b(?:non|ne|n|pas|jamais|attends|attendez|attendre|stop|plus tard)\b/', self::normaliser($this->texte)) === 1;
+    }
+
+    /**
      * Ordre direct qui désigne un seul élément : « Supprime le contact Koné ».
      * Le verbe est suivi du type (ou du titre entier) et chaque mot utile se
      * retrouve dans la cible et dans elle seule. Tout le message doit être fait

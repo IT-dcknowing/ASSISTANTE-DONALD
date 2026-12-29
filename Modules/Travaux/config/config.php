@@ -26,6 +26,33 @@ return [
         'competences' => ['docx', 'xlsx', 'pptx', 'pdf'],
     ],
 
+    /*
+    | Recherches sur internet faites sur ordre (notes de la DGI, CGA, concurrence…) et
+    | recherches régulières. Les plafonds en dollars se règlent sur la page Réglages.
+    */
+    'veille' => [
+        // Vide : le même modèle que Donalde.
+        'modele' => env('VEILLE_MODELE'),
+        'effort' => env('VEILLE_EFFORT', 'medium'),
+        // Limites d'une recherche : interrogations du moteur, pages ouvertes, longueur lue par page (jetons).
+        'interrogations_max' => (int) env('VEILLE_INTERROGATIONS', 6),
+        'pages_max' => (int) env('VEILLE_PAGES', 8),
+        'jetons_page' => (int) env('VEILLE_JETONS_PAGE', 10000),
+        // Sites qui font foi pour la fiscalité ivoirienne (un domaine vaut aussi pour ses sous-domaines).
+        'officiels' => ['gouv.ci', 'fdfp.ci', 'cnps.ci', 'dgbf.ci', 'ohada.org', 'ohada.com', 'uemoa.int', 'bceao.int'],
+        // Administrations fiscales d'autres pays, que les moteurs confondent souvent avec celle de Côte d'Ivoire.
+        'ecartes' => ['impots.gouv.fr', 'bofip.impots.gouv.fr', 'service-public.fr', 'dgi.gouv.cd'],
+        // Prix publics Anthropic en dollars : par million de jetons, et par recherche web. Servent à l'estimation affichée.
+        'prix_recherche' => 0.01,
+        'tarifs' => [
+            'claude-fable-5-2' => ['entree' => 8, 'sortie' => 40, 'relecture' => 0.2],
+            'claude-opus-5-6' => ['entree' => 4, 'sortie' => 20, 'relecture' => 0.2],
+            'claude-opus-5-5' => ['entree' => 4, 'sortie' => 20, 'relecture' => 0.2],
+            'claude-sonnet-5' => ['entree' => 2, 'sortie' => 10, 'relecture' => 0.1],
+            'defaut' => ['entree' => 10, 'sortie' => 50, 'relecture' => 1],
+        ],
+    ],
+
     'fichiers' => [
         'extensions' => ['pdf', 'xlsx', 'xls', 'csv', 'docx', 'pptx', 'txt', 'md', 'json', 'png', 'jpg', 'jpeg', 'webp'],
         'taille_max_ko' => (int) env('TRAVAUX_TAILLE_MAX', 51200),
