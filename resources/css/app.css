@@ -33,6 +33,7 @@
 }
 
 @layer base {
+    :root { --hauteur-onglets: calc(71px + max(8px, env(safe-area-inset-bottom))); }
     html { -webkit-tap-highlight-color: transparent; overflow-x: hidden; overscroll-behavior-x: none; }
     body { margin: 0; background: #FFFFFF; color: #000000; font-family: var(--font-sans); line-height: 1.6; overflow-x: hidden; overscroll-behavior-x: none; }
     h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -.025em; line-height: 1.12; font-weight: 800; }
@@ -142,6 +143,7 @@
     .avatar-carre { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; flex: none; border-radius: 12px; background: #FFD700; color: #000000; font: 800 15px var(--font-display); }
     .navbtn.actif { border-color: #000000; background: #FFFFFF; }
 
+    .onglets-mobiles { height: var(--hauteur-onglets); }
     .onglets-mobiles a { display: flex; flex-direction: column; align-items: center; gap: 2px; font: 700 10px var(--font-sans); color: #525252; text-decoration: none; padding: 6px 0; }
     .onglets-mobiles a.actif { color: #000000; }
     .onglets-mobiles a.actif .ic { color: #000000; stroke-width: 2.4; }
@@ -201,8 +203,19 @@
     .texte-riche blockquote { border-left: 3px solid #FFD700; padding-left: 12px; color: #525252; }
 
     /* Pages en plein écran (discussion avec Donald) : toute la hauteur sous la barre du haut. */
-    .plein-ecran { display: flex; flex-direction: column; height: calc(100dvh - 64px - env(safe-area-inset-top) - 64px - env(safe-area-inset-bottom)); min-height: 420px; }
-    @media (min-width: 768px) { .plein-ecran { height: calc(100dvh - 64px - env(safe-area-inset-top)); } }
+    .plein-ecran { display: flex; flex-direction: column; height: calc(100dvh - 64px - env(safe-area-inset-top)); min-height: 420px; }
+    /* Téléphone et tablette : la page est accrochée aux bords de l'écran, comme la barre d'onglets. Ne pas revenir à une
+       hauteur en vh/dvh : l'application Android affiche le site dans une WebView où ces unités peuvent valoir zéro. */
+    @media (max-width: 1023px) {
+        .plein-ecran { position: fixed; left: 0; right: 0; top: calc(64px + env(safe-area-inset-top)); bottom: var(--clavier, 0px); height: auto; min-height: 0; }
+        .plein-ecran:has(.discussions-liste.ouverte) { z-index: 45; }
+    }
+    @media (max-width: 767px) {
+        .plein-ecran { bottom: var(--hauteur-onglets); }
+        /* Clavier affiché (resources/js/ecran.js) : les onglets s'effacent, la saisie se pose sur le clavier. */
+        .clavier-ouvert .plein-ecran { bottom: var(--clavier, 0px); }
+        .clavier-ouvert .onglets-mobiles { display: none !important; }
+    }
     .plein-ecran ~ footer { display: none !important; }
 
     /* Liste des discussions (gauche) */
@@ -235,7 +248,6 @@
         /* Téléphone : la pastille prend sa place sous la barre du haut et décale le contenu (rien n'est caché). */
         .pastille-reunion { left: 8px; right: 8px; transform: none; max-width: none; justify-content: space-between; }
         .avec-pastille [data-zone="main"] { margin-top: 56px; }
-        .avec-pastille .plein-ecran { height: calc(100dvh - 64px - env(safe-area-inset-top) - 68px - env(safe-area-inset-bottom) - 56px); }
     }
     @media (min-width: 768px) { .pastille-reunion { top: calc(12px + env(safe-area-inset-top)); } }
     @media (min-width: 1024px) { .pastille-reunion { left: calc(50% + 136px); } }
