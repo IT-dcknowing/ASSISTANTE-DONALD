@@ -85,6 +85,8 @@ class LireStyleSite implements OutilDonalde
         $textes = Message::query()->where('conversation_id', $this->contexte->conversationId())->where('role', 'user')
             ->latest('id')->limit(self::MESSAGES)->pluck('contenu');
         foreach ($textes as $texte) {
+            // Anciens messages : le texte des fichiers joints y était collé à la suite.
+            $texte = explode('Pièces jointes envoyées :', $texte)[0];
             preg_match_all('#(?:https?://)?(?:[\pL\pN](?:[\pL\pN-]*[\pL\pN])?\.)+\pL{2,}(?::\d+)?(?:/[^\s<>"«»]*)?#iu', $texte, $adresses);
             foreach ($adresses[0] as $adresse) {
                 $adresse = rtrim($adresse, '.,;:!?)]}\'’');
