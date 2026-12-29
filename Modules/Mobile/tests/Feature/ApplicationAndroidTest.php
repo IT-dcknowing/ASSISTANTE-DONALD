@@ -95,4 +95,25 @@ class ApplicationAndroidTest extends TestCase
         $this->actingAs(User::factory()->create())->get(route('mobile.versions.index'))->assertNotFound();
         $this->post(route('mobile.versions.store'), [])->assertNotFound();
     }
+
+    public function test_chaque_icone_annoncee_existe_a_la_bonne_taille(): void
+    {
+        $manifeste = json_decode((string) file_get_contents(public_path('manifest.webmanifest')), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertNotEmpty($manifeste['icons']);
+        foreach ([...$manifeste['icons'], ...array_merge(...array_column($manifeste['shortcuts'], 'icons'))] as $icone) {
+            [$largeur, $hauteur] = getimagesize(public_path((string) parse_url($icone['src'], PHP_URL_PATH))) ?: [0, 0];
+            $this->assertSame($icone['sizes'], "{$largeur}x{$hauteur}");
+        }
+
+        preg_match_all('~href="[^"]*/(images/icone-[a-z]+\.png)\?v=\w+"~', (string) $this->get(route('login'))->getContent(), $liens);
+        $this->assertCount(2, $liens[1]);
+        foreach ($liens[1] as $chemin) {
+            $this->assertFileExists(public_path($chemin));
+        }
+        // Une image retirée du site ferait échouer l'installation du service hors ligne.
+        preg_match_all("~'(/images/[^']+)'~", (string) file_get_contents(public_path('sw.js')), $gardees);
+        foreach ($gardees[1] as $chemin) {
+            $this->assertFileExists(public_path($chemin));
+        }
+    }
 }

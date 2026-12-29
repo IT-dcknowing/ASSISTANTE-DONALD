@@ -8,9 +8,9 @@
         <nav class="grid grid-cols-5 gap-1.5 md:gap-3 mb-6" aria-label="Temps restant">
             @foreach($tranches as $cle => [$titre, $aide])
                 @php($nombre = $groupes->get($cle)?->count() ?? 0)
-                <a @if($nombre) href="#{{ $cle }}" @endif class="carte !rounded-2xl px-1 py-3 md:p-4 text-center md:text-left no-underline text-black block {{ $nombre ? 'souleve' : 'opacity-50' }} {{ $cle === 'retard' && $nombre ? '!border-alerte' : '' }}">
+                <a @if($nombre) href="#{{ $cle }}" @endif class="carte !rounded-2xl px-0.5 py-3 md:p-4 text-center md:text-left no-underline text-black block {{ $nombre ? 'souleve' : 'opacity-50' }} {{ $cle === 'retard' && $nombre ? '!border-alerte' : '' }}">
                     <span class="chiffre text-2xl leading-none block {{ $cle === 'retard' && $nombre ? 'text-alerte' : '' }}">{{ $nombre }}</span>
-                    <span class="font-bold text-[11px] md:text-sm leading-tight block mt-2">{{ $titre }}</span>
+                    <span class="font-bold text-[10.5px] tracking-tight md:tracking-normal md:text-sm leading-tight block mt-2">{{ $titre }}</span>
                 </a>
             @endforeach
         </nav>

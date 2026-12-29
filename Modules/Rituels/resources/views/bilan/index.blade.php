@@ -16,7 +16,7 @@
             @if($bilan)<p class="aide mt-1.5">{{ ucfirst($bilan->periodeEnClair()) }}, fait {{ $bilan->fait_le->isToday() ? "aujourd'hui" : 'le '.$bilan->fait_le->translatedFormat('j F') }} à {{ $bilan->fait_le->format('H\hi') }}@if($bilan->envoye_le), envoyé à {{ $bilan->envoye_a }}@endif</p>@endif
         </div>
         <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-            <form method="GET" action="{{ route('bilans.index') }}" class="flex-1 sm:flex-none">
+            <form method="GET" action="{{ route('bilans.index') }}" class="w-full sm:w-auto">
                 <select name="mois" class="saisie !min-h-[36px]" aria-label="Choisir le mois" data-soumission-auto>
                     @foreach($choix as $cle => $libelle)<option value="{{ $cle }}" @selected($cle === $moisCle)>{{ $libelle }}</option>@endforeach
                 </select>

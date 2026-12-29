@@ -10,6 +10,15 @@
                 <div class="flex flex-wrap gap-2 mt-4">
                     <button type="button" class="btn btn-or" data-alertes-activer hidden><x-core::icone nom="cloche" /> Activer sur cet appareil</button>
                 </div>
+                {{-- Montré seulement par l'application Android (resources/js/alertes.js). --}}
+                <div class="mt-5 pt-5 border-t border-trait" data-plein-ecran hidden>
+                    <h3 class="text-base" data-plein-ecran-etat></h3>
+                    <p class="text-sm muted mt-1" data-plein-ecran-aide aria-live="polite"></p>
+                    <div class="flex flex-wrap gap-2 mt-3">
+                        <button type="button" class="btn btn-or btn-sm" data-plein-ecran-autoriser hidden>Autoriser</button>
+                        <button type="button" class="btn btn-blanc btn-sm" data-plein-ecran-essai><x-core::icone nom="cloche" taille="15" /> Essayer dans 10 secondes</button>
+                    </div>
+                </div>
             </section>
 
             <section class="carte">

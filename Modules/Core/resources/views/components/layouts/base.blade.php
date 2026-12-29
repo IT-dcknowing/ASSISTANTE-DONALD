@@ -11,8 +11,8 @@
     <title>{{ isset($titre) ? $titre.' · ' : '' }}Donalde</title>
     <meta name="description" content="Donalde, assistante générale IA : un seul planning, un suivi dynamique, une plume.">
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
-    <link rel="icon" href="{{ asset('images/icone.svg') }}" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="{{ asset('images/icone-192.png') }}">
+    <link rel="icon" href="{{ asset('images/icone-onglet.png') }}?v=b2d9622" type="image/png">
+    <link rel="apple-touch-icon" href="{{ asset('images/icone-apple.png') }}?v=b2d9622">
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @auth

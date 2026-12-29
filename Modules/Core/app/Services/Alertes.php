@@ -76,7 +76,7 @@ class Alertes
     /**
      * Rappels que le téléphone programme lui-même : ils sonnent à l'heure, même sans réseau.
      *
-     * @return list<array{cle: string, quand: string, titre: string, texte: string, discret: string, lien: string}>
+     * @return list<array{cle: string, quand: string, titre: string, texte: string, discret: string, lien: string, silencieux: bool}>
      */
     public function aProgrammer(): array
     {
@@ -87,6 +87,8 @@ class Alertes
             'texte' => $r->detail,
             'discret' => $r->discret,
             'lien' => self::chemin($r->lien),
+            // Comme pour les autres alertes : la nuit, seuls les rendez-vous sonnent et prennent tout l'écran.
+            'silencieux' => ! str_starts_with($r->cle, 'evenement:') && $this->heureDeSilence($r->quand),
         ], array_slice($this->veilles->rappels(now()->addHours(self::HEURES_D_AVANCE)), 0, 50));
     }
 

@@ -1,4 +1,5 @@
 <resources>
     <color name="donald_noir">#000000</color>
     <color name="donald_or">#FFD700</color>
+    <color name="fond_icone">#DEA716</color>
 </resources>

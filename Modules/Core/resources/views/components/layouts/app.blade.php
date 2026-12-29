@@ -58,7 +58,7 @@
             <a href="{{ $accueil }}" class="text-black no-underline flex-none lg:hidden" aria-label="Accueil Donalde">
                 <x-core::marque compacte />
             </a>
-            <p class="font-display font-extrabold text-base md:text-lg m-0 truncate" data-zone="titre">{{ $titre }}</p>
+            <p class="hidden sm:block font-display font-extrabold text-base md:text-lg m-0 truncate" data-zone="titre">{{ $titre }}</p>
             <div class="flex items-center gap-1 ml-auto flex-none" data-zone="actions-haut">
                 @if($console)
                     <span class="badge b-noir hidden sm:inline-flex"><x-core::icone nom="serveur" taille="14" class="text-or" /> Console de la plateforme</span>

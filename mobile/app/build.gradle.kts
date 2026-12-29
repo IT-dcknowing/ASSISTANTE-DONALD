@@ -4,6 +4,11 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Nom du fichier produit : assistante-donalde-debug.apk ou assistante-donalde-release.apk.
+base {
+    archivesName.set("assistante-donalde")
+}
+
 android {
     namespace = "com.dcknowing.donald"
     compileSdk = 36
@@ -12,9 +17,8 @@ android {
         applicationId = "com.dcknowing.donald"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "2.3"
-        setProperty("archivesBaseName", "assistante-donalde")
+        versionCode = 6
+        versionName = "2.4"
     }
 
     buildTypes {

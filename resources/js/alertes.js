@@ -73,7 +73,26 @@ async function etat() {
     return { titre: 'Alertes inactives sur cet appareil', aide: 'Le navigateur vous demandera d’autoriser les notifications.', activable: true };
 }
 
+/**
+ * Alertes en plein écran, dans l'application Android seulement. Depuis
+ * Android 14, la personne peut avoir à les autoriser dans un écran à part.
+ */
+function afficherPleinEcran() {
+    const bloc = document.querySelector('[data-plein-ecran]');
+    const application = pont();
+    if (!bloc) return;
+    bloc.hidden = typeof application?.pleinEcranAutorise !== 'function' || !application.alertesActives();
+    if (bloc.hidden) return;
+    const autorise = application.pleinEcranAutorise();
+    bloc.querySelector('[data-plein-ecran-etat]').textContent = autorise ? 'Les urgences s’affichent en plein écran' : 'Plein écran à autoriser';
+    bloc.querySelector('[data-plein-ecran-aide]').textContent = autorise
+        ? 'Rendez-vous et urgences occupent l’écran quand le téléphone est verrouillé ou que Donalde est ouverte. Pendant que vous utilisez une autre application, Android les montre en bandeau en haut de l’écran.'
+        : 'Sans cette autorisation, les urgences arrivent en bandeau, avec le son. Touchez « Autoriser », puis activez Donalde dans l’écran du téléphone.';
+    bloc.querySelector('[data-plein-ecran-autoriser]').hidden = autorise;
+}
+
 async function afficher(zone) {
+    afficherPleinEcran();
     const { titre, aide, activable = false, abonnement } = await etat();
     zone.querySelector('[data-alertes-etat]').textContent = titre;
     zone.querySelector('[data-alertes-aide]').textContent = aide;
@@ -115,6 +134,11 @@ export function demarrerAlertes() {
         if (!document.hidden && dansApplication()) preparer();
     });
     document.addEventListener('click', (evenement) => {
+        if (evenement.target.closest?.('[data-plein-ecran-autoriser]')) pont()?.autoriserPleinEcran?.();
+        if (evenement.target.closest?.('[data-plein-ecran-essai]')) {
+            pont()?.essayerPleinEcran?.();
+            document.querySelector('[data-plein-ecran-aide]').textContent = 'L’essai arrive dans 10 secondes. Verrouillez le téléphone maintenant pour le voir en plein écran.';
+        }
         const bouton = evenement.target.closest?.('[data-alertes-activer]');
         const zone = bouton?.closest('[data-alertes]');
         if (!zone) return;

@@ -12,7 +12,10 @@ data class Alerte(
     val lien: String,
     val urgente: Boolean,
     val silencieuse: Boolean,
-)
+) {
+    /** Rendez-vous et urgences prennent tout l'écran, sauf pendant les heures sans son. */
+    val pleinEcran: Boolean get() = urgente && !silencieuse
+}
 
 /** Rappel à heure fixe que le téléphone fait sonner lui-même, même sans réseau. */
 data class RappelProgramme(val quandMs: Long, val alerte: Alerte)
@@ -42,7 +45,7 @@ class EtatAlertes(private val donnees: JSONObject = JSONObject()) {
         val liste = donnees.optJSONArray("rappels") ?: return emptyList()
         return (0 until liste.length()).map { i ->
             val r = liste.getJSONObject(i)
-            RappelProgramme(r.getLong("quand"), lireAlerte(r, urgente = true))
+            RappelProgramme(r.getLong("quand"), lireAlerte(r, urgente = true, silencieuse = r.optBoolean("silencieux")))
         }
     }
 
