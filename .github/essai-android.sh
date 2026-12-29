@@ -10,12 +10,16 @@ sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
 sdkmanager --install emulator platform-tools "$IMAGE" </dev/null >"$SORTIE/sdk.txt" 2>&1 || { tail -5 "$SORTIE/sdk.txt"; exit 1; }
 echo no | avdmanager create avd -n essai -k "$IMAGE" -d pixel_6 >/dev/null || exit 1
 emulator -avd essai -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >"$SORTIE/emulateur.txt" 2>&1 &
-adb wait-for-device
-for _ in $(seq 120); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
-adb root; sleep 3; adb wait-for-device; adb logcat -c
-adb install "$APK" | tee "$SORTIE/installation.txt"
+# Chaque commande a une limite : un téléphone simulé qui se fige n'arrête pas tout.
+adb() { timeout 40 "$ANDROID_HOME/platform-tools/adb" "$@"; }
+etape() { echo "$(date +%T) $*" | tee -a "$SORTIE/etapes.txt"; }
+etape demarrage
+timeout 120 "$ANDROID_HOME/platform-tools/adb" wait-for-device
+for _ in $(seq 90); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
+etape "pret : $(adb shell getprop sys.boot_completed)"; adb root; sleep 3; adb wait-for-device; adb logcat -c
+etape installation; timeout 120 "$ANDROID_HOME/platform-tools/adb" install "$APK" | tee "$SORTIE/installation.txt"
 adb shell pm grant $APP android.permission.POST_NOTIFICATIONS
-photo() { adb exec-out screencap -p >"$SORTIE/$1.png"; adb shell uiautomator dump /sdcard/e.xml >/dev/null 2>&1; echo "== $1"; adb shell cat /sdcard/e.xml 2>/dev/null | grep -o ' text="[^"]\+"' | head -12; adb shell dumpsys activity activities | grep -m1 -i topResumedActivity; }
+photo() { etape "$1"; adb exec-out screencap -p >"$SORTIE/$1.png"; adb shell uiautomator dump /sdcard/e.xml >/dev/null 2>&1; echo "== $1"; adb shell cat /sdcard/e.xml 2>/dev/null | grep -o ' text="[^"]\+"' | head -12; adb shell dumpsys activity activities | grep -m1 -i topResumedActivity; }
 alerte() { adb shell am broadcast -n $APP/.alertes.RecepteurAlertes -a $APP.ESSAI >/dev/null; sleep 4; }
 {
   adb shell am start -W -n $APP/.MainActivity; sleep 2; photo 1-accueil; sleep 14; photo 2-page
@@ -30,4 +34,4 @@ alerte() { adb shell am broadcast -n $APP/.alertes.RecepteurAlertes -a $APP.ESSA
 } 2>&1 | tee "$SORTIE/deroule.txt"
 adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime|$APP" | tail -80 >"$SORTIE/journal.txt"
 grep -A25 "FATAL EXCEPTION" "$SORTIE/journal.txt" && exit 1
-adb emu kill >/dev/null 2>&1; exit 0
+adb emu kill >/dev/null 2>&1; kill %1 2>/dev/null; exit 0

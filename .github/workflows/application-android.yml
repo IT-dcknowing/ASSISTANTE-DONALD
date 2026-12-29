@@ -46,17 +46,31 @@ jobs:
             sha256sum sortie/*.apk
           } | tee sortie/controle.txt
 
-      - name: Essayer sur un téléphone simulé
-        id: essai
-        continue-on-error: true
-        timeout-minutes: 20
-        run: bash .github/essai-android.sh sortie/assistante-donalde-2.4-essai.apk sortie/essai
-
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: donalde-android
+          name: apk
           path: |
             sortie
             ${{ runner.temp }}/compilation.txt
+          retention-days: 1
+
+  essayer:
+    needs: compiler
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: apk
+      - name: Essayer sur un téléphone simulé
+        timeout-minutes: 11
+        run: bash .github/essai-android.sh "$(find apk -name '*.apk')" essai
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: essai
+          path: essai
           retention-days: 1
