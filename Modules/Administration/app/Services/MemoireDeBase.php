@@ -94,10 +94,14 @@ class MemoireDeBase
      */
     public function passages(): array
     {
+        if (blank(config('administration.memoire_base.fichier')) || blank(config('administration.memoire_base.categories'))) {
+            throw new RuntimeException('Le serveur garde en cache les réglages d’une version précédente : la mémoire de base ne peut pas être lue. Lancez « php artisan donalde:mise-a-jour », puis recommencez. Rien n’a été changé.');
+        }
+
         $chemin = base_path((string) config('administration.memoire_base.fichier'));
         $texte = is_file($chemin) ? (string) file_get_contents($chemin) : '';
         if (trim($texte) === '') {
-            throw new RuntimeException('Le document de la mémoire de base est absent ou vide : '.config('administration.memoire_base.fichier').'.');
+            throw new RuntimeException('Le document de la mémoire de base est absent ou vide : '.config('administration.memoire_base.fichier').'. Récupérez-le avec « git checkout -- docs », puis recommencez. Rien n’a été changé.');
         }
 
         $cahier = new LectureCahier($texte);
