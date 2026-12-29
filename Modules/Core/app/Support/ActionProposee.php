@@ -5,7 +5,7 @@ namespace Modules\Core\Support;
 use Closure;
 
 /**
- * Prochaine étape que Donald propose pour un point à suivre. Rien n'est fait
+ * Prochaine étape que Donalde propose pour un point à suivre. Rien n'est fait
  * tant que le propriétaire ne l'a pas demandée (bouton ou discussion).
  */
 class ActionProposee

@@ -7,7 +7,7 @@ use Illuminate\Support\Str;
 /**
  * Lecture stricte, côté serveur, de ce que le propriétaire a écrit : donne-t-il
  * un ordre d'envoi, ou confirme-t-il ce qui vient de lui être montré ? Au
- * moindre doute la réponse est non, et Donald redemande.
+ * moindre doute la réponse est non, et Donalde redemande.
  */
 final class OrdreProprietaire
 {

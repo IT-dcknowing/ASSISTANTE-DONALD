@@ -91,7 +91,7 @@ class Expedition
         }
 
         $reserve = $envoi->canal === 'whatsapp' && ! app(WhatsApp::class)->aEcritRecemment($envoi->destinataire_adresse)
-            ? ' Attention : ce correspondant n’a pas écrit à Donald depuis 24 h, WhatsApp peut donc refuser de remettre un message libre.'
+            ? ' Attention : ce correspondant n’a pas écrit à Donalde depuis 24 h, WhatsApp peut donc refuser de remettre un message libre.'
             : '';
 
         return ['envoye' => true, 'message' => "Message envoyé à {$envoi->destinataire()}.{$reserve}"];

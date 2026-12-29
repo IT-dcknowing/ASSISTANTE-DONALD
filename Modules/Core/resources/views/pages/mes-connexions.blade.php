@@ -9,7 +9,7 @@
                     <span class="avatar-carre"><x-core::icone nom="dossier" /></span>
                     <div>
                         <h2 class="text-lg m-0">Google Drive</h2>
-                        <p class="aide m-0">Permet à Donald de consulter et classer vos documents.</p>
+                        <p class="aide m-0">Permet à Donalde de consulter et classer vos documents.</p>
                     </div>
                 </div>
 
@@ -41,7 +41,7 @@
                     <span class="avatar-carre"><x-core::icone nom="courriel" /></span>
                     <div>
                         <h2 class="text-lg m-0">Mail Google (Gmail)</h2>
-                        <p class="aide m-0">Permet à Donald de lire et résumer vos boîtes Gmail.</p>
+                        <p class="aide m-0">Permet à Donalde de lire et résumer vos boîtes Gmail.</p>
                     </div>
                 </div>
 

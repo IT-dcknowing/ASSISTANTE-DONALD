@@ -12,9 +12,9 @@ android {
         applicationId = "com.dcknowing.donald"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "2.2"
-        setProperty("archivesBaseName", "assistante-donald")
+        versionCode = 5
+        versionName = "2.3"
+        setProperty("archivesBaseName", "assistante-donalde")
     }
 
     buildTypes {

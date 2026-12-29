@@ -11,7 +11,7 @@ use Modules\Integrations\Services\SuppressionFlow;
 use Throwable;
 
 /**
- * Permet à Donald d'interroger ou d'agir (lecture, création, modification, suppression)
+ * Permet à Donalde d'interroger ou d'agir (lecture, création, modification, suppression)
  * sur n'importe quelle application Flow connectée, hors espace super administrateur.
  */
 class AgirApplicationFlow implements OutilDonalde

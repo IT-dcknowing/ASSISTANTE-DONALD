@@ -33,7 +33,7 @@ class RappelsAutonomesTest extends TestCase
 
         // Au fil de l'eau : seulement ce qui ne peut pas attendre.
         $this->artisan('donald:notifications:verifier')->assertSuccessful();
-        $this->assertSame(['Rendez-vous imminent : RDV Banque NSIA'], $proprietaire->notifications()->get()->pluck('data.titre')->all());
+        $this->assertSame(['Rendez-vous : RDV Banque NSIA'], $proprietaire->notifications()->get()->pluck('data.titre')->all());
 
         // Aux heures de rappel : ce qui traîne.
         $this->artisan('donald:notifications:verifier', ['--rappels' => true])->assertSuccessful();

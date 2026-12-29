@@ -6,7 +6,7 @@ import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 
 /**
- * Stockage chiffré du jeton Bearer et de l'adresse du serveur Donald.
+ * Stockage chiffré du jeton Bearer et de l'adresse du serveur Donalde.
  */
 class CoffreSession(context: Context) {
     private val prefs: SharedPreferences = EncryptedSharedPreferences.create(

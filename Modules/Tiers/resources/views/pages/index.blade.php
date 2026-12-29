@@ -1,7 +1,7 @@
 @php($titre = $type?->pluriel() ?? 'Tiers')
 <x-core::layouts.app :titre="$titre">
     <div x-data="{ tiroirOuvert: {{ $errors->any() ? 'true' : 'false' }} }">
-    <x-core::titre surtitre="Base de données" :titre="$type === \Modules\Tiers\Enums\TypeTiers::Fournisseur ? 'Vos fournisseurs' : ($type ? 'Vos clients' : 'Clients, fournisseurs, partenaires')" sous="Fiches, contacts, historique des échanges. Donald s'en sert pour rédiger vos relances et préparer vos rendez-vous.">
+    <x-core::titre surtitre="Base de données" :titre="$type === \Modules\Tiers\Enums\TypeTiers::Fournisseur ? 'Vos fournisseurs' : ($type ? 'Vos clients' : 'Clients, fournisseurs, partenaires')" sous="Fiches, contacts, historique des échanges. Donalde s'en sert pour rédiger vos relances et préparer vos rendez-vous.">
         <x-slot:actions>
             <button type="button" @click="tiroirOuvert = true" class="btn btn-or">
                 <x-core::icone nom="plus" /> {{ $type?->libelle() ?? 'Tiers' }}

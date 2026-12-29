@@ -19,7 +19,7 @@ class JournalController extends Controller
 
         return view('administration::pages.journal', [
             'filtre' => $filtre,
-            'familles' => ['' => 'Tout', 'securite' => 'Sécurité', 'administration' => 'Administration', 'finances' => 'Finances', 'donalde' => 'Actions de Donald'],
+            'familles' => ['' => 'Tout', 'securite' => 'Sécurité', 'administration' => 'Administration', 'finances' => 'Finances', 'donalde' => 'Actions de Donalde'],
             'entrees' => AuditLog::query()
                 ->with('utilisateur:id,name')
                 ->when($filtre === 'donalde', fn ($q) => $q->where('acteur', 'donalde'))

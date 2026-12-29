@@ -8,7 +8,7 @@ use Modules\Messages\Enums\StatutEnvoi;
 use Modules\Messages\Models\Envoi;
 
 /**
- * Historique des e-mails préparés et envoyés par Donald (lecture seule).
+ * Historique des e-mails préparés et envoyés par Donalde (lecture seule).
  */
 class ListerEnvois implements OutilDonalde
 {
@@ -19,7 +19,7 @@ class ListerEnvois implements OutilDonalde
 
     public function description(): string
     {
-        return 'Liste les e-mails, SMS et WhatsApp préparés par Donald : à valider, envoyés, refusés ou en échec. À utiliser pour « qu’as-tu envoyé à … ? », « qu’est-ce qui attend ma validation ? ».';
+        return 'Liste les e-mails, SMS et WhatsApp préparés par Donalde : à valider, envoyés, refusés ou en échec. À utiliser pour « qu’as-tu envoyé à … ? », « qu’est-ce qui attend ma validation ? ».';
     }
 
     public function schema(): array

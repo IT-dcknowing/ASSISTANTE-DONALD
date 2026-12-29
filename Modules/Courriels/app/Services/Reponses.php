@@ -18,7 +18,7 @@ class Reponses
 {
     /**
      * Clôt les demandes satisfaites par une réponse vue par l'application :
-     * dossier des messages envoyés de la boîte, ou envois faits par Donald.
+     * dossier des messages envoyés de la boîte, ou envois faits par Donalde.
      *
      * @return int Nombre de courriels auxquels une réponse a été trouvée
      */

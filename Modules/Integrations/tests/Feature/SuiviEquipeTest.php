@@ -101,7 +101,7 @@ class SuiviEquipeTest extends TestCase
         $this->artisan('donalde:equipe');
 
         $brut = (string) DB::table('rapports_equipe')->value('donnees');
-        $this->assertStringNotContainsString('Awa', $brut);
+        $this->assertStringNotContainsString('Kouassi', $brut);
         $clair = (string) json_encode(RapportEquipe::query()->sole()->donnees);
         $this->assertStringNotContainsString('Note confidentielle', $clair);
         $this->assertStringNotContainsString('@exemple.test', $clair);

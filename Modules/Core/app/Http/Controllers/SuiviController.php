@@ -11,7 +11,7 @@ use Modules\Core\Services\Suivi;
 
 /**
  * Écran « À suivre » : tout ce qui attend le propriétaire, avec la prochaine
- * étape proposée par Donald.
+ * étape proposée par Donalde.
  */
 class SuiviController extends Controller
 {

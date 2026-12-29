@@ -13,7 +13,7 @@ use Modules\Core\Models\Setting;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * Page Profil regroupant le profil du propriétaire/utilisateur et celui de Donald
+ * Page Profil regroupant le profil du propriétaire/utilisateur et celui de Donalde
  * (nom, fonction, présentation et photos de profil).
  */
 class ProfilController extends Controller
@@ -22,7 +22,7 @@ class ProfilController extends Controller
     {
         $utilisateur = $request->user();
         $donald = [
-            'nom' => (string) Setting::lire('donald.nom', 'Donald'),
+            'nom' => (string) Setting::lire('donald.nom', 'Donalde'),
             'fonction' => (string) Setting::lire('donald.fonction', 'Assistante générale'),
             'bio' => (string) Setting::lire('donald.bio', 'Assistante générale IA du cabinet DC-KNOWING.'),
             'avatar' => Setting::lire('donald.avatar_chemin'),
@@ -93,7 +93,7 @@ class ProfilController extends Controller
 
         AuditLog::noter('profil.donald_modifie', acteur: 'utilisateur');
 
-        return back()->with('succes', 'Le profil de Donald a été mis à jour.');
+        return back()->with('succes', 'Le profil de Donalde a été mis à jour.');
     }
 
     public function photo(Request $request, string $qui): BinaryFileResponse

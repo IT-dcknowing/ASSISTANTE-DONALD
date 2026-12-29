@@ -9,7 +9,7 @@ use ValueError;
 /**
  * Lecture d'un message RFC 822 / MIME : en-têtes décodés (RFC 2047), corps
  * texte en UTF-8 (text/plain de préférence, sinon HTML converti en texte).
- * Les pièces jointes sont ignorées.
+ * Les pièces jointes en sont extraites à part (piecesJointes).
  */
 class MessageMime
 {
@@ -270,29 +270,18 @@ class MessageMime
      */
     private static function decouper(string $corps, string $frontiere): array
     {
-        $parties = [];
-        $courante = null;
+        // Par positions plutôt que ligne à ligne : un message de 15 Mo tient en mémoire.
+        $corps = str_replace("\r\n", "\n", $corps);
+        preg_match_all('/^--'.preg_quote($frontiere, '/').'(--)?[ \t]*$/m', $corps, $marques, PREG_OFFSET_CAPTURE);
 
-        foreach (explode("\n", str_replace("\r\n", "\n", $corps)) as $ligne) {
-            $marque = rtrim($ligne);
-            if ($marque === '--'.$frontiere.'--') {
+        $parties = [];
+        foreach ($marques[0] as $rang => [$ligne, $position]) {
+            if (($marques[1][$rang][0] ?? '') === '--') {
                 break;
             }
-            if ($marque === '--'.$frontiere) {
-                if ($courante !== null) {
-                    $parties[] = $courante;
-                }
-                $courante = '';
-
-                continue;
-            }
-            if ($courante !== null) {
-                $courante .= $ligne."\n";
-            }
-        }
-
-        if ($courante !== null) {
-            $parties[] = $courante;
+            $debut = $position + strlen($ligne) + 1;
+            $fin = $marques[0][$rang + 1][1] ?? strlen($corps);
+            $parties[] = $debut < $fin ? substr($corps, $debut, $fin - $debut) : '';
         }
 
         return $parties;
@@ -313,7 +302,7 @@ class MessageMime
         return mb_check_encoding($texte, 'UTF-8') ? $texte : mb_convert_encoding($texte, 'UTF-8', 'Windows-1252');
     }
 
-    private static function htmlVersTexte(string $html): string
+    public static function htmlVersTexte(string $html): string
     {
         $html = (string) preg_replace('#<(style|script|head)\b[^>]*>.*?</\1>#is', '', $html);
         $html = (string) preg_replace('#<br\s*/?>|</(p|div|tr|li|h[1-6])>#i', "\n", $html);

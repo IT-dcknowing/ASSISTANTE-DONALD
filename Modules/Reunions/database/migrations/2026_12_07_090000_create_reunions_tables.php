@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('mode_transcription', 20)->default('navigateur')->comment('navigateur ou serveur');
             $table->timestamp('debut_at');
             $table->timestamp('fin_at')->nullable();
-            $table->json('rapport')->nullable()->comment('Compte rendu structuré rédigé par Donald');
+            $table->json('rapport')->nullable()->comment('Compte rendu structuré rédigé par Donalde');
             $table->timestamp('rapport_at')->nullable();
             $table->timestamp('taches_creees_at')->nullable();
             $table->timestamps();

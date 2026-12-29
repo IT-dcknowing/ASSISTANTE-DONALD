@@ -14,7 +14,7 @@
 
             @if($courriel->resume)
                 <section class="carte p-5">
-                    <p class="micro mb-2">Résumé de Donald</p>
+                    <p class="micro mb-2">Résumé de Donalde</p>
                     <p class="text-[15px]">{{ $courriel->resume }}</p>
                     @if($courriel->action)<p class="text-sm mt-3"><b>À faire :</b> {{ $courriel->action }}@if($courriel->echeance_le), avant le {{ $courriel->echeance_le->translatedFormat('l j F') }}@endif.</p>@endif
                     @if($courriel->signal_extrait)<p class="text-sm mt-3 p-3 rounded-xl bg-alerte-pale">« {{ $courriel->signal_extrait }} »</p>@endif
@@ -22,9 +22,28 @@
                 </section>
             @endif
 
+            @if($courriel->explication || ! empty($courriel->documents))
+                <section class="carte p-5">
+                    @if($courriel->explication)
+                        <p class="micro mb-2">Ce qu’il faut savoir</p>
+                        <p class="text-[15px] whitespace-pre-line">{{ $courriel->explication }}</p>
+                    @endif
+                    @if(! empty($courriel->documents))
+                        <p class="micro mb-2 {{ $courriel->explication ? 'mt-4' : '' }}">Documents joints</p>
+                        @foreach($courriel->documents as $document)
+                            <p class="text-sm mt-2"><b>{{ $document['nom'] }}</b> : @if($document['probleme'])<span class="muted">non lu, {{ $document['probleme'] }}.</span>@else{{ $document['contenu'] ?: 'lu, rien à signaler.' }}@endif</p>
+                        @endforeach
+                    @endif
+                </section>
+            @endif
+
+            @if($courriel->analyse_le && ! empty($courriel->pieces_jointes) && $courriel->documents_lus === 0)
+                <form method="POST" action="{{ route('courriels.documents', $courriel) }}">@csrf<button class="btn btn-blanc btn-sm"><x-core::icone nom="donalde" taille="15" /> Lire les documents joints</button></form>
+            @endif
+
             @foreach($courriel->propositions->where('statut', \Modules\Courriels\Enums\StatutProposition::Proposee) as $proposition)
                 <section class="carte p-5">
-                    <p class="micro mb-2">Donald propose</p>
+                    <p class="micro mb-2">Donalde propose</p>
                     <p class="font-semibold">{{ $proposition->enClair() }}</p>
                     @if($proposition->texte)
                         <p class="aide mt-1">À {{ $courriel->adresseDeReponse() }}@if($courriel->repondre_a) (adresse de réponse indiquée par l’expéditeur, différente de la sienne)@endif</p>

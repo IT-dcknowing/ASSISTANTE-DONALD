@@ -4,7 +4,7 @@ return [
     'name' => 'Reunions',
 
     /*
-    | Réunions : Donald écoute (reconnaissance vocale du navigateur et, si la
+    | Réunions : Donalde écoute (reconnaissance vocale du navigateur et, si la
     | transcription serveur ElevenLabs est branchée, enregistrement audio par
     | morceaux), puis rédige le compte rendu sans aucun outil de l'application.
     */

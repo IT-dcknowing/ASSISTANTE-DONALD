@@ -3,7 +3,7 @@
 namespace Modules\Courriels\Enums;
 
 /**
- * Classement des courriels dans Donald (la boîte réelle n'est jamais modifiée).
+ * Classement des courriels dans Donalde (la boîte réelle n'est jamais modifiée).
  */
 enum CategorieCourriel: string
 {

@@ -8,6 +8,7 @@ Route::middleware(['auth', 'can:lire-courriels'])->prefix('courriels')->name('co
     Route::get('/', [CourrielsController::class, 'index'])->name('index');
     Route::get('/{courriel}', [CourrielsController::class, 'show'])->whereNumber('courriel')->name('show');
     Route::post('/{courriel}/suivi', [CourrielsController::class, 'suivre'])->whereNumber('courriel')->name('suivi');
+    Route::post('/{courriel}/documents', [CourrielsController::class, 'lireDocuments'])->whereNumber('courriel')->middleware('throttle:10,1')->name('documents');
     Route::post('/propositions/{proposition}', [CourrielsController::class, 'decider'])->whereNumber('proposition')->name('proposition');
     Route::get('/{courriel}/pieces/{index}', [CourrielsController::class, 'telechargerPiece'])->whereNumber(['courriel', 'index'])->name('piece');
     Route::post('/relever', [CourrielsController::class, 'relever'])->middleware('throttle:6,1')->name('relever');

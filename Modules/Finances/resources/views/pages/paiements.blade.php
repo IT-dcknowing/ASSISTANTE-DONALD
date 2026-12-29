@@ -1,5 +1,5 @@
 <x-core::layouts.app titre="Paiements récurrents">
-    <x-core::titre surtitre="Finances" titre="Paiements récurrents" sous="Loyer, scolarité, factures, engagements d'Église : Donald vous prévient avant chaque échéance." />
+    <x-core::titre surtitre="Finances" titre="Paiements récurrents" sous="Loyer, scolarité, factures, engagements d'Église : Donalde vous prévient avant chaque échéance." />
     @include('finances::partials.onglets')
     <div class="grid lg:grid-cols-[1fr_380px] gap-6 items-start">
         <section class="carte">

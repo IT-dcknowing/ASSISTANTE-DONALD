@@ -15,6 +15,8 @@ use RuntimeException;
  */
 class ClientImap implements BoiteAvecEnvoyes, BoiteMail
 {
+    private const OCTETS_PAR_PASSAGE = 30_000_000;
+
     /** @var resource|null */
     private $flux = null;
 
@@ -23,7 +25,7 @@ class ClientImap implements BoiteAvecEnvoyes, BoiteMail
     /**
      * @param  array{serveur: ?string, port: int|string|null, identifiant: ?string, mot_de_passe: ?string, dossier: ?string, delai: int}  $config
      */
-    public function __construct(private array $config, private int $tailleMax = 2_000_000) {}
+    public function __construct(private array $config, private int $tailleMax = 15_000_000) {}
 
     public function estConfiguree(): bool
     {
@@ -105,10 +107,16 @@ class ClientImap implements BoiteAvecEnvoyes, BoiteMail
             }
 
             $messages = [];
+            $octets = 0;
             foreach ($uids as $uid) {
                 $brut = $this->recuperer($uid);
                 if ($brut !== null) {
                     $messages[] = ['uid' => $uid, 'brut' => $brut];
+                    $octets += strlen($brut);
+                }
+                // Les suivants viendront au prochain passage : la mémoire reste bornée.
+                if ($octets >= self::OCTETS_PAR_PASSAGE) {
+                    break;
                 }
             }
 

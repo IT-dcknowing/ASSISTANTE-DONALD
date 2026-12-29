@@ -17,6 +17,7 @@ use Modules\Courriels\Enums\TypeProposition;
 use Modules\Courriels\Enums\UrgenceCourriel;
 use Modules\Courriels\Exceptions\MoteurInjoignable;
 use Modules\Courriels\Models\Courriel;
+use Modules\Courriels\Support\DocumentJoint;
 use Modules\Tiers\Models\Tiers;
 use Throwable;
 
@@ -36,7 +37,7 @@ class Tri
 
     private const PROPOSITIONS_MAX = 3;
 
-    public function __construct(private Resumeur $resumeur) {}
+    public function __construct(private Resumeur $resumeur, private Documents $documents) {}
 
     /**
      * Analyse les courriels récents qui ne l'ont pas encore été, du plus récent
@@ -86,7 +87,7 @@ class Tri
             return false;
         }
 
-        $verrou = Cache::lock("courriel-analyse-{$courriel->id}", 300);
+        $verrou = Cache::lock("courriel-analyse-{$courriel->id}", 600);
         if (! $verrou->get()) {
             return false;
         }
@@ -96,7 +97,8 @@ class Tri
                 return false;
             }
 
-            $analyse = $this->resumeur->analyser($this->pourLecture($courriel), $this->reperes($courriel));
+            $documents = $this->documentsDuJour($courriel);
+            $analyse = $this->resumeur->analyser($this->pourLecture($courriel), $this->reperes($courriel), $documents);
 
             if ($analyse === null || blank($analyse['resume'] ?? null)) {
                 $courriel->increment('analyse_essais');
@@ -104,7 +106,7 @@ class Tri
                 return false;
             }
 
-            DB::transaction(fn () => $this->ranger($courriel, $analyse));
+            DB::transaction(fn () => $this->ranger($courriel, $analyse, $documents));
 
             return true;
         } finally {
@@ -113,11 +115,91 @@ class Tri
     }
 
     /**
-     * Briefings et rapports que Donald envoie dans la boîte du propriétaire.
+     * Relit un message déjà classé, avec ses documents, à la demande du
+     * propriétaire : l'explication et l'échéance sont complétées, le suivi et
+     * les propositions restent tels quels.
+     */
+    public function relireAvecDocuments(Courriel $courriel): bool
+    {
+        $documents = $this->documents->pour($courriel);
+
+        try {
+            $analyse = $this->resumeur->analyser($this->pourLecture($courriel), $this->reperes($courriel), $documents);
+        } catch (MoteurInjoignable) {
+            return false;
+        }
+        if ($analyse === null || blank($analyse['resume'] ?? null)) {
+            return false;
+        }
+
+        $courriel->update([
+            ...$this->explication($analyse, $documents),
+            'echeance_le' => $courriel->suivi === SuiviCourriel::ATraiter ? ($this->date($analyse['echeance'] ?? null)?->startOfDay() ?? $courriel->echeance_le) : $courriel->echeance_le,
+            'suspect' => $courriel->suspect || ($analyse['suspect'] ?? false) === true,
+        ]);
+
+        return true;
+    }
+
+    /**
+     * Au-delà du plafond du jour, le message est lu sans ses documents : ils
+     * restent lisibles à la demande.
+     *
+     * @return list<DocumentJoint>
+     */
+    private function documentsDuJour(Courriel $courriel): array
+    {
+        $documents = $this->documents->pour($courriel);
+        $reste = (int) config('courriels.documents.maximum_par_jour', 60)
+            - ($documents === [] ? 0 : (int) Courriel::query()->where('analyse_le', '>=', today())->sum('documents_lus'));
+
+        foreach ($documents as $document) {
+            if ($document->estLisible() && --$reste < 0) {
+                $document->probleme = 'limite de lecture du jour atteinte';
+            }
+        }
+
+        return $documents;
+    }
+
+    /**
+     * @param  array<string, mixed>  $analyse
+     * @param  list<DocumentJoint>  $documents
+     * @return array<string, mixed>
+     */
+    private function explication(array $analyse, array $documents): array
+    {
+        $contenus = [];
+        foreach (array_filter((array) ($analyse['documents'] ?? []), is_array(...)) as $lu) {
+            $contenus[(int) ($lu['numero'] ?? 0)] = $this->texte($lu['contenu'] ?? null, 1500);
+        }
+
+        $numero = 0;
+        $lignes = [];
+        foreach ($documents as $document) {
+            $lu = $document->estLisible();
+            $lignes[] = [
+                'nom' => $document->nom,
+                'contenu' => $lu ? ($contenus[++$numero] ?? '') ?: null : null,
+                'probleme' => $lu ? null : $document->probleme,
+            ];
+        }
+
+        return [
+            'resume' => $this->texte($analyse['resume'], 1500),
+            'explication' => $this->texte($analyse['explication'] ?? null, 5000) ?: null,
+            'documents' => $lignes === [] ? null : $lignes,
+            'documents_lus' => $numero,
+        ];
+    }
+
+    /**
+     * Briefings et rapports que Donalde envoie dans la boîte du propriétaire
+     * (« Donald · » : objet des messages envoyés avant le changement de nom).
      */
     private function vientDeDonald(Courriel $courriel): bool
     {
-        return str_starts_with((string) $courriel->sujet, 'Donald · ')
+        return Str::startsWith((string) $courriel->sujet, ['Donalde · ', 'Donald · '])
             && strcasecmp($courriel->expediteur_email, (string) config('mail.from.address')) === 0;
     }
 
@@ -173,8 +255,9 @@ class Tri
 
     /**
      * @param  array<string, mixed>  $analyse
+     * @param  list<DocumentJoint>  $documents
      */
-    private function ranger(Courriel $courriel, array $analyse): void
+    private function ranger(Courriel $courriel, array $analyse, array $documents): void
     {
         $categorie = CategorieCourriel::tryFrom($this->texte($analyse['categorie'] ?? null, 30)) ?? CategorieCourriel::Automatique;
         $attendu = $categorie->estSansSuite() ? AttenduCourriel::Rien : (AttenduCourriel::tryFrom($this->texte($analyse['attendu'] ?? null, 20)) ?? AttenduCourriel::Rien);
@@ -183,7 +266,7 @@ class Tri
         $aSuivre = $attendu !== AttenduCourriel::Rien || $signal !== null;
 
         $courriel->update([
-            'resume' => $this->texte($analyse['resume'], 1500),
+            ...$this->explication($analyse, $documents),
             'categorie' => $categorie,
             'urgence' => $signal !== null ? UrgenceCourriel::Haute : (UrgenceCourriel::tryFrom($this->texte($analyse['urgence'] ?? null, 10)) ?? UrgenceCourriel::Normale),
             'attendu' => $attendu,

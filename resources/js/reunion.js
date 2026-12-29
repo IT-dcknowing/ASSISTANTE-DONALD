@@ -287,7 +287,7 @@ export function enregistreurReunion() {
         /** Termine : arrête l'écoute, envoie tout ce qui reste, puis demande le compte rendu. */
         async terminer() {
             if (!this.reunion || this.etat === 'fin') return;
-            if (!(await demanderConfirmation('Terminer la réunion ? Donald rédigera le compte rendu.'))) return;
+            if (!(await demanderConfirmation('Terminer la réunion ? Donalde rédigera le compte rendu.'))) return;
             const urlTerminer = this.reunion.urlTerminer;
             this.etat = 'fin';
             clearInterval(minuteurEnvoi);

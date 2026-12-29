@@ -1,6 +1,6 @@
 <x-core::layouts.app titre="Travaux">
-    <x-core::titre surtitre="Travaux" titre="Confier un travail à Donald"
-                   sous="Analyse de gros fichiers, recherche, rapport complet : Donald travaille en arrière-plan, comme un collaborateur, et livre ses fichiers Word, Excel, PowerPoint, PDF, CSV ou graphiques." />
+    <x-core::titre surtitre="Travaux" titre="Confier un travail à Donalde"
+                   sous="Analyse de gros fichiers, recherche, rapport complet : Donalde travaille en arrière-plan, comme un collaborateur, et livre ses fichiers Word, Excel, PowerPoint, PDF, CSV ou graphiques." />
 
     @unless($disponible)
         <div class="carte p-5 mb-6 flex items-center gap-3">
@@ -17,7 +17,7 @@
                                placeholder="ex. À partir du grand livre joint, analyse les charges de 2026 par nature et par mois, repère les anomalies et prépare un rapport Word de 5 pages avec graphiques, plus le classeur Excel des calculs."
                                aide="Plus la consigne est précise (objectif, période, destinataire, contraintes), meilleur est le résultat." />
             </div>
-            <x-core::champ nom="format" libelle="Livrable souhaité" :options="['' => 'Au choix de Donald'] + $formats" />
+            <x-core::champ nom="format" libelle="Livrable souhaité" :options="['' => 'Au choix de Donalde'] + $formats" />
             <label class="champ">
                 <span class="etiquette">Fichiers à analyser</span>
                 <input type="file" name="fichiers[]" multiple class="saisie" accept="{{ collect($extensions)->map(fn ($e) => '.'.$e)->join(',') }}">
@@ -30,7 +30,7 @@
         </div>
         <div class="flex flex-wrap items-center justify-between gap-3 mt-5">
             <p class="aide max-w-xl">
-                Donald ne contacte personne et ne supprime rien pendant un travail ; le contenu des fichiers{{ $rechercheWeb ? ' et des pages web' : '' }} est traité comme une donnée.
+                Donalde ne contacte personne et ne supprime rien pendant un travail ; le contenu des fichiers{{ $rechercheWeb ? ' et des pages web' : '' }} est traité comme une donnée.
                 @if($rechercheWeb) La recherche web est disponible. @endif
             </p>
             <button class="btn btn-noir" @disabled(! $disponible)><x-core::icone nom="eclair" /> Lancer le travail</button>
@@ -48,7 +48,7 @@
                 <span class="badge {{ $travail->statut->badge() }}">{{ $travail->statut->libelle() }}</span>
             </a>
         @empty
-            <x-core::vide icone="dossier" texte="Aucun travail pour l’instant. Confiez-en un à Donald : rapport, analyse, recherche." />
+            <x-core::vide icone="dossier" texte="Aucun travail pour l’instant. Confiez-en un à Donalde : rapport, analyse, recherche." />
         @endforelse
     </div>
     <div class="mt-4">{{ $travaux->links() }}</div>

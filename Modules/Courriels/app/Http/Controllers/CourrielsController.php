@@ -24,7 +24,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 /**
- * Courriels du propriétaire, regroupés par expéditeur, avec les résumés de Donald.
+ * Courriels du propriétaire, regroupés par expéditeur, avec les résumés de Donalde.
  */
 class CourrielsController extends Controller
 {
@@ -55,13 +55,13 @@ class CourrielsController extends Controller
 
         $parCategorie = (clone $requete)->whereNotNull('categorie')->toBase()->selectRaw('categorie, count(*) as nombre')->groupBy('categorie')->pluck('nombre', 'categorie');
 
-        /** @var Collection<string, Collection<int, Courriel>> $expediteurs */
+        /** @var Collection<string, Collection<int, Courriel>> $expediteurs  par tranche d'échéance pour « À traiter », sinon par expéditeur */
         $expediteurs = $requete
             ->when($categorie, fn ($q) => $q->where('categorie', $categorie->value))
-            ->latest('recu_le')
+            ->when($aTraiter, fn ($q) => $q->parEcheance(), fn ($q) => $q->latest('recu_le'))
             ->limit(300)
             ->get()
-            ->groupBy('expediteur_email');
+            ->groupBy(fn (Courriel $c): string => $aTraiter ? $c->trancheEcheance() : $c->expediteur_email);
 
         return view('courriels::pages.index', [
             'periode' => $periode,
@@ -90,7 +90,7 @@ class CourrielsController extends Controller
     }
 
     /**
-     * Suivi dans Donald : traité, remis à traiter ou reclassé. La boîte réelle n'est pas modifiée.
+     * Suivi dans Donalde : traité, remis à traiter ou reclassé. La boîte réelle n'est pas modifiée.
      */
     public function suivre(Request $request, Courriel $courriel, Decisions $decisions): RedirectResponse
     {
@@ -110,6 +110,16 @@ class CourrielsController extends Controller
             'rouvrir' => 'Courriel remis à traiter.',
             'classer' => 'Classement corrigé : j’en tiendrai compte pour les prochains messages de cet expéditeur.',
         });
+    }
+
+    /**
+     * Relit un message avec ses documents, quand ils n'ont pas été lus à la réception.
+     */
+    public function lireDocuments(Courriel $courriel, Tri $tri): RedirectResponse
+    {
+        return $tri->relireAvecDocuments($courriel)
+            ? back()->with('succes', 'Message et documents lus.')
+            : back()->with('alerte', 'Lecture impossible pour le moment : le cerveau Claude n’est pas branché ou ne répond pas.');
     }
 
     public function decider(Request $request, PropositionCourriel $proposition, Decisions $decisions): RedirectResponse
@@ -184,7 +194,7 @@ class CourrielsController extends Controller
         ])->values()->all());
 
         if ($synthese === null) {
-            return back()->with('alerte', 'Donald ne peut pas rédiger la synthèse : le cerveau Claude n’est pas branché ou ne répond pas.');
+            return back()->with('alerte', 'Donalde ne peut pas rédiger la synthèse : le cerveau Claude n’est pas branché ou ne répond pas.');
         }
 
         return redirect()->route('courriels.index', ['periode' => $periode])

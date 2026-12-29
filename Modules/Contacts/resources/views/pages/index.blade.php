@@ -1,7 +1,7 @@
 <x-core::layouts.app titre="Contacts">
     @php($aiguillage = app(\Modules\Contacts\Services\Aiguillage::class))
     <div x-data="{ ajout: {{ $errors->any() ? 'true' : 'false' }} }">
-        <x-core::titre surtitre="Contacts" titre="Vos interlocuteurs" sous="Donald choisit le canal selon vos habitudes avec chaque personne et prépare le message ; vous appuyez sur Envoyer.">
+        <x-core::titre surtitre="Contacts" titre="Vos interlocuteurs" sous="Donalde choisit le canal selon vos habitudes avec chaque personne et prépare le message ; vous appuyez sur Envoyer.">
             <x-slot:actions><button type="button" class="btn btn-or" @click="ajout = !ajout"><x-core::icone nom="plus" /> Contact</button></x-slot:actions>
         </x-core::titre>
 

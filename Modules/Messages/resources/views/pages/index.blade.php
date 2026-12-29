@@ -1,5 +1,5 @@
 <x-core::layouts.app titre="Envois">
-    <x-core::titre surtitre="Correspondance" titre="Envois" sous="Les e-mails, SMS et WhatsApp que Donald rédige pour vos correspondants. Rien ne part sans votre validation : ici, ou en répondant « envoie » à Donald dans la discussion." />
+    <x-core::titre surtitre="Correspondance" titre="Envois" sous="Les e-mails, SMS et WhatsApp que Donalde rédige pour vos correspondants. Rien ne part sans votre validation : ici, ou en répondant « envoie » à Donalde dans la discussion." />
 
     @unless($configuree)
         <div class="carte p-5 mb-6 flex items-start gap-3">
@@ -43,7 +43,7 @@
                         @endif
                         <div class="flex flex-wrap items-center gap-2">
                             <button class="btn btn-or btn-sm"><x-core::icone nom="mail" taille="15" /> Valider et envoyer</button>
-                            <span class="aide">Préparé {{ $envoi->prepare_par === 'donalde' ? 'par Donald' : 'par vous' }} le {{ $envoi->created_at->format('d/m/Y à H\hi') }}</span>
+                            <span class="aide">Préparé {{ $envoi->prepare_par === 'donalde' ? 'par Donalde' : 'par vous' }} le {{ $envoi->created_at->format('d/m/Y à H\hi') }}</span>
                         </div>
                     </form>
                     <form method="POST" action="{{ route('messages.refuser', $envoi) }}" class="px-5 pb-5" data-confirmer="Refuser ce message ? Il ne sera pas envoyé.">
@@ -54,7 +54,7 @@
                     <div class="p-5">
                         <p class="text-sm whitespace-pre-line">{{ $envoi->corps }}</p>
                         <p class="aide mt-4">
-                            Préparé {{ $envoi->prepare_par === 'donalde' ? 'par Donald' : 'par vous' }} le {{ $envoi->created_at->format('d/m/Y à H\hi') }}
+                            Préparé {{ $envoi->prepare_par === 'donalde' ? 'par Donalde' : 'par vous' }} le {{ $envoi->created_at->format('d/m/Y à H\hi') }}
                             @if($envoi->valide_le) · validé le {{ $envoi->valide_le->format('d/m/Y à H\hi') }}@if($envoi->validePar) par {{ $envoi->validePar->name }}@endif @endif
                             @if($envoi->envoye_le) · envoyé le {{ $envoi->envoye_le->format('d/m/Y à H\hi') }}@endif
                         </p>
@@ -83,8 +83,8 @@
 
     <section class="carte">
         <header class="p-5 border-b border-trait">
-            <h2 class="text-lg">Activité de Donald</h2>
-            <p class="aide">Ce que Donald a préparé ou fait récemment pour vous.</p>
+            <h2 class="text-lg">Activité de Donalde</h2>
+            <p class="aide">Ce que Donalde a préparé ou fait récemment pour vous.</p>
         </header>
         @forelse($activite as $entree)
             <article class="ligne">
@@ -92,7 +92,7 @@
                 <span class="flex-1 min-w-0 truncate">{{ $entree->libelle() }}</span>
             </article>
         @empty
-            <x-core::vide icone="donalde" texte="Aucune action de Donald pour le moment." />
+            <x-core::vide icone="donalde" texte="Aucune action de Donalde pour le moment." />
         @endforelse
     </section>
 </x-core::layouts.app>

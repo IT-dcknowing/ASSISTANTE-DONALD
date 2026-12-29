@@ -145,7 +145,7 @@ class ReunionsController extends Controller
             GenererRapport::dispatch($reunion->id);
         }
 
-        return redirect()->route('reunions.show', $reunion)->with('succes', 'Réunion terminée : Donald rédige le compte rendu.');
+        return redirect()->route('reunions.show', $reunion)->with('succes', 'Réunion terminée : Donalde rédige le compte rendu.');
     }
 
     public function regenerer(Reunion $reunion): RedirectResponse
@@ -264,9 +264,9 @@ class ReunionsController extends Controller
     }
 
     /**
-     * « Demander à Donald de travailler sur cette réunion » : la demande part
+     * « Demander à Donalde de travailler sur cette réunion » : la demande part
      * dans une nouvelle discussion, avec la réunion en contexte, et l'on ouvre
-     * cette discussion. Donald propose ; rien n'est envoyé à un tiers.
+     * cette discussion. Donalde propose ; rien n'est envoyé à un tiers.
      */
     public function demander(Request $request, Reunion $reunion, Donald $donald): RedirectResponse
     {

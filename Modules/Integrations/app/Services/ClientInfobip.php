@@ -75,7 +75,7 @@ class ClientInfobip
         }
 
         $numero = preg_replace('/[^\d+]/', '', $destinataire) ?: '';
-        $from = trim((string) ($expediteur ?: config('services.infobip.expediteur') ?: 'Donald'));
+        $from = trim((string) ($expediteur ?: config('services.infobip.expediteur') ?: 'Donalde'));
 
         if ($numero === '') {
             return [

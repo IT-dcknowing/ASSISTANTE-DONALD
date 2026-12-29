@@ -46,7 +46,7 @@ class ExecuterTravail implements ShouldQueue
         try {
             if (! $conduite->moteurDisponible()) {
                 $travail->noterEtape('erreur', 'Moteur indisponible (clé Claude absente ou agent désactivé par l’administrateur).');
-                $conduite->finir($travail, StatutTravail::Echec, 'Le moteur de Donald n’est pas disponible : clé API Claude absente ou agent désactivé dans la console d’administration.');
+                $conduite->finir($travail, StatutTravail::Echec, 'Le moteur de Donalde n’est pas disponible : clé API Claude absente ou agent désactivé dans la console d’administration.');
 
                 return;
             }

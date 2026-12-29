@@ -12,8 +12,8 @@ use Modules\Messages\Models\Envoi;
 use Modules\Messages\Services\Expedition;
 
 /**
- * Page « Envois » : e-mails, SMS et WhatsApp préparés par Donald, à valider, envoyés ou refusés,
- * et activité récente de Donald.
+ * Page « Envois » : e-mails, SMS et WhatsApp préparés par Donalde, à valider, envoyés ou refusés,
+ * et activité récente de Donalde.
  */
 class EnvoisController extends Controller
 {

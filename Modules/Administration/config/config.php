@@ -28,7 +28,7 @@ return [
             ],
         ],
         'agent' => [
-            'libelle' => 'Donald en mode agent (travaux longs)',
+            'libelle' => 'Donalde en mode agent (travaux longs)',
             'description' => 'Claude Managed Agents, avec la clé Claude ci-dessus : analyses de gros fichiers, rapports Word, Excel, PowerPoint, PDF, recherche web. Facturé à l’usage (jetons du modèle, 0,08 $ par heure de session active, 10 $ pour 1 000 recherches web). Saisir oui ou non pour les interrupteurs.',
             'icone' => 'dossier',
             'champs' => [
@@ -39,7 +39,7 @@ return [
             ],
         ],
         'voix' => [
-            'libelle' => 'Voix de Donald (ElevenLabs)',
+            'libelle' => 'Voix de Donalde (ElevenLabs)',
             'description' => 'Voix clonée, avec l’accord écrit de la personne enregistrée.',
             'icone' => 'son',
             'champs' => [
@@ -87,8 +87,8 @@ return [
             ],
         ],
         'whatsapp' => [
-            'libelle' => 'WhatsApp (numéro API de Donald)',
-            'description' => 'Numéro WhatsApp Cloud API de Donald ; le propriétaire lui écrit depuis son WhatsApp habituel.',
+            'libelle' => 'WhatsApp (numéro API de Donalde)',
+            'description' => 'Numéro WhatsApp Cloud API de Donalde ; le propriétaire lui écrit depuis son WhatsApp habituel.',
             'icone' => 'message',
             'champs' => [
                 'integrations.whatsapp.jeton' => ['libelle' => 'Jeton d’accès', 'secret' => true],
@@ -156,7 +156,7 @@ return [
         ],
         'sms_infobip' => [
             'libelle' => 'SMS (Infobip)',
-            'description' => 'Envoi de SMS via Infobip, manuellement ou à la demande de Donald.',
+            'description' => 'Envoi de SMS via Infobip, manuellement ou à la demande de Donalde.',
             'icone' => 'message',
             'champs' => [
                 'services.infobip.url_base' => ['libelle' => 'URL de base API Infobip', 'secret' => false, 'placeholder' => 'https://grd2me.api.infobip.com'],
@@ -196,7 +196,7 @@ return [
                 'mail.mailers.smtp.username' => ['libelle' => 'Utilisateur SMTP (authentification)', 'secret' => false, 'placeholder' => 'it.dcknowing@gmail.com'],
                 'mail.mailers.smtp.password' => ['libelle' => 'Mot de passe SMTP (mot de passe d’application)', 'secret' => true],
                 'mail.from.address' => ['libelle' => 'Adresse d’expédition (From)', 'secret' => false, 'placeholder' => 'donald@dc-knowing.com'],
-                'mail.from.name' => ['libelle' => 'Nom affiché comme expéditeur', 'secret' => false, 'placeholder' => 'Donald · DC-KNOWING'],
+                'mail.from.name' => ['libelle' => 'Nom affiché comme expéditeur', 'secret' => false, 'placeholder' => 'Donalde · DC-KNOWING'],
                 'messages.repondre_a' => ['libelle' => 'Adresse de réponse (Reply-To — votre adresse personnelle/dirigeant)', 'secret' => false, 'placeholder' => 'constant@dc-knowing.com'],
             ],
         ],

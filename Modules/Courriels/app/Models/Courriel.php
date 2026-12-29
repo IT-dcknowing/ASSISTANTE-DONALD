@@ -31,6 +31,9 @@ use Modules\Courriels\Enums\UrgenceCourriel;
  * @property ?string $extrait
  * @property ?string $corps
  * @property ?string $resume
+ * @property ?string $explication
+ * @property list<array{nom: string, contenu: ?string, probleme: ?string}>|null $documents
+ * @property int $documents_lus
  * @property bool $automatique
  * @property ?CategorieCourriel $categorie
  * @property bool $categorie_corrigee
@@ -47,18 +50,18 @@ use Modules\Courriels\Enums\UrgenceCourriel;
  * @property ?Carbon $repondu_le
  * @property ?Carbon $traite_le
  */
-#[Hidden(['corps'])]
+#[Hidden(['corps', 'explication', 'documents'])]
 class Courriel extends Model
 {
     /** @use HasFactory<CourrielFactory> */
     use HasFactory;
 
-    /** Périodes proposées à l'écran et à Donald (clé => nombre de jours). */
+    /** Périodes proposées à l'écran et à Donalde (clé => nombre de jours). */
     public const PERIODES = ['jour' => 0, 'semaine' => 7, 'mois' => 30];
 
     protected $fillable = [
         'boite_mail_id', 'dossier', 'uid', 'message_id', 'expediteur_nom', 'expediteur_email', 'destinataires',
-        'sujet', 'recu_le', 'extrait', 'corps', 'resume', 'pieces_jointes',
+        'sujet', 'recu_le', 'extrait', 'corps', 'resume', 'explication', 'documents', 'documents_lus', 'pieces_jointes',
         'repondre_a', 'automatique', 'categorie', 'categorie_corrigee', 'urgence', 'attendu', 'action', 'echeance_le', 'signal',
         'signal_extrait', 'suspect', 'suivi', 'analyse_le', 'analyse_essais', 'repondu_le', 'traite_le',
     ];
@@ -69,6 +72,7 @@ class Courriel extends Model
         'suspect' => false,
         'suivi' => 'aucun',
         'analyse_essais' => 0,
+        'documents_lus' => 0,
     ];
 
     protected function casts(): array
@@ -77,6 +81,9 @@ class Courriel extends Model
             'uid' => 'integer',
             'recu_le' => 'datetime',
             'corps' => 'encrypted',
+            'explication' => 'encrypted',
+            'documents' => 'encrypted:array',
+            'documents_lus' => 'integer',
             'pieces_jointes' => 'array',
             'automatique' => 'boolean',
             'categorie' => CategorieCourriel::class,
@@ -120,7 +127,7 @@ class Courriel extends Model
 
     /**
      * Courriels sur lesquels le propriétaire a une décision à prendre : demande
-     * ouverte, ou proposition récente de Donald.
+     * ouverte, ou proposition récente de Donalde.
      *
      * @param  Builder<self>  $requete
      */
@@ -134,15 +141,15 @@ class Courriel extends Model
     }
 
     /**
-     * Les plus pressés d'abord : signal ou urgence haute, puis échéance, puis ancienneté.
+     * Par échéance, la plus proche d'abord ; sans échéance ensuite, du plus au moins urgent puis du plus ancien au plus récent.
      *
      * @param  Builder<self>  $requete
      */
-    public function scopeParUrgence(Builder $requete): void
+    public function scopeParEcheance(Builder $requete): void
     {
-        $requete->orderByRaw("case when urgence = 'haute' then 0 when urgence = 'normale' then 1 else 2 end")
-            ->orderByRaw('echeance_le is null')
+        $requete->orderByRaw('echeance_le is null')
             ->orderBy('echeance_le')
+            ->orderByRaw("case when urgence = 'haute' then 0 when urgence = 'normale' then 1 else 2 end")
             ->orderBy('recu_le');
     }
 
@@ -184,7 +191,7 @@ class Courriel extends Model
     }
 
     /**
-     * Clé de ce courriel dans le suivi général de Donald.
+     * Clé de ce courriel dans le suivi général de Donalde.
      */
     public function clePoint(): string
     {
@@ -197,10 +204,71 @@ class Courriel extends Model
     }
 
     /**
-     * Résumé de Donald, ou à défaut le début du message.
+     * Résumé de Donalde, ou à défaut le début du message.
      */
     public function apercu(): string
     {
         return (string) ($this->resume ?: $this->extrait);
+    }
+
+    /**
+     * « mardi 29 décembre 2026 à 14h05 »
+     */
+    public function recuEnClair(): string
+    {
+        return (string) $this->recu_le?->translatedFormat('l j F Y à H\hi');
+    }
+
+    public function echeanceEnClair(): ?string
+    {
+        return match (true) {
+            $this->echeance_le === null => null,
+            $this->echeance_le->isToday() => 'pour aujourd’hui',
+            $this->echeance_le->isTomorrow() => 'pour demain, '.$this->echeance_le->translatedFormat('l j F'),
+            $this->echeance_le->isPast() => 'dépassée depuis le '.$this->echeance_le->translatedFormat('l j F'),
+            default => $this->echeance_le->translatedFormat('l j F Y'),
+        };
+    }
+
+    /**
+     * Rubrique de la liste « À traiter », dans l'ordre des échéances.
+     */
+    public function trancheEcheance(): string
+    {
+        return match (true) {
+            $this->echeance_le === null => 'Sans échéance',
+            $this->echeance_le->lt(today()) => 'Échéance dépassée',
+            $this->echeance_le->isToday() => 'Aujourd’hui',
+            $this->echeance_le->lte(today()->addDays(7)) => 'Dans les 7 jours',
+            default => 'Plus tard',
+        };
+    }
+
+    /**
+     * Ce que disent les documents joints, ou pourquoi ils n'ont pas été lus.
+     *
+     * @return list<string>
+     */
+    public function documentsEnClair(): array
+    {
+        return array_map(
+            fn (array $d): string => $d['nom'].' : '.($d['probleme'] !== null ? "non lu ({$d['probleme']})" : ($d['contenu'] ?: 'lu')),
+            $this->documents ?? [],
+        );
+    }
+
+    /**
+     * Tout ce qu'il faut savoir du message sans l'ouvrir : échéance, réception, explication, documents.
+     */
+    public function expliquer(): string
+    {
+        $documents = $this->documentsEnClair();
+
+        return collect([
+            ($echeance = $this->echeanceEnClair()) !== null ? "Échéance : {$echeance}." : null,
+            "Reçu le {$this->recuEnClair()}, de {$this->expediteur()} ({$this->expediteur_email}).",
+            $this->explication ?: $this->apercu(),
+            $documents !== [] ? "Documents joints :\n- ".implode("\n- ", $documents) : null,
+        ])->filter()->join("\n");
     }
 }

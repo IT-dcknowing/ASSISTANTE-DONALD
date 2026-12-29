@@ -15,7 +15,7 @@ use Modules\Tiers\Models\Tiers;
  * SMS et WhatsApp demandés dans la discussion. Le message part sans autre geste
  * dès que le propriétaire l'a ordonné, et seulement s'il l'a :
  * - soit dicté mot pour mot, avec le canal et le destinataire ;
- * - soit confirmé (« oui ») juste après que Donald le lui a montré.
+ * - soit confirmé (« oui ») juste après que Donalde le lui a montré.
  *
  * L'ordre est relu ici, dans le texte écrit par le propriétaire : ce que le
  * modèle affirme ne suffit jamais (un courriel ou un fichier peut le tromper).

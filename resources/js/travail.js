@@ -1,5 +1,5 @@
 /**
- * Suivi d'un travail long de Donald : relit l'avancement toutes les quelques
+ * Suivi d'un travail long de Donalde : relit l'avancement toutes les quelques
  * secondes, affiche les étapes et recharge la page à la fin du travail.
  */
 export function travailSuivi({ urlEtat, statut }) {

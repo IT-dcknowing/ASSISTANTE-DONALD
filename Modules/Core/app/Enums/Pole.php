@@ -3,7 +3,7 @@
 namespace Modules\Core\Enums;
 
 /**
- * Les neuf domaines (pôles) de vie suivis par Donald.
+ * Les neuf domaines (pôles) de vie suivis par Donalde.
  *
  * Cahier des charges §2 et §8 : les six pôles initiaux fusionnés avec
  * les domaines du plan de match.

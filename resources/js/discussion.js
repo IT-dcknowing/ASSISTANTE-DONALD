@@ -1,12 +1,12 @@
 import { EcouteContinue, garderEcranAllume, parler, arreterParole, reconnaissanceDisponible, messageErreurMicro } from './voix';
 
-/** Silence (ms) après lequel, en mains libres, la phrase est envoyée à Donald. */
+/** Silence (ms) après lequel, en mains libres, la phrase est envoyée à Donalde. */
 const SILENCE_ENVOI = 2000;
 /** Hauteur maximale de la zone de saisie avant défilement (px). */
 const HAUTEUR_SAISIE_MAX = 260;
 
 /**
- * Composant Alpine de l'écran « Discussion avec Donald ».
+ * Composant Alpine de l'écran « Discussion avec Donalde ».
  *
  * Bouton micro : un clic ouvre le micro, le bouton devient « Arrêter » (carré
  * qui pulse). Le texte s'écrit dans la zone de saisie pendant que vous parlez ;
@@ -14,7 +14,7 @@ const HAUTEUR_SAISIE_MAX = 260;
  * ouvert, même pendant les silences, jusqu'au second clic.
  *
  * Mode mains libres (à activer soi-même) : chaque phrase part après une pause
- * de 2 secondes et Donald répond à voix haute.
+ * de 2 secondes et Donalde répond à voix haute.
  */
 export default ({ urlEnvoyer, urlVoix, conversation = null, messages = [] }) => {
     // Hors de l'état réactif d'Alpine : objets techniques du micro.
@@ -168,7 +168,7 @@ export default ({ urlEnvoyer, urlVoix, conversation = null, messages = [] }) => 
             }
         },
 
-        /** Donald parle : le micro se met en pause pour ne pas s'entendre, puis reprend. */
+        /** Donalde parle : le micro se met en pause pour ne pas s'entendre, puis reprend. */
         async dire(texte) {
             ecouteur?.suspendre();
             try {

@@ -16,7 +16,7 @@
             <x-core::champ nom="lieu" libelle="Lieu" />
             <x-core::champ nom="debut_at" libelle="Début" type="datetime-local" requis />
             <x-core::champ nom="fin_at" libelle="Fin" type="datetime-local" />
-            <label class="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="creneau_protege" value="1" class="accent-black w-4 h-4"> Créneau protégé (lecture biblique, sport, cours…) : Donald le défend contre les rendez-vous</label>
+            <label class="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="creneau_protege" value="1" class="accent-black w-4 h-4"> Créneau protégé (lecture biblique, sport, cours…) : Donalde le défend contre les rendez-vous</label>
             <div class="sm:col-span-2 flex justify-end gap-2">
                 <button type="button" class="btn btn-blanc" @click="ajout = false">Annuler</button>
                 <button class="btn btn-noir"><x-core::icone nom="check" /> Ajouter</button>

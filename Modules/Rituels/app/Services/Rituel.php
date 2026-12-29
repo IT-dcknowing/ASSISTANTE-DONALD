@@ -14,7 +14,7 @@ use Throwable;
 
 /**
  * Assemble un rituel (briefing, relance, rapport, préparation), le range,
- * puis l'envoie par mail et notification.
+ * puis l'envoie en notification (cloche, téléphone) et, si le canal est activé, par mail.
  */
 class Rituel
 {
@@ -61,7 +61,7 @@ class Rituel
     }
 
     /**
-     * Mot d'introduction : rédigé par Donald si le moteur est branché, sinon phrase type.
+     * Mot d'introduction : rédigé par Donalde si le moteur est branché, sinon phrase type.
      */
     private function introduction(string $type, Rapport $rapport): string
     {
