@@ -7,7 +7,8 @@
     </x-core::titre>
     <div class="carte">
         @forelse($notifications as $notification)
-            <a href="{{ $notification->data['lien'] ?? '#' }}" class="ligne no-underline text-black hover:bg-or-pale">
+            {{-- Un lien de reconnexion part chez Google : pas de navigation sans rechargement. --}}
+            <a href="{{ $notification->data['lien'] ?? '#' }}" @if(str_contains($notification->data['lien'] ?? '', '/reconnecter/')) data-navigation="complete" @endif class="ligne no-underline text-black hover:bg-or-pale">
                 <span class="feu {{ $notification->read_at ? 'bg-trait' : 'feu-orange' }}"></span>
                 <span class="flex-1 min-w-0">
                     <span class="font-bold block">{{ $notification->data['titre'] ?? 'Notification' }}</span>

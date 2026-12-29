@@ -10,6 +10,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Modules\Agenda\Models\Evenement;
 use Modules\Agenda\Outils\ListerAgenda;
+use Modules\Agenda\Services\PlacesAgenda;
 use Modules\Core\Enums\Pole;
 use Modules\Core\Models\Setting;
 use Tests\TestCase;
@@ -144,10 +145,10 @@ class GoogleAgendaTest extends TestCase
         Http::assertSent(fn (Request $r): bool => $r->method() === 'PATCH' && array_keys($r->data()) === ['start', 'end']);
     }
 
-    public function test_un_compte_google_deconnecte_finit_par_etre_signale(): void
+    public function test_un_compte_google_refuse_est_signale_aussitot_et_une_panne_apres_quelques_heures(): void
     {
         $proprietaire = User::factory()->create();
-        Http::fake(['*' => Http::response(['error' => 'invalid_grant'], 400)]);
+        Http::fake(['*' => Http::response(['error' => 'backend_error'], 500)]);
         $this->artisan('donald:agenda:lire')->assertSuccessful();
         $this->artisan('donald:notifications:verifier');
         $this->assertSame(0, $proprietaire->notifications()->count());
@@ -157,6 +158,28 @@ class GoogleAgendaTest extends TestCase
         $this->artisan('donald:notifications:verifier');
         $this->artisan('donald:notifications:verifier');
         $this->assertSame('Je ne lis plus Google Agenda', $proprietaire->notifications()->sole()->data['titre']);
+
+        Http::swap(new Factory);
+        Http::fake(['*' => Http::response(['error' => 'invalid_grant'], 400)]);
+        $this->artisan('donald:agenda:lire');
+        $this->artisan('donald:notifications:verifier');
+        $alerte = $proprietaire->notifications()->get()->pluck('data')->first(fn (array $d): bool => str_starts_with($d['titre'], 'Google a coupé l’accès'));
+        $this->assertSame(route('core.mes-connexions.reconnecter', ['agenda', 1]), $alerte['lien']);
+        $this->assertSame(2, $proprietaire->notifications()->count());
+    }
+
+    public function test_un_acces_retire_avant_l_heure_est_redemande_a_google(): void
+    {
+        $this->google([]);
+        $this->artisan('donald:agenda:lire');
+        Http::swap(new Factory);
+        Http::fake([
+            'oauth2.googleapis.com/token' => Http::response(['error' => 'invalid_grant'], 400),
+            '*' => Http::response(['error' => 'unauthorized'], 401),
+        ]);
+        $this->artisan('donald:agenda:lire');
+        $this->artisan('donald:agenda:lire');
+        $this->assertTrue(app(PlacesAgenda::class)->etat()[1]['refusee']);
     }
 
     public function test_sans_google_rien_ne_se_passe(): void

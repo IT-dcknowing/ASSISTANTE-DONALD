@@ -46,6 +46,11 @@ class PreparerBoites extends Command
         $serveur = Fournisseur::serveur($fournisseur, $adresse);
 
         $boite = BoiteMailConfig::query()->get()->first(fn (BoiteMailConfig $b): bool => Fournisseur::memeAdresse($b->identifiant, $adresse));
+        if ($boite?->en_attente) {
+            $this->line("{$adresse} : en attente de configuration, je n’y touche pas.");
+
+            return;
+        }
         if ($boite === null) {
             BoiteMailConfig::query()->create([
                 'fournisseur' => $fournisseur, 'libelle' => $adresse, 'serveur' => $serveur, 'port' => 993,

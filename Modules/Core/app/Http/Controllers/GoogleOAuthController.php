@@ -5,6 +5,7 @@ namespace Modules\Core\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
@@ -13,6 +14,7 @@ use Modules\Administration\Models\DriveGoogle;
 use Modules\Agenda\Services\PlacesAgenda;
 use Modules\Core\Models\AuditLog;
 use Modules\Courriels\Models\BoiteMailConfig;
+use Modules\Courriels\Services\AccesOAuth;
 use Modules\Courriels\Services\ConnexionBoite;
 use Modules\Courriels\Support\Fournisseur;
 
@@ -32,7 +34,7 @@ class GoogleOAuthController extends Controller
 
     private const SESSION = 'google_oauth';
 
-    public function rediriger(Request $request, string $cible): RedirectResponse
+    public function rediriger(Request $request, string $cible, PlacesAgenda $places): RedirectResponse
     {
         abort_unless($cible === 'compte' || isset(self::ACCES[$cible]), 404);
         $this->verifierAcces();
@@ -45,12 +47,25 @@ class GoogleOAuthController extends Controller
         }
 
         $boite = $request->filled('boite') ? BoiteMailConfig::query()->where('fournisseur', Fournisseur::GOOGLE)->findOrFail((int) $request->query('boite')) : null;
+        if ($boite?->en_attente) {
+            return redirect()->route('core.mes-connexions')->with('alerte', $boite->etatEnClair());
+        }
+        // Reconnecter un agenda ou un Drive seul : on attend le même compte qu'avant.
+        $acces = $boite === null && $request->filled('acces') ? (int) $request->query('acces') : null;
+        $attendue = $boite?->identifiant ?? match (true) {
+            $acces === null => null,
+            $cible === 'drive' => DriveGoogle::query()->findOrFail($acces)->email,
+            $cible === 'agenda' => $places->etat()[$acces]['adresse'] ?? null,
+            default => null,
+        };
 
         // Une demande par clic : ouvrir deux connexions à la suite ne les mélange pas.
         $etat = Str::random(40);
         $request->session()->put(self::SESSION, array_slice([...(array) $request->session()->get(self::SESSION, []), $etat => [
             'cible' => $cible,
             'boite' => $boite?->id,
+            'acces' => $acces,
+            'adresse' => $attendue,
             'retour' => $request->query('retour') === 'admin' ? 'admin' : 'superadmin',
         ]], -5, null, true));
 
@@ -61,8 +76,8 @@ class GoogleOAuthController extends Controller
             'scope' => 'openid email profile '.implode(' ', $cible === 'compte' ? self::ACCES : [self::ACCES[$cible]]),
             'access_type' => 'offline',
             // Une adresse attendue est proposée d'office ; sinon la personne choisit son compte.
-            'prompt' => $boite === null ? 'consent select_account' : 'consent',
-            'login_hint' => $boite?->identifiant,
+            'prompt' => $attendue === null ? 'consent select_account' : 'consent',
+            'login_hint' => $attendue,
             'include_granted_scopes' => 'true',
             'state' => $etat,
         ])));
@@ -105,8 +120,9 @@ class GoogleOAuthController extends Controller
         }
 
         $boite = $demande['boite'] !== null ? BoiteMailConfig::query()->find($demande['boite']) : null;
-        if ($boite !== null && ! Fournisseur::memeAdresse($boite->identifiant, $email)) {
-            return $this->retour($demande)->with('alerte', "Vous avez choisi {$email}, mais cette ligne est pour {$boite->identifiant}. Rien n’a été changé : cliquez de nouveau et choisissez {$boite->identifiant}.");
+        $attendue = $demande['adresse'];
+        if ($attendue !== null && ! Fournisseur::memeAdresse($attendue, $email)) {
+            return $this->retour($demande)->with('alerte', "Vous avez choisi {$email}, mais cette ligne est pour {$attendue}. Rien n’a été changé : cliquez de nouveau et choisissez {$attendue}.");
         }
 
         $jeton = (string) $reponse->json('refresh_token');
@@ -122,9 +138,9 @@ class GoogleOAuthController extends Controller
         $relies = [];
         foreach ($accordes as $acces) {
             $probleme = match ($acces) {
-                'mail' => $this->relierMail($connexion, $boite, $email, $nom, $jeton),
+                'mail' => $this->relierMail($connexion, $boite, $email, $nom, $jeton, AccesOAuth::finAnnoncee($reponse->json('refresh_token_expires_in'))),
                 'agenda' => $this->relierAgenda($places, $email, $jeton, $request->user()?->id),
-                'drive' => $this->relierDrive($email, $nom, $jeton),
+                'drive' => $this->relierDrive($email, $nom, $jeton, $demande['cible'] === 'drive' ? $demande['acces'] : null),
             };
             $probleme === null ? $relies[] = self::NOMS[$acces] : $alertes[] = $probleme;
         }
@@ -141,7 +157,7 @@ class GoogleOAuthController extends Controller
         return $alertes === [] ? $retour : $retour->with('alerte', implode(' ', $alertes));
     }
 
-    private function relierMail(ConnexionBoite $connexion, ?BoiteMailConfig $boite, string $email, string $nom, string $jeton): ?string
+    private function relierMail(ConnexionBoite $connexion, ?BoiteMailConfig $boite, string $email, string $nom, string $jeton, ?Carbon $jusquAu): ?string
     {
         $boite ??= BoiteMailConfig::query()->where('fournisseur', Fournisseur::GOOGLE)->get()
             ->first(fn (BoiteMailConfig $b): bool => Fournisseur::memeAdresse($b->identifiant, $email))
@@ -155,7 +171,7 @@ class GoogleOAuthController extends Controller
                 'actif' => false,
             ]);
 
-        $resultat = $connexion->parAutorisation($boite, $jeton);
+        $resultat = $connexion->parAutorisation($boite, $jeton, $jusquAu);
         AuditLog::noter('courriels.boite_google_oauth', $boite, ['email' => $email]);
         if (! $resultat['ok']) {
             return $resultat['message'];
@@ -180,9 +196,12 @@ class GoogleOAuthController extends Controller
         return null;
     }
 
-    private function relierDrive(string $email, string $nom, string $jeton): ?string
+    private function relierDrive(string $email, string $nom, string $jeton, ?int $remplace): ?string
     {
-        $drive = DriveGoogle::query()->updateOrCreate(['email' => $email], [
+        // Un ancien Drive peut ne pas avoir d'adresse : reconnecté, il garde sa ligne.
+        $drive = DriveGoogle::query()->where('email', $email)->first() ?? ($remplace !== null ? DriveGoogle::query()->find($remplace) : null) ?? new DriveGoogle;
+        $drive->fill([
+            'email' => $email,
             'type' => 'google',
             'libelle' => Str::limit($nom !== '' ? "Drive · {$nom}" : "Drive · {$email}", 117, ''),
             'client_id' => (string) config('agenda.google.client_id'),
@@ -190,14 +209,14 @@ class GoogleOAuthController extends Controller
             'refresh_token' => $jeton,
             'actif' => true,
             'acces_refuse' => false,
-        ]);
+        ])->save();
         AuditLog::noter('admin.drive_google_oauth', $drive, ['email' => $email]);
 
         return null;
     }
 
     /**
-     * @param  array{cible: string, boite: ?int, retour: string}|null  $demande
+     * @param  array{cible: string, boite: ?int, acces: ?int, adresse: ?string, retour: string}|null  $demande
      */
     private function retour(?array $demande): RedirectResponse
     {

@@ -94,6 +94,7 @@ final class Gestes
         'supprimer_tache_taskflow' => 'Je m’occupe de la tâche à retirer dans TaskFlow',
         'suivi_equipe' => 'Je regarde où en est l’équipe',
         'agir_application_flow' => 'Je passe par l’application du cabinet',
+        'comptes_relies' => 'Je vérifie vos comptes reliés',
         'google_drive' => 'Je cherche dans Google Drive',
         'lire_style_site' => 'Je regarde le style du site',
 

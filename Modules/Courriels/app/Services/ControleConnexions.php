@@ -2,6 +2,7 @@
 
 namespace Modules\Courriels\Services;
 
+use Illuminate\Http\Client\ConnectionException;
 use Modules\Administration\Models\DriveGoogle;
 use Modules\Agenda\Services\ComptesGoogle;
 use Modules\Agenda\Services\PlacesAgenda;
@@ -37,7 +38,7 @@ class ControleConnexions
     {
         return BoiteMailConfig::query()->orderBy('id')->get()->map(function (BoiteMailConfig $boite): array {
             $ligne = ['quoi' => 'Mails', 'adresse' => $boite->identifiant, 'ok' => null, 'detail' => $boite->etatEnClair()];
-            if (! $boite->aUnAcces() || (! $boite->actif && ! $boite->acces_refuse)) {
+            if ($boite->en_attente || ! $boite->aUnAcces() || (! $boite->actif && ! $boite->acces_refuse)) {
                 return $ligne;
             }
 
@@ -89,7 +90,7 @@ class ControleConnexions
     /**
      * @return list<array{quoi: string, adresse: string, ok: ?bool, detail: string}>
      */
-    private function drives(): array
+    public function drives(): array
     {
         return DriveGoogle::query()->where('actif', true)->orderBy('id')->get()->map(function (DriveGoogle $drive): array {
             $ligne = ['quoi' => 'Drive', 'adresse' => $drive->email ?: $drive->libelle];
@@ -97,7 +98,7 @@ class ControleConnexions
                 $this->drives->oublierJeton($drive);
                 $this->drives->obtenirJeton($drive);
             } catch (Throwable $exception) {
-                return [...$ligne, 'ok' => false, 'detail' => $exception->getMessage()];
+                return [...$ligne, 'ok' => false, 'detail' => $exception instanceof ConnectionException ? 'Google ne répond pas pour le moment.' : $exception->getMessage()];
             }
 
             return [...$ligne, 'ok' => true, 'detail' => 'Relié.'];

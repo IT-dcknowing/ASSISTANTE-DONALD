@@ -214,8 +214,10 @@
                                             <span class="badge {{ $boite->etat()->badge() }}">{{ $boite->etat()->libelle() }}</span>
                                         </div>
                                         <p class="aide m-0 truncate">{{ $boite->identifiant }} · {{ $boite->serveur }}:{{ $boite->port }} ({{ $boite->dossier }})</p>
+                                        <p class="aide m-0">{{ $boite->etatEnClair() }}</p>
                                     </div>
                                     <a href="{{ route('courriels.boites.effacer', $boite) }}" class="btn btn-texte btn-sm btn-icone" aria-label="Supprimer {{ $boite->libelle }}" data-sans-prechargement><x-core::icone nom="poubelle" taille="15" /></a>
+                                    @include('courriels::partials.attente-boite')
                                 </div>
                             @empty
                                 <p class="aide m-0">Aucune boîte enregistrée pour le moment.</p>
