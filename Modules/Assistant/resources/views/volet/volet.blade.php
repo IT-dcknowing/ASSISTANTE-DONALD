@@ -1,6 +1,8 @@
 {{-- Volet de droite : agents et tâches, à côté de la discussion qui reste en place (resources/js/volet.js). --}}
-<div x-cloak x-show="voletOuvert" class="fixed inset-0 z-40 bg-black/40 xl:hidden" @click="basculerVolet()"></div>
-<aside id="volet" x-cloak x-show="voletOuvert" class="volet" :class="voletOuvert && 'ouvert'" aria-label="Tâches et agents" @submit="agir($event)" @keydown.escape="basculerVolet()">
+<div x-cloak x-show="voletOuvert" class="fixed inset-0 z-40 bg-black/40 xl:hidden" :class="fichier && 'lg:hidden'" @click="basculerVolet()"></div>
+<aside id="volet" x-cloak x-show="voletOuvert" class="volet" :class="{ ouvert: voletOuvert, 'volet-fichier': fichier }" aria-label="Tâches et agents" @submit="agir($event)" @keydown.escape="basculerVolet()">
+    @include('assistant::volet.fichier')
+    <div x-show="!fichier" class="flex flex-col flex-1 min-h-0">
     <header class="flex items-center gap-2 pl-4 pr-2 py-2 min-h-[57px] border-b border-trait">
         <h2 class="text-base flex-1">Tâches et agents</h2>
         <button type="button" class="btn btn-texte btn-icone btn-sm" @click="ouvrirRecherche()" :aria-expanded="chercher" aria-label="Rechercher dans le volet"><x-core::icone nom="recherche" /></button>
@@ -8,13 +10,14 @@
     </header>
 
     <div class="px-3 pt-3 flex flex-col gap-3">
-        @can('suivre')
-            <div class="flex gap-1.5" role="group" aria-label="Ce que montre le volet">
-                <button type="button" class="volet-onglet" :class="onglet === 'cours' && 'actif'" :aria-pressed="onglet === 'cours'" @click="choisir('cours')">En cours</button>
+        <div class="flex gap-0.5" role="group" aria-label="Ce que montre le volet">
+            <button type="button" class="volet-onglet" :class="onglet === 'cours' && 'actif'" :aria-pressed="onglet === 'cours'" @click="choisir('cours')">En cours</button>
+            @can('suivre')
                 <button type="button" class="volet-onglet" :class="onglet === 'suggerees' && 'actif'" :aria-pressed="onglet === 'suggerees'" @click="choisir('suggerees')">Suggérées <span x-cloak x-show="compteurs.suggerees > 0" class="volet-nombre" x-text="compteurs.suggerees"></span></button>
                 <button type="button" class="volet-onglet" :class="onglet === 'planifiees' && 'actif'" :aria-pressed="onglet === 'planifiees'" @click="choisir('planifiees')">Planifiées</button>
-            </div>
-        @endcan
+            @endcan
+            <button type="button" class="volet-onglet" :class="onglet === 'fichiers' && 'actif'" :aria-pressed="onglet === 'fichiers'" @click="choisir('fichiers')">Fichiers <span x-cloak x-show="fichiersDiscussion.length > 0" class="volet-nombre" x-text="fichiersDiscussion.length"></span></button>
+        </div>
         <input x-cloak x-show="chercher" x-ref="recherche" x-model="recherche" @input="filtrer()" @keydown.escape.stop="ouvrirRecherche()" type="search" class="saisie !min-h-[40px]" placeholder="Rechercher…" aria-label="Rechercher dans le volet">
 
         <form x-show="onglet === 'cours'" method="POST" action="{{ route('travaux.store') }}" enctype="multipart/form-data" class="volet-lancer" data-lancement>
@@ -40,7 +43,12 @@
         <template x-if="annonce.lien"><a :href="annonce.lien" class="font-bold underline">Ouvrir</a></template>
     </p>
 
-    <div class="flex-1 min-h-0 overflow-y-auto pb-6 mt-3" x-ref="volet" @toggle.capture="retenir($event)" :aria-busy="chargement">
+    <div x-cloak x-show="onglet === 'fichiers'" class="flex-1 min-h-0 overflow-y-auto pb-6 mt-3 px-3 flex flex-col gap-2 volet-fichiers">
+        <template x-for="(fichier, i) in fichiersTrouves()" :key="fichier.url ?? i">@include('assistant::partials.fichier')</template>
+        <p x-show="fichiersTrouves().length === 0" class="aide px-1" x-text="recherche ? 'Aucun fichier de ce nom.' : 'Les fichiers envoyés et reçus dans cette discussion se retrouvent ici.'"></p>
+    </div>
+    <div x-show="onglet !== 'fichiers'" class="flex-1 min-h-0 overflow-y-auto pb-6 mt-3" x-ref="volet" @click="voirDepuis($event)" @toggle.capture="retenir($event)" :aria-busy="chargement">
         <p class="aide px-4">Un instant…</p>
+    </div>
     </div>
 </aside>

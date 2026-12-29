@@ -5,6 +5,7 @@ namespace Modules\Assistant\Support;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Str;
 use Modules\Assistant\Models\Message;
+use Modules\Assistant\Services\VueFichier;
 
 /**
  * Message tel que la discussion l'affiche : texte mis en forme et fichiers visibles.
@@ -69,6 +70,7 @@ final class Presentation
     private static function fichier(Message $message, array $piece, int $indice): array
     {
         $image = in_array($piece['mime'], self::IMAGES, true) || isset($piece['lecture']);
+        $vue = isset($piece['lecture']) ? 'image' : VueFichier::de($piece['nom'], $piece['mime'], $piece['taille'] ?? null);
 
         return [
             'nom' => $piece['nom'],
@@ -79,6 +81,9 @@ final class Presentation
             'url' => route('assistant.fichier', ['message' => $message->id, 'indice' => $indice]),
             'page' => TypeFichier::estPage($piece['nom']) ? route('assistant.fichier', ['message' => $message->id, 'indice' => $indice, 'apercu' => 1]) : null,
             'apercu' => $image ? route('assistant.fichier', ['message' => $message->id, 'indice' => $indice, 'apercu' => 1]) : null,
+            // Ouverture dans le volet de droite ; null : téléchargement seulement.
+            'vue' => $vue,
+            'voir' => in_array($vue, ['image', 'page'], true) ? route('assistant.fichier', ['message' => $message->id, 'indice' => $indice, 'apercu' => 1]) : null,
         ];
     }
 
@@ -105,6 +110,8 @@ final class Presentation
             'url' => null,
             'page' => null,
             'apercu' => null,
+            'vue' => null,
+            'voir' => null,
         ], $lignes)];
     }
 }

@@ -22,23 +22,20 @@ use Modules\Assistant\Services\Consignes;
 use Modules\Assistant\Services\Donald;
 use Modules\Assistant\Services\PiecesJointes;
 use Modules\Assistant\Services\SuiviReponse;
+use Modules\Assistant\Services\VueFichier;
 use Modules\Assistant\Support\ListeDiscussions;
 use Modules\Assistant\Support\Phrases;
 use Modules\Assistant\Support\Presentation;
 use Modules\Assistant\Support\TypeFichier;
-use Modules\Core\Http\Middleware\EnTetesSecurite;
 use Modules\Core\Models\AuditLog;
 use Modules\Courriels\Models\Courriel;
 use Modules\Taches\Models\Tache;
 use Modules\Travaux\Contracts\MoteurAgent;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Throwable;
 
 class AssistantController extends Controller
 {
-    /** Au-delà, une page web se télécharge sans aperçu. */
-    private const PAGE_MAX = 15_000_000;
-
     public function index(Request $request, MoteurDonalde $moteur, SyntheseVocale $synthese, SuiviReponse $suivi): View
     {
         $conversation = $request->query('conversation')
@@ -153,7 +150,7 @@ class AssistantController extends Controller
     /**
      * Fichier envoyé ou reçu dans une discussion, servi au seul compte qui y a accès.
      */
-    public function fichier(Request $request, Message $message, int $indice): Response|StreamedResponse
+    public function fichier(Request $request, Message $message, int $indice, VueFichier $vues): SymfonyResponse
     {
         $this->verifierAcces($request, $message);
 
@@ -163,20 +160,15 @@ class AssistantController extends Controller
         abort_if($piece === null || ! Storage::disk('local')->exists($chemin), 404);
 
         $mime = isset($piece['lecture']) && $apercu ? 'image/jpeg' : $piece['mime'];
-        $entetes = ['X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, max-age=86400'];
-
-        if ($apercu && TypeFichier::estPage($piece['nom']) && Storage::disk('local')->size($chemin) <= self::PAGE_MAX) {
-            // Page web : affichée à part, sans accès à la session, sans programme ni réseau (voir EnTetesSecurite).
-            $request->attributes->set(EnTetesSecurite::PAGE_ISOLEE, true);
-            $page = (string) Storage::disk('local')->get($chemin);
-
-            return response($page, 200, ['Content-Type' => 'text/html'.(mb_check_encoding($page, 'UTF-8') ? '; charset=UTF-8' : '')] + $entetes);
+        if ($apercu && ($reponse = $vues->reponse($request, $chemin, $piece['nom'], $mime)) !== null) {
+            return $reponse;
         }
 
-        // Seules les images courantes s'affichent dans la page ; tout le reste se télécharge.
-        return $apercu && in_array($mime, Presentation::IMAGES, true)
-            ? Storage::disk('local')->response($chemin, 'apercu', ['Content-Type' => $mime] + $entetes)
-            : Storage::disk('local')->download($chemin, $piece['nom'], ['Content-Type' => in_array($mime, ['text/html', 'image/svg+xml', 'text/xml', 'application/xml'], true) ? 'application/octet-stream' : $mime] + $entetes);
+        return Storage::disk('local')->download($chemin, $piece['nom'], [
+            'Content-Type' => in_array($mime, ['text/html', 'image/svg+xml', 'text/xml', 'application/xml'], true) ? 'application/octet-stream' : $mime,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, max-age=86400',
+        ]);
     }
 
     public function renommer(Request $request, Conversation $conversation): RedirectResponse

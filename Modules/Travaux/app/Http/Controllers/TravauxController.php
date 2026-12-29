@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Modules\Assistant\Services\VueFichier;
 use Modules\Core\Models\AuditLog;
 use Modules\Travaux\Contracts\MoteurAgent;
 use Modules\Travaux\Jobs\ExecuterTravail;
@@ -17,7 +18,7 @@ use Modules\Travaux\Models\Travail;
 use Modules\Travaux\Services\AnnulationTravail;
 use Modules\Travaux\Services\ConduiteTravail;
 use Modules\Travaux\Services\ReglagesAgent;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class TravauxController extends Controller
 {
@@ -118,10 +119,14 @@ class TravauxController extends Controller
         ]);
     }
 
-    public function telecharger(Request $request, Travail $travail, FichierTravail $fichier): StreamedResponse
+    public function telecharger(Request $request, Travail $travail, FichierTravail $fichier, VueFichier $vues): Response
     {
         $this->verifierAcces($request, $travail);
         abort_unless($fichier->travail_id === $travail->id && Storage::disk('local')->exists($fichier->chemin), 404);
+
+        if ($request->boolean('apercu') && ($reponse = $vues->reponse($request, $fichier->chemin, $fichier->nom, (string) $fichier->mime)) !== null) {
+            return $reponse;
+        }
 
         return Storage::disk('local')->download($fichier->chemin, $fichier->nom, [
             'Content-Type' => $fichier->mime ?: 'application/octet-stream',

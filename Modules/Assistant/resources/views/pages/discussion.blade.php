@@ -1,7 +1,8 @@
 <x-core::layouts.app titre="Donalde" plein-ecran>
-    <div class="flex-1 min-h-0 h-full flex" x-data="voletTaches({ url: @js(route('assistant.volet')) })" :data-volet="voletOuvert ? 'ouvert' : 'ferme'" data-volet="ferme" @donalde-agent-lance.window="agentLance()">
+    <div class="flex-1 min-h-0 h-full flex" x-data="voletTaches({ url: @js(route('assistant.volet')) })" :data-volet="!voletOuvert ? 'ferme' : (fichier ? 'fichier' : 'ouvert')" data-volet="ferme" @donalde-agent-lance.window="agentLance()" @donalde-voir.window="ouvrirFichier($event.detail)" @donalde-fichiers.window="fichiersDiscussion = $event.detail">
     <div class="flex-1 min-w-0 min-h-0 h-full flex"
-         x-data="donaldeDiscussion({ urlEnvoyer: @js(route('assistant.envoyer')), urlSuite: @js(route('assistant.suite', ['message' => '__ID__'])), urlVoix: @js(route('assistant.voix')), conversation: @js($conversation?->id), messages: @js($messages), attente: @js($attente), limites: @js($limites) })">
+         x-data="donaldeDiscussion({ urlEnvoyer: @js(route('assistant.envoyer')), urlSuite: @js(route('assistant.suite', ['message' => '__ID__'])), urlVoix: @js(route('assistant.voix')), conversation: @js($conversation?->id), messages: @js($messages), attente: @js($attente), limites: @js($limites) })"
+         x-effect="$dispatch('donalde-fichiers', messages.flatMap((m) => (m.fichiers ?? []).filter((f) => f.url).map((f) => ({ ...f }))).reverse())">
 
         {{-- Historique des discussions (à gauche, comme dans Claude) --}}
         <div x-cloak x-show="listeOuverte" class="fixed inset-0 z-40 bg-black/40 sans-liste" @click="listeOuverte = false"></div>
@@ -179,8 +180,8 @@
                                 <button type="button" class="seg !min-h-[32px] text-xs" :class="mainsLibres && 'actif'" @click="basculerMainsLibres()" :aria-pressed="mainsLibres"
                                         title="Mode conversation : chaque phrase s’écrit dans le champ et part automatiquement après 2 secondes de silence.">
                                     <x-core::icone nom="telephone" taille="14" />
-                                    <span class="hidden sm:inline" x-text="mainsLibres ? 'Mains libres activé · cliquez pour arrêter' : 'Conversation mains libres'"></span>
-                                    <span class="sm:hidden" x-text="mainsLibres ? 'Arrêter' : 'Mains libres'"></span>
+                                    <span class="hidden sm:inline mains-longue" x-text="mainsLibres ? 'Mains libres activé · cliquez pour arrêter' : 'Conversation mains libres'"></span>
+                                    <span class="sm:hidden mains-courte" x-text="mainsLibres ? 'Arrêter' : 'Mains libres'"></span>
                                 </button>
                             </template>
                             <button class="btn btn-or btn-icone !w-11 !h-11 ml-auto flex-none" :disabled="envoiEnCours || (!saisie.trim() && fichiers.length === 0)" aria-label="Envoyer"><x-core::icone nom="envoyer" /></button>

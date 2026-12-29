@@ -4,6 +4,8 @@ namespace Modules\Travaux\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Modules\Assistant\Services\VueFichier;
+use Modules\Assistant\Support\TypeFichier;
 
 /**
  * Fichier d'un travail, conservé sur le disque privé : déposé par l'utilisateur
@@ -41,6 +43,25 @@ class FichierTravail extends Model
     public function travail(): BelongsTo
     {
         return $this->belongsTo(Travail::class);
+    }
+
+    /**
+     * Ce qu'il faut au volet de la discussion pour montrer ce fichier, ou null s'il se télécharge seulement.
+     *
+     * @return array{nom: string, vue: string, url: string, voir: string, page: ?string}|null
+     */
+    public function pourLeVolet(): ?array
+    {
+        $vue = VueFichier::de($this->nom, (string) $this->mime, $this->taille);
+        $voir = route('travaux.fichier', ['travail' => $this->travail_id, 'fichier' => $this->id, 'apercu' => 1]);
+
+        return $vue === null ? null : [
+            'nom' => $this->nom,
+            'vue' => $vue,
+            'url' => route('travaux.fichier', ['travail' => $this->travail_id, 'fichier' => $this->id]),
+            'voir' => $voir,
+            'page' => TypeFichier::estPage($this->nom) ? $voir : null,
+        ];
     }
 
     public function tailleAffichee(): string
