@@ -14,6 +14,7 @@ use Modules\Core\Enums\Role;
 use Modules\Core\Models\EtatPoint;
 use Modules\Core\Models\Setting;
 use Modules\Core\Notifications\RappelAutonomeNotification;
+use Modules\Core\Support\MarqueInterne;
 use Modules\Courriels\Contracts\BoiteMail;
 use Modules\Courriels\Enums\StatutProposition;
 use Modules\Courriels\Exceptions\AccesRefuse;
@@ -119,6 +120,17 @@ class ReleveEtEffacementTest extends TestCase
         $this->travel(7)->hours();
         app(Releve::class)->releverTout();
         $this->assertCount(2, $this->demandes['refusee@cabinet.test']);
+    }
+
+    public function test_un_code_de_connexion_envoye_par_donalde_n_est_pas_range(): void
+    {
+        $this->boite('direction@cabinet.test');
+        $this->contenus(['direction@cabinet.test' => [
+            ['uid' => 1, 'brut' => $this->brut('code', 'Votre code de connexion à Donalde', MarqueInterne::ENTETE.': '.MarqueInterne::creer()."\r\n")],
+            ['uid' => 2, 'brut' => $this->brut('vrai', 'Facture')],
+        ]]);
+        app(Releve::class)->releverTout();
+        $this->assertSame('Facture', Courriel::query()->sole()->sujet);
     }
 
     public function test_un_message_mal_forme_tient_dans_la_base(): void

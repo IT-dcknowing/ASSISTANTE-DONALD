@@ -25,6 +25,19 @@ return [
     ],
 
     /*
+    | Code de connexion envoyé par mail (choix de chaque compte, désactivé au
+    | départ). Boîte d'envoi facultative : vide, le code part de la boîte SMTP
+    | habituelle de Donalde. Se règle aussi dans la console, Clés et connexions.
+    */
+    'code_mail' => [
+        'serveur' => env('CODE_MAIL_SERVEUR'),
+        'port' => env('CODE_MAIL_PORT', 465),
+        'utilisateur' => env('CODE_MAIL_UTILISATEUR'),
+        'mot_de_passe' => env('CODE_MAIL_MOT_DE_PASSE'),
+        'expediteur' => env('CODE_MAIL_EXPEDITEUR'),
+    ],
+
+    /*
     | Chemins non standard : les robots qui sondent /admin, /api/v1, /wp-admin…
     | ne trouvent rien. À personnaliser par serveur dans .env.
     */

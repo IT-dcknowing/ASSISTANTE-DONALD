@@ -46,7 +46,17 @@ class ConnexionsController extends Controller
                 : ['nullable', 'string', 'max:8000'];
         }
 
-        $donnees = $request->validate($regles);
+        // Erreur courante : coller « Secret ID » (un identifiant) à la place de la colonne « Value ».
+        $identifiant = '/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i';
+        if (isset($regles['courriels__microsoft__client_id'])) {
+            $regles['courriels__microsoft__client_id'][] = 'regex:'.$identifiant;
+            $regles['courriels__microsoft__client_secret'][] = 'not_regex:'.$identifiant;
+        }
+
+        $donnees = $request->validate($regles, [
+            'courriels__microsoft__client_id.regex' => 'L’ID d’application est une suite comme 1a2b3c4d-…, copiée sur la page Overview.',
+            'courriels__microsoft__client_secret.not_regex' => 'C’est « Secret ID ». Il faut la colonne « Value », visible seulement à la création du secret.',
+        ]);
         $valeurs = [];
         foreach (array_keys($champs) as $cle) {
             $valeurs[$cle] = $donnees[str_replace('.', '__', $cle)] ?? null;

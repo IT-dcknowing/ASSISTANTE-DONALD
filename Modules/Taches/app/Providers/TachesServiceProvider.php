@@ -14,6 +14,7 @@ use Modules\Core\Support\Prevu;
 use Modules\Core\Support\Rubriques;
 use Modules\Core\Support\Veilles;
 use Modules\Taches\Console\PlanifierJournee;
+use Modules\Taches\Contracts\MiroirTaches;
 use Modules\Taches\Enums\StatutTache;
 use Modules\Taches\Models\Tache;
 use Modules\Taches\Outils\CreerTache;
@@ -23,6 +24,7 @@ use Modules\Taches\Outils\PlanifierTaches;
 use Modules\Taches\Outils\RestaurerTache;
 use Modules\Taches\Outils\SupprimerTache;
 use Modules\Taches\Services\PlanDuJour;
+use Modules\Taches\Services\SansMiroir;
 use Modules\Taches\Veille\TachesASuivre;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
@@ -42,6 +44,14 @@ class TachesServiceProvider extends ModuleServiceProvider
         EventServiceProvider::class,
         RouteServiceProvider::class,
     ];
+
+    public function register(): void
+    {
+        parent::register();
+
+        // Remplacé par le module des applications Flow, qui relie les tâches à TaskFlow.
+        $this->app->bindIf(MiroirTaches::class, SansMiroir::class);
+    }
 
     public function boot(): void
     {

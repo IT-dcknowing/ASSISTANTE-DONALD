@@ -10,13 +10,13 @@ use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
 use Modules\Core\Support\Veilles;
 use Modules\Integrations\Console\ControlerTaskFlow;
+use Modules\Integrations\Console\EchangerTaches;
 use Modules\Integrations\Console\ReleverEquipe;
 use Modules\Integrations\Contracts\TaskFlow;
 use Modules\Integrations\Models\RapportEquipe;
 use Modules\Integrations\Notifications\CanalWhatsApp;
 use Modules\Integrations\Outils\AgirApplicationFlow;
 use Modules\Integrations\Outils\ConsulterTaskFlow;
-use Modules\Integrations\Outils\CreerTacheTaskFlow;
 use Modules\Integrations\Outils\EnvoyerSms;
 use Modules\Integrations\Outils\EnvoyerWhatsAppTiers;
 use Modules\Integrations\Outils\GoogleDriveOutil;
@@ -26,10 +26,14 @@ use Modules\Integrations\Outils\SuivreEquipe;
 use Modules\Integrations\Outils\SupprimerTacheTaskFlow;
 use Modules\Integrations\Services\BaseFlow;
 use Modules\Integrations\Services\ClientFlow;
+use Modules\Integrations\Services\TachesDesDeuxCotes;
 use Modules\Integrations\Services\TaskFlowBase;
 use Modules\Integrations\Services\TaskFlowHttp;
 use Modules\Integrations\Veille\EquipeASuivre;
+use Modules\Integrations\Veille\TachesTaskFlowASuivre;
 use Modules\Integrations\Veille\WhatsAppASuivre;
+use Modules\Taches\Contracts\MiroirTaches;
+use Modules\Taches\Models\Tache;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class IntegrationsServiceProvider extends ModuleServiceProvider
@@ -42,6 +46,7 @@ class IntegrationsServiceProvider extends ModuleServiceProvider
     protected array $commands = [
         ReleverEquipe::class,
         ControlerTaskFlow::class,
+        EchangerTaches::class,
     ];
 
     /** @var string[] */
@@ -59,6 +64,10 @@ class IntegrationsServiceProvider extends ModuleServiceProvider
             ? $app->make(TaskFlowBase::class)
             : $app->make(TaskFlowHttp::class));
 
+        // Une seule instance par demande : elle sait quand une valeur vient de TASKFLOW.
+        $this->app->scoped(TachesDesDeuxCotes::class);
+        $this->app->bind(MiroirTaches::class, TachesDesDeuxCotes::class);
+
         // Canal « whatsapp » pour les notifications (rituels) : propriétaire uniquement.
         $this->app->afterResolving(ChannelManager::class, function (ChannelManager $canaux, $app): void {
             $canaux->extend('whatsapp', fn () => $app->make(CanalWhatsApp::class));
@@ -72,11 +81,16 @@ class IntegrationsServiceProvider extends ModuleServiceProvider
         $this->app->make(Navigation::class)->ajouter('connexions', 'État des services', 'integrations.connexions', 'applications', 25, groupe: 'plateforme', autorisation: 'administrer', espace: Navigation::ESPACE_ADMINISTRATION);
         $this->app->make(Navigation::class)->ajouter('whatsapp', 'WhatsApp', 'integrations.whatsapp.index', 'telephone', 20, groupe: 'pilotage', autorisation: 'lire-courriels');
         $this->app->make(Navigation::class)->ajouter('equipe', 'Équipe', 'integrations.equipe', 'utilisateurs', 19, groupe: 'pilotage', autorisation: 'suivre');
+        Tache::created(fn (Tache $t) => $this->app->make(TachesDesDeuxCotes::class)->noterCreation($t));
+        Tache::updated(fn (Tache $t) => $this->app->make(TachesDesDeuxCotes::class)->noterModification($t));
+        Tache::deleted(fn (Tache $t) => $this->app->make(TachesDesDeuxCotes::class)->noterSuppression($t));
+        Tache::restored(fn (Tache $t) => $this->app->make(TachesDesDeuxCotes::class)->noterRestauration($t));
+
+        $this->app->make(Veilles::class)->ajouter('taches-taskflow', 'TaskFlow', TachesTaskFlowASuivre::class, 25, externe: true);
         $this->app->make(Veilles::class)->ajouter('equipe', 'Équipe', EquipeASuivre::class, 24, externe: true);
         $this->app->make(Veilles::class)->ajouter('whatsapp', 'WhatsApp', WhatsAppASuivre::class, 22, externe: true);
         $this->app->make(Outils::class)->enregistrer(
             ConsulterTaskFlow::class,
-            CreerTacheTaskFlow::class,
             ModifierTacheTaskFlow::class,
             SupprimerTacheTaskFlow::class,
             SuivreEquipe::class,
@@ -109,6 +123,8 @@ class IntegrationsServiceProvider extends ModuleServiceProvider
                 ->withoutOverlapping()
                 ->name('donalde-equipe-rapport');
         }
+        // Envoi des tâches en attente ; toutes les dix minutes en journée, lecture des changements.
+        $schedule->command(EchangerTaches::class)->everyMinute()->withoutOverlapping(10)->name('donalde-taches-taskflow');
         $schedule->command('model:prune', ['--model' => [RapportEquipe::class]])->dailyAt('03:20')->name('donalde-purge-rapports-equipe');
     }
 }

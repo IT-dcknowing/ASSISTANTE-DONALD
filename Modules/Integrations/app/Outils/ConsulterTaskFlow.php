@@ -32,7 +32,7 @@ class ConsulterTaskFlow implements OutilDonalde
     public function executer(array $arguments): array
     {
         if (! $this->taskFlow->estConfigure()) {
-            return ['ok' => false, 'resume' => "TASKFLOW n'est pas encore connecté : l'administrateur doit renseigner son adresse et son jeton."];
+            return ['ok' => false, 'resume' => 'TaskFlow : configuration pas terminée.'];
         }
 
         $taches = $this->taskFlow->tachesOuvertes(isset($arguments['recherche']) ? (string) $arguments['recherche'] : null);

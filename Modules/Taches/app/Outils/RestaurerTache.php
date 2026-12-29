@@ -4,6 +4,7 @@ namespace Modules\Taches\Outils;
 
 use Modules\Core\Contracts\OutilDonalde;
 use Modules\Core\Models\AuditLog;
+use Modules\Taches\Contracts\MiroirTaches;
 use Modules\Taches\Models\Tache;
 
 /**
@@ -11,6 +12,8 @@ use Modules\Taches\Models\Tache;
  */
 class RestaurerTache implements OutilDonalde
 {
+    public function __construct(private MiroirTaches $miroir) {}
+
     public function nom(): string
     {
         return 'restaurer_tache';
@@ -49,6 +52,8 @@ class RestaurerTache implements OutilDonalde
         $tache->restore();
         AuditLog::noter('tache.restauree', $tache, ['titre' => $tache->titre], 'donalde');
 
-        return ['ok' => true, 'id' => $tache->id, 'resume' => "Tâche « {$tache->titre} » récupérée.", 'lien' => route('taches.show', $tache)];
+        $etat = $this->miroir->envoyer($tache);
+
+        return ['ok' => true, 'id' => $tache->id, 'resume' => "Tâche « {$tache->titre} » récupérée.".($etat !== null ? ' '.$etat : ''), 'lien' => route('taches.show', $tache)];
     }
 }

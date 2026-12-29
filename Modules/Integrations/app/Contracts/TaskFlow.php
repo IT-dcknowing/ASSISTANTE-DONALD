@@ -23,6 +23,12 @@ interface TaskFlow
     public function lectureSeule(): bool;
 
     /**
+     * Faux quand ce programme ne peut pas joindre TASKFLOW alors que la ligne de
+     * commande le peut (hébergeur qui interdit au site de lancer un programme).
+     */
+    public function joignableIci(): bool;
+
+    /**
      * @return list<Tache>
      */
     public function tachesOuvertes(?string $recherche = null): array;
@@ -55,6 +61,13 @@ interface TaskFlow
      * @return array<string, mixed>
      */
     public function tache(int|string $id): array;
+
+    /**
+     * Une tâche au même format que les listes, même terminée.
+     *
+     * @return Tache
+     */
+    public function lire(int $id): array;
 
     public function supprimerTache(int|string $id): bool;
 

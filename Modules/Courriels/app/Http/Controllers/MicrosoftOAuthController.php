@@ -3,11 +3,13 @@
 namespace Modules\Courriels\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\Client\Response;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Modules\Core\Support\Configuration;
 use Modules\Courriels\Models\BoiteMailConfig;
 use Modules\Courriels\Services\AccesOAuth;
 use Modules\Courriels\Services\Boites;
@@ -33,7 +35,7 @@ class MicrosoftOAuthController extends Controller
         if (blank(config('courriels.microsoft.client_id')) || blank(config('courriels.microsoft.client_secret'))) {
             return Gate::allows('administrer')
                 ? redirect()->route('admin.connexions.index', ['section' => 'mail', 'sous' => 'microsoft'])->with('alerte', 'Renseignez d’abord l’application Microsoft ici.')
-                : redirect()->route('core.mes-connexions')->with('alerte', 'L’application Microsoft n’est pas encore réglée : demandez au super administrateur.');
+                : redirect()->route('core.mes-connexions')->with('alerte', Configuration::PAS_TERMINEE.' : l’accès Microsoft de Donalde reste à créer. Les étapes sont sur la ligne du compte.');
         }
 
         $etat = Str::random(40);
@@ -86,7 +88,7 @@ class MicrosoftOAuthController extends Controller
         $acces = $reponse->json('access_token');
         $autorisation = $reponse->json('refresh_token');
         if ($reponse->failed() || ! is_string($acces) || ! is_string($autorisation)) {
-            return $this->retour()->with('alerte', 'Microsoft n’a pas donné d’accès. Vérifiez le secret client et l’adresse de retour dans la console.');
+            return $this->retour()->with('alerte', self::raison($reponse));
         }
 
         $choisie = $this->adresse((string) $reponse->json('id_token'));
@@ -100,6 +102,21 @@ class MicrosoftOAuthController extends Controller
         }
 
         return $this->retour()->with($resultat['ok'] ? 'succes' : 'alerte', $resultat['message']);
+    }
+
+    /**
+     * Ce qu'il faut corriger, d'après le code d'erreur de Microsoft (AADSTS…).
+     */
+    private static function raison(Response $reponse): string
+    {
+        $codes = array_map(intval(...), (array) $reponse->json('error_codes'));
+
+        return match (true) {
+            in_array(7000222, $codes, true) => 'Le secret Microsoft est périmé : créez-en un nouveau dans Entra, puis collez sa colonne « Value » dans la console.',
+            in_array(7000215, $codes, true), $reponse->json('error') === 'invalid_client' => 'Microsoft refuse le secret collé dans la console. Il faut la colonne « Value », pas « Secret ID ».',
+            in_array(700016, $codes, true), $reponse->json('error') === 'unauthorized_client' => 'Microsoft ne reconnaît pas l’ID d’application collé dans la console, ou l’application n’accepte pas les comptes personnels.',
+            default => 'Microsoft n’a pas donné d’accès. Vérifiez l’ID, le secret et l’adresse de retour, puis cliquez de nouveau.',
+        };
     }
 
     /**
