@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
 use Modules\Core\Console\CreerAcces;
 use Modules\Core\Console\CreerProprietaire;
+use Modules\Core\Console\DoubleAuth;
 use Modules\Core\Console\VerifierJournal;
 use Modules\Core\Console\VerifierRappelsAutonomes;
 use Modules\Core\Enums\Role;
@@ -53,6 +54,7 @@ class CoreServiceProvider extends ModuleServiceProvider
         CreerProprietaire::class,
         CreerAcces::class,
         VerifierJournal::class,
+        DoubleAuth::class,
         VerifierRappelsAutonomes::class,
     ];
 

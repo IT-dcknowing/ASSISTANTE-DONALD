@@ -3,6 +3,55 @@
 
     <div class="grid lg:grid-cols-[1fr_380px] gap-6 items-start">
         <div class="flex flex-col gap-6">
+            @if($codes)
+                <section class="p-5 rounded-2xl bg-or-pale border border-or">
+                    <p class="font-bold text-sm">Codes de secours : notez-les maintenant, ils ne seront plus affichés.</p>
+                    <p class="text-sm mt-1">Chacun ouvre Donalde une fois, même si le téléphone est perdu ou si le mail n’arrive pas.</p>
+                    <ul class="grid grid-cols-2 gap-2 mt-3 font-mono text-sm">
+                        @foreach($codes as $code)<li>{{ $code }}</li>@endforeach
+                    </ul>
+                </section>
+            @endif
+
+            <section class="carte p-6" data-code-mail>
+                <div class="flex items-start justify-between gap-4 flex-wrap">
+                    <div>
+                        <p class="micro">Double authentification</p>
+                        <h2 class="text-xl mt-1">Code envoyé par mail</h2>
+                        <p class="muted text-sm mt-1 max-w-xl">Après le mot de passe, un code à 6 chiffres part vers l’adresse choisie. Rien à installer.</p>
+                    </div>
+                    <span class="badge {{ $utilisateur->codeMailActif() ? 'b-ok' : '' }}">{{ $utilisateur->codeMailActif() ? 'Actif' : ($codeMailPret ? 'Désactivé' : \Modules\Core\Support\Configuration::PAS_TERMINEE) }}</span>
+                </div>
+
+                @if($utilisateur->codeMailActif())
+                    <p class="text-sm mt-4">Le code part vers <b class="break-all">{{ $utilisateur->code_mail_adresse }}</b>. Codes de secours restants : <b>{{ $utilisateur->codesSecoursRestants() }}</b>.</p>
+                    @if($utilisateur->codesSecoursRestants() < 3)
+                        <p class="text-sm mt-1 text-alerte">Il vous reste peu de codes de secours : créez-en de nouveaux.</p>
+                    @endif
+                    <div class="flex gap-2 mt-4 flex-wrap">
+                        <form method="POST" action="{{ route('core.securite.codes') }}">@csrf<button class="btn btn-blanc btn-sm"><x-core::icone nom="report" /> Nouveaux codes de secours</button></form>
+                        <form method="POST" action="{{ route('core.securite.code-mail.desactiver') }}" data-confirmer="Ne plus demander de code reçu par mail à la connexion ?">@csrf @method('DELETE')<button class="btn btn-texte btn-sm text-alerte"><x-core::icone nom="fermer" /> Désactiver</button></form>
+                    </div>
+                @elseif(! $codeMailPret)
+                    <p class="text-sm mt-4">Il manque la boîte qui envoie les codes. L’équipe technique la règle dans la console : Clés et connexions, E-mails, « Code par mail ».</p>
+                @else
+                    <form method="POST" action="{{ route('core.securite.code-mail.essai') }}" class="mt-5 flex gap-3 items-end flex-wrap">
+                        @csrf
+                        <x-core::champ nom="adresse" libelle="1. Adresse qui reçoit le code" type="email" :valeur="$essaiVers" requis autocomplete="email" class="min-w-[260px]" />
+                        <button class="btn {{ $essaiVers ? 'btn-blanc' : 'btn-or' }}"><x-core::icone nom="mail" /> {{ $essaiVers ? 'Renvoyer un essai' : 'Envoyer un essai' }}</button>
+                    </form>
+                    <p class="aide mt-2">Choisissez une boîte que vous pouvez ouvrir sans passer par Donalde.</p>
+                    @if($essaiVers)
+                        <form method="POST" action="{{ route('core.securite.code-mail.activer') }}" class="mt-5 flex gap-3 items-end flex-wrap">
+                            @csrf
+                            <x-core::champ nom="code_mail" libelle="2. Code reçu" requis autocomplete="one-time-code" inputmode="numeric" class="max-w-[200px]" />
+                            <button class="btn btn-noir"><x-core::icone nom="check" /> Activer</button>
+                        </form>
+                        <p class="aide mt-2">Tant que ce code n’est pas recopié, rien ne change à votre connexion.</p>
+                    @endif
+                @endif
+            </section>
+
             <section class="carte p-6">
                 <div class="flex items-start justify-between gap-4 flex-wrap">
                     <div>
@@ -10,21 +59,12 @@
                         <h2 class="text-xl mt-1">Application d'authentification (TOTP)</h2>
                         <p class="muted text-sm mt-1 max-w-xl">Google Authenticator, Microsoft Authenticator, 1Password… Obligatoire pour l'espace d'administration et, demain, pour valider un paiement.</p>
                     </div>
-                    @if($utilisateur->doubleAuthActive())
+                    @if($utilisateur->applicationActive())
                         <span class="badge b-ok"><x-core::icone nom="check" taille="14" /> Active</span>
                     @else
                         <span class="badge b-alerte">Inactive</span>
                     @endif
                 </div>
-
-                @if($codes)
-                    <div class="mt-5 p-4 rounded-2xl bg-or-pale border border-or">
-                        <p class="font-bold text-sm">Codes de secours — notez-les maintenant, ils ne seront plus affichés.</p>
-                        <ul class="grid grid-cols-2 gap-2 mt-3 font-mono text-sm">
-                            @foreach($codes as $code)<li>{{ $code }}</li>@endforeach
-                        </ul>
-                    </div>
-                @endif
 
                 @if($secret)
                     <div class="mt-5 grid gap-4">
@@ -39,14 +79,14 @@
                             <button class="btn btn-noir"><x-core::icone nom="check" /> Confirmer</button>
                         </form>
                     </div>
-                @elseif($utilisateur->doubleAuthActive())
+                @elseif($utilisateur->applicationActive())
                     <p class="text-sm mt-4">Codes de secours restants : <b>{{ $utilisateur->codesSecoursRestants() }}</b></p>
                     <div class="flex gap-2 mt-4 flex-wrap">
                         <form method="POST" action="{{ route('core.securite.codes') }}">@csrf<button class="btn btn-blanc btn-sm"><x-core::icone nom="report" /> Nouveaux codes de secours</button></form>
                         <form method="POST" action="{{ route('core.securite.desactiver') }}">@csrf @method('DELETE')<button class="btn btn-texte btn-sm text-alerte"><x-core::icone nom="fermer" /> Désactiver</button></form>
                     </div>
                 @else
-                    <form method="POST" action="{{ route('core.securite.preparer') }}" class="mt-5">@csrf<button class="btn btn-or"><x-core::icone nom="bouclier" /> Activer la double authentification</button></form>
+                    <form method="POST" action="{{ route('core.securite.preparer') }}" class="mt-5">@csrf<button class="btn btn-or"><x-core::icone nom="bouclier" /> Activer l’application</button></form>
                 @endif
             </section>
 

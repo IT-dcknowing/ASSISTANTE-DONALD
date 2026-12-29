@@ -18,7 +18,7 @@ class AttenteBoite extends Command
         {--lever= : Fin de l’attente : nom du serveur entrant, ou « google » / « microsoft » si l’adresse est chez eux}
         {--port=993 : Port du serveur entrant}';
 
-    protected $description = 'Met une boîte mail en attente de configuration (ni bouton, ni lecture, ni alerte), ou lève cette attente';
+    protected $description = 'Met une boîte mail en attente de son serveur (ni bouton, ni lecture, ni alerte), ou donne ce serveur';
 
     public function handle(): int
     {
@@ -49,7 +49,7 @@ class AttenteBoite extends Command
         ]);
         $boite->mettreEnAttente();
         AuditLog::noter('courriels.boite_en_attente', $boite, ['identifiant' => $boite->identifiant]);
-        $this->info("{$adresse} : en attente de configuration. Je ne la lis pas, et le propriétaire n’a pas de bouton pour elle.");
+        $this->info("{$adresse} : configuration pas terminée. Je ne la lis pas, et le propriétaire n’a pas de bouton pour elle tant que le serveur n’est pas donné.");
         if (Fournisseur::memeAdresse((string) config('courriels.imap.identifiant'), $adresse)) {
             $this->warn('Cette adresse est aussi la boîte principale (COURRIELS_IMAP_ du fichier .env, ou Connexions › Mail dans la console) : retirez-la de là aussi, sinon elle reste lue.');
         }
@@ -61,7 +61,7 @@ class AttenteBoite extends Command
     {
         $port = (int) $this->option('port');
         if ($boite === null || ! $boite->en_attente) {
-            $this->error("{$adresse} : elle n’est pas en attente de configuration.");
+            $this->error("{$adresse} : elle n’attend pas de serveur.");
 
             return self::FAILURE;
         }

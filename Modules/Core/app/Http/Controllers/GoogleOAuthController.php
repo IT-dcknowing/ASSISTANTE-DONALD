@@ -13,6 +13,7 @@ use Illuminate\Support\Str;
 use Modules\Administration\Models\DriveGoogle;
 use Modules\Agenda\Services\PlacesAgenda;
 use Modules\Core\Models\AuditLog;
+use Modules\Core\Support\Configuration;
 use Modules\Courriels\Models\BoiteMailConfig;
 use Modules\Courriels\Services\AccesOAuth;
 use Modules\Courriels\Services\ConnexionBoite;
@@ -43,7 +44,7 @@ class GoogleOAuthController extends Controller
         if ($clientId === '' || blank(config('agenda.google.client_secret'))) {
             return Gate::allows('administrer')
                 ? redirect()->route('admin.connexions.index', ['section' => 'google'])->with('alerte', 'Renseignez d’abord le Client ID et le Client secret Google ici (partagés entre Agenda, Drive et Mail).')
-                : redirect()->route('core.mes-connexions')->with('alerte', 'L’application Google n’est pas encore réglée : demandez au super administrateur.');
+                : redirect()->route('core.mes-connexions')->with('alerte', Configuration::PAS_TERMINEE.' : l’accès Google de Donalde reste à créer dans la console.');
         }
 
         $boite = $request->filled('boite') ? BoiteMailConfig::query()->where('fournisseur', Fournisseur::GOOGLE)->findOrFail((int) $request->query('boite')) : null;

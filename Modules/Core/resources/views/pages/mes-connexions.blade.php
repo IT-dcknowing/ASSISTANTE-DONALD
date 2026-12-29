@@ -16,11 +16,11 @@
         ];
     @endphp
 
-    <div x-data="{ boite: @js($ouvert ? [...$fiche($ouvert), 'serveur' => old('serveur', $ouvert['boite']->serveur), 'port' => old('port', $ouvert['boite']->port)] : null), reglages: @js($errors->hasAny(['serveur', 'port'])), ouvrir(fiche) { this.reglages = false; this.boite = fiche; } }">
+    <div x-data="{ guide: false, boite: @js($ouvert ? [...$fiche($ouvert), 'serveur' => old('serveur', $ouvert['boite']->serveur), 'port' => old('port', $ouvert['boite']->port)] : null), reglages: @js($errors->hasAny(['serveur', 'port'])), ouvrir(fiche) { this.reglages = false; this.boite = fiche; } }">
         <x-core::titre surtitre="Mes accès" titre="Vos comptes" :sous="match (true) {
             $comptes->isEmpty() => 'Aucune adresse n’est encore préparée.',
             $aFaire === 0 && $aRegler === 0 => 'Tout est connecté. Je lis vos messages toutes les dix minutes.',
-            $aFaire === 0 => 'Rien à faire de votre côté : le reste revient à l’équipe technique.',
+            $aFaire === 0 => 'Les comptes reliés marchent. Pour les autres, la configuration n’est pas terminée.',
             default => 'Un geste par adresse : un clic pour Google et Microsoft, votre mot de passe pour les autres.',
         }">
             <x-slot:actions>
@@ -58,7 +58,10 @@
 
                     <div class="flex items-center gap-2 w-full sm:w-auto">
                         @if($technique)
-                            {{-- Aucun bouton : le geste revient à l'équipe technique, comme la phrase le dit. --}}
+                            {{-- Pas de connexion possible encore ; pour Microsoft, la marche à suivre se lit ici. --}}
+                            @if($compte['microsoft'] && ! $boite->en_attente)
+                                <button type="button" class="btn btn-blanc btn-sm flex-1" @click="guide = true">Voir les étapes</button>
+                            @endif
                         @elseif($compte['google'] || $compte['microsoft'])
                             <a href="{{ $compte['google'] ? route('google.oauth.rediriger', ['cible' => 'compte', 'boite' => $boite->id, 'retour' => 'admin']) : route('microsoft.oauth.rediriger', $boite) }}"
                                class="btn {{ $style }} btn-sm flex-1" data-navigation="complete" data-sans-prechargement>
@@ -108,6 +111,18 @@
             <p class="mt-6 text-sm muted">Un autre compte Google à relier ?
                 <a href="{{ route('google.oauth.rediriger', ['cible' => 'compte', 'retour' => 'admin']) }}" class="font-bold text-black" data-navigation="complete" data-sans-prechargement>Choisir le compte</a>
             </p>
+        @endif
+
+        @if($comptes->contains(fn (array $c): bool => $c['microsoft'] && $c['etat']->attendLEquipeTechnique()))
+            <div x-cloak x-show="guide" x-transition.opacity class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" @click.self="guide = false" @keydown.escape.window="guide = false">
+                <div class="carte w-full max-w-xl p-6 max-h-[90vh] overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="titre-guide">
+                    <div class="flex items-start justify-between gap-3 mb-4">
+                        <h3 id="titre-guide" class="text-lg m-0">Terminer la configuration de Hotmail</h3>
+                        <button type="button" class="btn btn-texte btn-sm btn-icone" @click="guide = false" aria-label="Fermer"><x-core::icone nom="fermer" /></button>
+                    </div>
+                    @include('courriels::partials.guide-microsoft', ['console' => false])
+                </div>
+            </div>
         @endif
 
         {{-- Mot de passe d'une boîte --}}
