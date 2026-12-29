@@ -10,9 +10,12 @@ use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
 use Modules\Core\Support\Previsions;
 use Modules\Core\Support\Prevu;
+use Modules\Core\Support\Rubriques;
 use Modules\Rituels\Console\LancerRituel;
+use Modules\Rituels\Models\Rapport;
 use Modules\Rituels\Outils\LireRapports;
 use Modules\Rituels\Outils\SupprimerRapport;
+use Modules\Rituels\Services\BilanDuJour;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class RituelsServiceProvider extends ModuleServiceProvider
@@ -39,6 +42,18 @@ class RituelsServiceProvider extends ModuleServiceProvider
         $this->app->make(Navigation::class)->ajouter('rapports', 'Rapports & rappels', 'rituels.index', 'rapports', 18, groupe: 'pilotage');
         $this->app->make(Outils::class)->enregistrer(LireRapports::class, SupprimerRapport::class);
         $this->app->make(Previsions::class)->ajouter('rituels', 'Donalde', 'soleil', $this->prochainsPassages(...));
+
+        $rubriques = $this->app->make(Rubriques::class);
+        $rubriques->ajouter('fait', ['briefing', 'rapport'], function (string $rituel, Carbon $jour): ?array {
+            $lignes = $this->app->make(BilanDuJour::class)->fait($rituel === 'briefing' ? $jour->subDay() : $jour);
+
+            return $lignes === [] ? null : ['titre' => $rituel === 'briefing' ? 'Fait hier' : 'Fait aujourd’hui', 'lignes' => $lignes];
+        }, 5);
+        $rubriques->ajouter('reporte', ['rapport'], function (string $rituel, Carbon $jour): ?array {
+            $lignes = $this->app->make(BilanDuJour::class)->reporte($jour);
+
+            return $lignes === [] ? null : ['titre' => 'Reporté', 'lignes' => $lignes];
+        }, 21);
     }
 
     /**
@@ -48,15 +63,13 @@ class RituelsServiceProvider extends ModuleServiceProvider
      */
     private function prochainsPassages(Carbon $debut, Carbon $fin): iterable
     {
-        $titres = ['briefing' => 'Briefing du matin', 'relance' => 'Point en cours de journée', 'rapport' => 'Rapport du soir', 'preparation' => 'Préparation du lendemain'];
-
         foreach (self::horaires() as $type => $heures) {
             $prochain = collect($heures)
                 ->map(fn (string $heure): Carbon => today()->setTimeFromTimeString($heure))
                 ->map(fn (Carbon $quand): Carbon => $quand->isPast() ? $quand->addDay() : $quand)
                 ->min();
             if ($prochain !== null && $prochain->between($debut, $fin)) {
-                yield new Prevu($titres[$type] ?? ucfirst($type), $prochain, route('rituels.index'), 'Chaque jour');
+                yield new Prevu(Rapport::TYPES[$type] ?? ucfirst($type), $prochain, route('rituels.index'), 'Chaque jour');
             }
         }
     }

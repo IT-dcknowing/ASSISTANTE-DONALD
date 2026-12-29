@@ -13,6 +13,15 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnTetesSecurite
 {
+    /** Marque une réponse qui montre une page web fabriquée ou reçue : elle est coupée de l'application. */
+    public const PAGE_ISOLEE = 'page_isolee';
+
+    /**
+     * Origine à part (ni session, ni stockage), aucun programme, aucun appel réseau,
+     * aucun formulaire ; encadrable seulement par l'application elle-même.
+     */
+    private const POLITIQUE_ISOLEE = "sandbox allow-popups allow-popups-to-escape-sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; form-action 'none'; base-uri 'none'; frame-ancestors 'self'";
+
     public function handle(Request $request, Closure $next): Response
     {
         $nonce = Vite::cspNonce() ?? Vite::useCspNonce();
@@ -22,11 +31,12 @@ class EnTetesSecurite
         $en = $response->headers;
         $en->remove('X-Powered-By');
         $en->set('X-Content-Type-Options', 'nosniff');
-        $en->set('X-Frame-Options', 'DENY');
-        $en->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+        $isolee = $request->attributes->getBoolean(self::PAGE_ISOLEE);
+        $en->set('X-Frame-Options', $isolee ? 'SAMEORIGIN' : 'DENY');
+        $en->set('Referrer-Policy', $isolee ? 'no-referrer' : 'strict-origin-when-cross-origin');
         $en->set('Cross-Origin-Opener-Policy', 'same-origin');
         $en->set('Permissions-Policy', 'camera=(), geolocation=(), payment=(), usb=(), microphone=(self)');
-        $en->set('Content-Security-Policy', $this->politique($nonce, $request));
+        $en->set('Content-Security-Policy', $isolee ? self::POLITIQUE_ISOLEE : $this->politique($nonce, $request));
 
         if ($request->isSecure()) {
             $en->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');

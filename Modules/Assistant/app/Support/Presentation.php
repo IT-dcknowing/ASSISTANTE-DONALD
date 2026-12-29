@@ -62,6 +62,7 @@ final class Presentation
             'taille' => isset($piece['taille']) ? TypeFichier::tailleAffichee($piece['taille']) : null,
             'probleme' => $piece['probleme'] ?? null,
             'url' => route('assistant.fichier', ['message' => $message->id, 'indice' => $indice]),
+            'page' => TypeFichier::estPage($piece['nom']) ? route('assistant.fichier', ['message' => $message->id, 'indice' => $indice, 'apercu' => 1]) : null,
             'apercu' => $image ? route('assistant.fichier', ['message' => $message->id, 'indice' => $indice, 'apercu' => 1]) : null,
         ];
     }
@@ -87,6 +88,7 @@ final class Presentation
             'taille' => $ligne[3].' Ko',
             'probleme' => null,
             'url' => null,
+            'page' => null,
             'apercu' => null,
         ], $lignes)];
     }

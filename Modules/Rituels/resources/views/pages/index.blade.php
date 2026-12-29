@@ -1,5 +1,5 @@
 <x-core::layouts.app titre="Rapports">
-    <x-core::titre surtitre="Rituels" titre="Briefings et rapports" sous="Briefing à 7h, relances dans la journée, rapport à 18h30, préparation du lendemain à 21h. Les heures se règlent dans Réglages.">
+    <x-core::titre surtitre="Rituels" titre="Briefings et rapports" sous="Le matin : ce qui a été fait hier, les réunions et leurs décisions, le programme et les urgences. Le soir : ce qui est fait, ce qui reste ouvert, ce qui est reporté. Les heures se règlent dans Réglages.">
         <x-slot:actions>
             @foreach(['briefing' => 'soleil', 'relance' => 'message', 'rapport' => 'rapports'] as $cle => $icone)
                 <form method="POST" action="{{ route('rituels.lancer') }}">@csrf<input type="hidden" name="type" value="{{ $cle }}"><button class="btn {{ $loop->first ? 'btn-or' : 'btn-blanc' }} btn-sm"><x-core::icone :nom="$icone" taille="15" /> {{ \Modules\Rituels\Models\Rapport::TYPES[$cle] }}</button></form>

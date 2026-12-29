@@ -11,13 +11,13 @@
 1. **Jeton propre à chaque application**, long et aléatoire. L’application ne garde que son empreinte SHA-256 et la compare avec `hash_equals`.
 2. **Date d’expiration obligatoire**, et adresse IP du serveur de Donalde si elle est fixe.
 3. **Droits séparés** : `lire`, `ecrire`, `message`, `supprimer`. Commencer par `lire`, ouvrir le reste ensuite.
-4. **Compte dédié** « Donalde », rattaché à la seule société du cabinet, sans rôle administrateur.
+4. **Un compte relié** : Donalde agit au nom d’un compte existant, choisi par son numéro, et ne voit que la société de ce compte. Ce numéro n’ouvre rien, c’est le jeton qui ouvre. Même si ce compte est administrateur, seuls passent les droits accordés et les adresses `/api/donald`. Jamais de compte de plateforme sans société.
 5. **Champs nommés un par un**, en lecture comme en écriture. Ne jamais utiliser `$request->all()` ou `$request->except(...)`, ni renvoyer un modèle entier. Ne sortent jamais : mots de passe, jetons, rôles, salaires, numéros de compte.
 6. **Suppression = corbeille** (`deleted_at`), un élément à la fois.
 7. **Journal** de chaque appel et de chaque refus, sans le contenu ni le jeton. Limite de débit (`throttle`).
 8. **HTTPS**, sans redirection : Donalde n’en suit aucune.
 
-Fabriquer un jeton, sur le serveur de l’application :
+TASKFLOW a un script qui fait tout cela (partie 2). Pour les autres, fabriquer un jeton sur le serveur de l’application :
 
 ```bash
 php -r '$t=bin2hex(random_bytes(32)); echo "Jeton, à saisir dans la console de Donalde : $t\nDONALDE_JETON_SHA256=".hash("sha256",$t)."\n";'
@@ -29,10 +29,12 @@ Le jeton se saisit dans la console de Donalde, jamais dans un message, un dépô
 
 ## 2. TASKFLOW
 
+Pose par un seul script, `installer-donalde.php`, remis à part : `php installer-donalde.php NUMERO_DU_COMPTE` pose les fichiers, ajoute les adresses, fabrique le jeton et contrôle le résultat ; `php installer-donalde.php retirer` remet tout comme avant.
+
 | Méthode | Adresse | Droit | Rôle |
 | --- | --- | --- | --- |
 | `GET` | `/api/donald/capabilities` | lire | Ce que l’API permet |
-| `GET` | `/api/donald/employees` | lire | `id`, `name`, `email`, `department`, `active` |
+| `GET` | `/api/donald/employees` | lire | `id`, `name`, `email`, `department`, `active`, `self` (vrai pour le compte relié) |
 | `GET` | `/api/donald/tasks?status=open&q=…` | lire | Tâches ouvertes |
 | `GET` | `/api/donald/tasks?completed_from=…&completed_to=…` | lire | Tâches ouvertes, plus celles terminées entre ces dates |
 | `GET` | `/api/donald/tasks/{id}` | lire | Une tâche, avec sa description |

@@ -128,6 +128,11 @@ class SuiviEquipe
             return ['ok' => false, 'message' => 'Aucune tâche en retard connue pour cette personne.'];
         }
 
+        // On ne s'envoie pas de relance à soi-même : les messages partent de ce compte.
+        if ($employe['soi'] ?? false) {
+            return ['ok' => false, 'message' => 'Ce sont vos propres tâches : Donalde vous les rappelle ici, sans message dans TASKFLOW.'];
+        }
+
         $cle = "equipe.relance.{$employeId}";
         if (! Cache::add($cle, now()->toIso8601String(), now()->addDay())) {
             return ['ok' => false, 'message' => "{$employe['nom']} a déjà été relancé(e) il y a moins de 24 heures."];
@@ -135,15 +140,16 @@ class SuiviEquipe
 
         try {
             $this->taskFlow->ecrireA($employeId, $this->texteRelance($employe));
-        } catch (RequestException $exception) {
-            // Refus net de TASKFLOW : rien n'est parti, une nouvelle tentative est permise.
-            Cache::forget($cle);
-            report($exception);
-
-            return ['ok' => false, 'message' => 'TASKFLOW a refusé le message : rien n’est parti.'];
         } catch (Throwable $exception) {
-            // Coupure en route : le message est peut-être parti, on ne le répète pas.
             report($exception);
+            // Refus net de TASKFLOW : rien n'est parti, une nouvelle tentative est permise.
+            if ($exception instanceof RequestException && $exception->response->clientError()) {
+                Cache::forget($cle);
+
+                return ['ok' => false, 'message' => 'TASKFLOW a refusé le message : rien n’est parti.'];
+            }
+
+            // Coupure ou erreur en route : le message est peut-être parti, on ne le répète pas.
 
             return ['ok' => false, 'message' => 'TASKFLOW n’a pas répondu : vérifiez dans sa messagerie avant de relancer.'];
         }
@@ -191,7 +197,7 @@ class SuiviEquipe
         foreach ($taches as $tache) {
             foreach ($tache['responsables'] as $responsable) {
                 if (! $personnes->has($responsable['id'])) {
-                    $personnes->put($responsable['id'], [...$responsable, 'email' => null, 'service' => null, 'actif' => false]);
+                    $personnes->put($responsable['id'], [...$responsable, 'email' => null, 'service' => null, 'actif' => false, 'soi' => false]);
                 }
             }
         }
@@ -209,6 +215,7 @@ class SuiviEquipe
                 'nom' => $personne['nom'],
                 'service' => $personne['service'],
                 'actif' => $personne['actif'],
+                'soi' => $personne['soi'],
                 'terminees' => $this->resumer($siennes->where('etat', 'terminee')->sortBy('terminee_le')),
                 'en_retard' => $this->resumer($siennes->where('depassee', true)->sortBy('echeance')),
                 'a_valider' => $this->resumer($siennes->where('etat', 'a_valider')->where('depassee', false)),

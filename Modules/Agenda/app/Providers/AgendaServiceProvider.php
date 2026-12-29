@@ -17,6 +17,7 @@ use Modules\Agenda\Outils\SupprimerEvenement;
 use Modules\Agenda\Services\SynchroGoogle;
 use Modules\Agenda\Services\SynchroNulle;
 use Modules\Agenda\Veille\AgendaASuivre;
+use Modules\Core\Console\VerifierRappelsAutonomes;
 use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
 use Modules\Core\Support\Panneaux;
@@ -106,5 +107,12 @@ class AgendaServiceProvider extends ModuleServiceProvider
             ->withoutOverlapping()
             ->runInBackground()
             ->name('donald-agenda-google');
+
+        // Un rendez-vous ajouté à la dernière minute est annoncé dans la minute ; lecture en base seulement.
+        $schedule->command(VerifierRappelsAutonomes::class, ['--source' => 'agenda'])
+            ->everyMinute()
+            ->withoutOverlapping(5)
+            ->runInBackground()
+            ->name('donalde-reunions-proches');
     }
 }

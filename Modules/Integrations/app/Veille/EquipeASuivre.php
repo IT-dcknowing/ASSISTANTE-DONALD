@@ -49,16 +49,17 @@ class EquipeASuivre implements SourceDePoints
                 continue;
             }
 
+            $soi = $employe['soi'] ?? false;
             $pire = (int) $retards->max('jours_retard');
             yield new PointAttention(
                 // Une nouvelle tâche en retard fait revenir le point.
                 cle: "equipe:{$employe['id']}:".substr(md5($retards->pluck('id')->sort()->join(',')), 0, 12),
-                titre: "{$employe['nom']} : {$retards->count()} tâche(s) en retard dans TASKFLOW",
+                titre: ($soi ? 'Vous' : $employe['nom'])." : {$retards->count()} tâche(s) en retard dans TASKFLOW",
                 lien: $lien.'#employe-'.$employe['id'],
                 detail: $retards->take(3)->map(fn (array $t): string => Str::limit($t['titre'], 70)." ({$t['jours_retard']} j)")->join(', ').($retards->count() > 3 ? '…' : ''),
                 haute: $pire >= 7,
                 rappelDes: now(),
-                actions: $employe['actif'] ? [new ActionProposee(
+                actions: $employe['actif'] && ! $soi ? [new ActionProposee(
                     'relancer',
                     'Relancer dans TASKFLOW',
                     fn (): array => $this->relancer($employe['id'], $employe['nom']),
@@ -66,7 +67,7 @@ class EquipeASuivre implements SourceDePoints
                     $this->suivi->texteRelance($employe),
                     clot: false,
                 )] : [],
-                discret: 'Un collaborateur a des tâches en retard',
+                discret: $soi ? 'Vous avez des tâches en retard' : 'Un collaborateur a des tâches en retard',
             );
         }
 

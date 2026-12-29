@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Mockery;
 use Modules\Assistant\Contracts\MoteurDonalde;
 use Modules\Assistant\Contracts\Transcription;
 use Modules\Assistant\Models\Conversation;
@@ -243,6 +244,23 @@ class ReunionsTest extends TestCase
         $this->artisan('donald:reunions:finaliser')->assertSuccessful();
 
         $this->assertSame(StatutReunion::Terminee, $reunion->fresh()->statut);
+    }
+
+    public function test_la_verification_chaque_minute_ne_multiplie_pas_les_appels(): void
+    {
+        $redacteur = Mockery::mock(RedacteurRapport::class);
+        $redacteur->shouldReceive('estDisponible')->andReturn(true);
+        $redacteur->shouldReceive('rediger')->twice()->andReturn(null);
+        $this->app->instance(RedacteurRapport::class, $redacteur);
+        $reunion = Reunion::factory()->create(['statut' => StatutReunion::Redaction, 'fin_at' => now()->subMinutes(3)]);
+        $reunion->segments()->create(['source' => 'navigateur', 'sequence' => 1, 'debut_seconde' => 3, 'texte' => 'Ordre du jour.']);
+
+        for ($minute = 0; $minute < 7; $minute++) {
+            $this->artisan('donald:reunions:finaliser')->assertSuccessful();
+            $this->travel(1)->minutes();
+        }
+
+        $this->assertSame(StatutReunion::EnAttenteMoteur, $reunion->fresh()->statut);
     }
 
     public function test_les_actions_deviennent_des_taches_une_seule_fois(): void
