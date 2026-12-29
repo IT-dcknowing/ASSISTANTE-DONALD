@@ -40,6 +40,9 @@ class Document extends Model
 
     public const TRAVAIL = 'travail';
 
+    /** Excel joint, puis rempli sur ordre. */
+    public const REMPLI = 'rempli';
+
     /** Gardé après la suppression de la discussion ou du travail d'où il vient. */
     public const GARDE = 'garde';
 

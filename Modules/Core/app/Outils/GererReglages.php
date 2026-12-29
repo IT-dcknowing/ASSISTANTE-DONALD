@@ -52,8 +52,12 @@ class GererReglages implements OutilDonalde
             ];
         }
 
-        if ($this->contexte->ordreDeLAuteur() === null) {
+        $ordre = $this->contexte->ordreDeLAuteur();
+        if ($ordre === null) {
             return ['ok' => false, 'erreur' => 'Un réglage ne se change que sur demande, dans la discussion.'];
+        }
+        if (str_contains((string) $parametres['cle'], '.plafond_') && ! $ordre->parleDe('plafond', 'budget', 'limite', 'depens', 'dollar', 'tirage')) {
+            return ['ok' => false, 'erreur' => 'Un plafond de dépense ne se change que si la personne le demande elle-même. Dis-lui sa valeur et demande.'];
         }
 
         $cle = (string) $parametres['cle'];

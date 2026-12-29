@@ -14,6 +14,7 @@ use Modules\Documents\Enums\Espace;
 use Modules\Documents\Models\Document;
 use Modules\Documents\Models\DossierDocuments;
 use Modules\Documents\Support\Texte;
+use Modules\Integrations\Models\Remplissage;
 use Modules\Travaux\Models\FichierTravail;
 
 /**
@@ -92,6 +93,26 @@ class Rangement
     }
 
     /**
+     * Seul un fichier joint, puis rempli, est un nouveau document ; un fichier du Drive y reste.
+     */
+    public function remplissage(Remplissage $remplissage): void
+    {
+        if ($remplissage->chezGoogle() || $remplissage->resultat === null) {
+            return;
+        }
+        $nom = pathinfo($remplissage->nom, PATHINFO_FILENAME).' (rempli).'.pathinfo($remplissage->resultat, PATHINFO_EXTENSION);
+        $this->ficher(Document::REMPLI, $remplissage->id, 0, [
+            'origine' => 'cree',
+            'nom' => $nom,
+            'mime' => $remplissage->mime,
+            'taille' => Storage::disk('local')->exists($remplissage->resultat) ? Storage::disk('local')->size($remplissage->resultat) : 0,
+            'chemin' => $remplissage->resultat,
+            'objet' => 'Rempli sur votre demande',
+            'arrive_le' => $remplissage->fait_le ?? $remplissage->created_at,
+        ], fn (): array => $this->classeur->pourTextes([$nom]));
+    }
+
+    /**
      * Tout ce qui est déjà là, et ce qui a changé depuis (client ajouté, courriel reclassé).
      *
      * @return array{documents: int, a_classer: int}
@@ -102,6 +123,7 @@ class Rangement
         Courriel::query()->whereNotNull('pieces_jointes')->lazyById(100)->each($this->courriel(...));
         Message::query()->whereNotNull('pieces')->with('conversation:id,titre')->lazyById(100)->each($this->message(...));
         FichierTravail::query()->with('travail:id,titre,consigne')->lazyById(100)->each($this->fichierDeTravail(...));
+        Remplissage::query()->where('source', 'joint')->whereNotNull('resultat')->lazyById(100)->each($this->remplissage(...));
         $this->effacerDossiersVides();
 
         return ['documents' => Document::query()->count(), 'a_classer' => Document::query()->where('espace', Espace::AClasser)->count()];
@@ -117,6 +139,7 @@ class Rangement
         Courriel::query()->whereKey($sources[Document::COURRIEL] ?? [])->get()->each($this->courriel(...));
         Message::query()->whereKey($sources[Document::DISCUSSION] ?? [])->with('conversation:id,titre')->get()->each($this->message(...));
         FichierTravail::query()->whereKey($sources[Document::TRAVAIL] ?? [])->with('travail:id,titre,consigne')->get()->each($this->fichierDeTravail(...));
+        Remplissage::query()->whereKey($sources[Document::REMPLI] ?? [])->get()->each($this->remplissage(...));
     }
 
     /**
@@ -190,7 +213,9 @@ class Rangement
     public function garder(string $source, array $ids): void
     {
         $disque = Storage::disk('local');
-        foreach (Document::query()->where('source', $source)->whereIn('source_id', $ids)->where('espace', '!=', Espace::AClasser)->get() as $document) {
+        foreach (Document::query()->where('source', $source)->whereIn('source_id', $ids)
+            // Supprimé exprès, ce qui n'avait pas de place s'en va ; un fichier rempli arrive seulement au bout de sa durée de garde.
+            ->when($source !== Document::REMPLI, fn ($q) => $q->where('espace', '!=', Espace::AClasser))->get() as $document) {
             $nouveau = self::DOSSIER_GARDES.'/'.Str::random(40).TypeFichier::extensionSure($document->nom);
             if ($disque->exists($document->chemin) && $disque->move($document->chemin, $nouveau)) {
                 $document->update(['source' => Document::GARDE, 'source_id' => null, 'chemin' => $nouveau]);
@@ -203,7 +228,7 @@ class Rangement
      */
     public function nettoyer(): void
     {
-        foreach ([Document::COURRIEL => 'courriels', Document::DISCUSSION => 'messages_donalde', Document::TRAVAIL => 'fichiers_travail'] as $source => $table) {
+        foreach ([Document::COURRIEL => 'courriels', Document::DISCUSSION => 'messages_donalde', Document::TRAVAIL => 'fichiers_travail', Document::REMPLI => 'remplissages'] as $source => $table) {
             Document::query()->where('source', $source)
                 ->whereNotExists(fn ($q) => $q->selectRaw('1')->from($table)->whereColumn("{$table}.id", 'documents.source_id'))->delete();
         }

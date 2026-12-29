@@ -98,6 +98,8 @@ final class Gestes
         'chercher_documents' => 'Je cherche dans vos documents',
         'ranger_document' => 'Je range le document',
         'google_drive' => 'Je cherche dans Google Drive',
+        'remplir_fichier' => 'Je m’occupe du fichier à remplir',
+        'rechercher_internet' => 'Je cherche sur internet et je vérifie les sources',
         'lire_style_site' => 'Je regarde le style du site',
 
         // Mémoire, réunions, discussions, travaux

@@ -1,7 +1,7 @@
 const ZOOMS = [50, 75, 100, 125, 150, 200, 300];
 
 /** Adresses de l'application qui servent un fichier : un lien vers l'une d'elles s'ouvre à droite, où qu'il soit. */
-const FICHIER = /^\/(courriels\/\d+\/pieces\/\d+|gestion-des-documents\/\d+\/fichier|gestion-des-documents\/drive\/\d+\/[\w-]+|travaux\/\d+\/fichiers\/\d+|donalde\/messages\/\d+\/fichiers\/\d+|bilans\/\d+\/pdf)$/;
+const FICHIER = /^\/(courriels\/\d+\/pieces\/\d+|gestion-des-documents\/\d+\/fichier|gestion-des-documents\/drive\/\d+\/[\w-]+|travaux\/\d+\/fichiers\/\d+|donalde\/messages\/\d+\/fichiers\/\d+|bilans\/\d+\/pdf|fichiers-remplis\/\d+\/(?:avant|apres))$/;
 
 /**
  * Lecture d'un fichier dans un panneau de droite (vue Blade « assistant::volet.fichier ») :

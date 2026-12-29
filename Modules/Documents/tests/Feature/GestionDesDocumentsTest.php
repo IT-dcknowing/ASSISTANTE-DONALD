@@ -21,6 +21,7 @@ use Modules\Documents\Outils\ChercherDocuments;
 use Modules\Documents\Outils\RangerDocument;
 use Modules\Documents\Services\LectureDrive;
 use Modules\Documents\Services\Rangement;
+use Modules\Integrations\Models\Remplissage;
 use Modules\Taches\Models\Tache;
 use Modules\Tiers\Enums\TypeTiers;
 use Modules\Tiers\Models\Tiers;
@@ -132,6 +133,27 @@ class GestionDesDocumentsTest extends TestCase
 
         Courriel::query()->select(['id', 'categorie'])->sole()->update(['categorie' => CategorieCourriel::Finances]);
         $this->assertSame('Banque et factures', $this->place('un.pdf'));
+    }
+
+    public function test_un_excel_rempli_sur_ordre_se_range_et_reste_apres_sa_duree_de_garde(): void
+    {
+        $this->client('Gamma');
+        Storage::disk('local')->put('remplissages/a.xlsx', 'avant');
+        Storage::disk('local')->put('remplissages/b.xlsx', 'rempli');
+        $remplissage = Remplissage::query()->create(['user_id' => $this->proprietaire->id, 'source' => 'joint', 'nom' => 'Balance Gamma.xlsx', 'mime' => null, 'copie' => 'remplissages/a.xlsx', 'modifs' => [], 'vides' => []]);
+        $this->assertSame(0, Document::query()->count());
+        $remplissage->update(['resultat' => 'remplissages/b.xlsx', 'statut' => 'fait', 'fait_le' => now()]);
+
+        $this->assertSame('Clients › Gamma', $this->place('Balance Gamma (rempli).xlsx'));
+        $this->getJson(route('integrations.remplissages.telecharger', [$remplissage, 'apres', 'vue' => 1]))->assertOk()->assertJson(['vue' => 'page']);
+
+        $this->travel(Remplissage::JOURS + 1)->days();
+        $this->artisan('model:prune', ['--model' => [Remplissage::class]]);
+        app(Rangement::class)->nettoyer();
+        $document = Document::query()->sole();
+        $this->assertSame(Document::GARDE, $document->source);
+        $this->assertSame('rempli', Storage::disk('local')->get($document->chemin));
+        Storage::disk('local')->assertMissing('remplissages/a.xlsx');
     }
 
     public function test_l_existant_se_range_sans_doublon_ni_copie(): void

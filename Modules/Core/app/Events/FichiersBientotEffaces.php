@@ -11,6 +11,9 @@ final readonly class FichiersBientotEffaces
 {
     use Dispatchable;
 
+    /** Fichier Excel rempli sur ordre, effacé après sa durée de garde. */
+    public const REMPLI = 'rempli';
+
     public const DISCUSSION = 'discussion';
 
     public const TRAVAIL = 'travail';

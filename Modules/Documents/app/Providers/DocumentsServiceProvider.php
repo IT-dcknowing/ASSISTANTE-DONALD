@@ -23,6 +23,7 @@ use Modules\Documents\Models\DossierDocuments;
 use Modules\Documents\Outils\ChercherDocuments;
 use Modules\Documents\Outils\RangerDocument;
 use Modules\Documents\Services\Rangement;
+use Modules\Integrations\Models\Remplissage;
 use Modules\Taches\Models\Tache;
 use Modules\Tiers\Models\Tiers;
 use Modules\Travaux\Models\FichierTravail;
@@ -97,6 +98,11 @@ class DocumentsServiceProvider extends ModuleServiceProvider
         Message::saved(function (Message $message) use ($rangement): void {
             if (! empty($message->pieces) && ($message->wasRecentlyCreated || $message->wasChanged('pieces'))) {
                 rescue(fn () => $rangement()->message($message));
+            }
+        });
+        Remplissage::saved(function (Remplissage $remplissage) use ($rangement): void {
+            if ($remplissage->resultat !== null && $remplissage->wasChanged('resultat')) {
+                rescue(fn () => $rangement()->remplissage($remplissage));
             }
         });
         FichierTravail::created(fn (FichierTravail $fichier) => rescue(fn () => $rangement()->fichierDeTravail($fichier)));
