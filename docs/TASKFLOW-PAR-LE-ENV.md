@@ -14,7 +14,7 @@ La commande :
 
 1. trouve seule le dossier de TaskFlow ;
 2. affiche le nom qui correspond au numéro ;
-3. demande si c'est bien le propriétaire. Répondez `yes` seulement si le nom est le bon ;
+3. demande si c'est bien le propriétaire. Répondez `oui` seulement si le nom est le bon ;
 4. écrit les réglages dans le `.env` de Donalde, et rien ailleurs.
 
 Elle finit par « La liaison marche. » Ensuite, pour remplir l'écran Équipe :

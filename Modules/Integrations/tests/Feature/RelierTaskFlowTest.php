@@ -19,7 +19,7 @@ class RelierTaskFlowTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const QUESTION = 'Est-ce bien le propriétaire de Donalde ? Donalde agira en son nom';
+    private const QUESTION = 'Est-ce bien le propriétaire de Donalde ? Donalde agira en son nom (oui ou non)';
 
     private string $serveur;
 
@@ -79,7 +79,7 @@ class RelierTaskFlowTest extends TestCase
         $this->artisan('donalde:taskflow', ['numero' => '25', '--adresse' => 'http://tacheflux.exemple.test'])->assertFailed();
         // Une autre adresse que celle notée dans TASKFLOW : la question est posée.
         $this->artisan('donalde:taskflow', ['numero' => '25', '--adresse' => 'https://autre.exemple.test'])
-            ->expectsConfirmation('Est-ce quand même le bon TASKFLOW ?', 'no')->assertFailed();
+            ->expectsConfirmation('Est-ce quand même le bon TASKFLOW ? (oui ou non)', 'no')->assertFailed();
 
         $this->taskflow('www/taskflow2', 'https://tacheflux.exemple.test');
         $this->artisan('donalde:taskflow', ['numero' => '25', '--adresse' => 'https://tacheflux.exemple.test'])->expectsOutputToContain('Plusieurs dossiers')->assertFailed();
