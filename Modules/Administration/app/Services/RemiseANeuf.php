@@ -48,7 +48,7 @@ class RemiseANeuf
         'Rapports du matin, du soir et de l’équipe' => ['rapports', 'rapports_equipe'],
         'Notifications et rappels' => ['notifications', 'points_suivis'],
         'Téléphones et navigateurs reliés (à reconnecter)' => ['jetons_mobiles', 'appareils_alertes'],
-        'Mémoire apprise' => self::MEMOIRE,
+        'Mémoire (la mémoire de base revient à la fin)' => self::MEMOIRE,
         'Caches, files d’attente, mesures et sessions' => ['cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs', 'mesures', 'sessions', 'password_reset_tokens'],
     ];
 
