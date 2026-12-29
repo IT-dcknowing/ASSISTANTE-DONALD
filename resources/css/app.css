@@ -278,6 +278,8 @@
         [data-volet="fichier"] .sans-liste { display: inline-flex; }
         [data-volet="fichier"] .discussions-liste { display: none; }
         [data-volet="fichier"] .discussions-liste.ouverte { display: flex; position: fixed; width: 320px; box-shadow: 0 12px 28px rgba(0,0,0,.18); }
+        [data-volet="fichier"] .mains-longue { display: none !important; }
+        [data-volet="fichier"] .mains-courte { display: inline !important; }
     }
 
     /* Groupes de discussions */
@@ -307,7 +309,7 @@
     .vue-pdf { margin: 0 auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
     .pdf-page { width: 100%; background: #FFFFFF; box-shadow: 0 1px 6px rgba(0,0,0,.18); } .pdf-page canvas { display: block; width: 100%; height: 100%; }
     .volet-onglet { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 38px; padding: 0 7px; border-radius: 12px; font: 700 13px var(--font-sans); color: #525252; cursor: pointer; white-space: nowrap; }
-    .volet-onglet:hover { background: #FEF9E7; color: #000000; }
+    @media (hover: hover) { .volet-onglet:hover { background: #FEF9E7; color: #000000; } }
     .volet-onglet.actif { background: #000000; color: #FFFFFF; }
     .volet-nombre { font: 700 11px var(--font-mono); } .volet-onglet.actif .volet-nombre { color: #FFD700; }
     .volet-lancer { display: flex; flex-direction: column; gap: 4px; padding: 10px 8px 8px 12px; border: 1.5px solid #E0E0E0; border-radius: 18px; }
