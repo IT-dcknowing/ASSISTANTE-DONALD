@@ -112,7 +112,7 @@ return [
         ],
         'cellflow' => [
             'libelle' => 'SELFLOW',
-            'description' => 'Ventes, devis et facturation — accès complet (hors super admin).',
+            'description' => 'Seulement si SelFlow est sur un autre serveur que Donalde. Sinon, laissez vide.',
             'icone' => 'applications',
             'champs' => [
                 'integrations.applications.cellflow.url' => ['libelle' => 'Adresse (https://…)', 'secret' => false],
@@ -121,7 +121,7 @@ return [
         ],
         'contaflow' => [
             'libelle' => 'COMPTAFLOW',
-            'description' => 'Comptabilité et recouvrement — accès complet (hors super admin).',
+            'description' => 'Seulement si ComptaFlow est sur un autre serveur que Donalde. Sinon, laissez vide.',
             'icone' => 'applications',
             'champs' => [
                 'integrations.applications.contaflow.url' => ['libelle' => 'Adresse (https://…)', 'secret' => false],
@@ -139,7 +139,7 @@ return [
         ],
         'rhflow' => [
             'libelle' => 'RH-FLOW',
-            'description' => 'Ressources humaines et présences — accès complet (hors super admin).',
+            'description' => 'Seulement si RH Flow est sur un autre serveur que Donalde. Sinon, laissez vide.',
             'icone' => 'applications',
             'champs' => [
                 'integrations.applications.rhflow.url' => ['libelle' => 'Adresse (https://…)', 'secret' => false],
@@ -148,7 +148,7 @@ return [
         ],
         'gpflow' => [
             'libelle' => 'GP-FLOW',
-            'description' => 'Pointages (arrivées, retards, absences) et paie. Donalde n’y lit que les pointages pour le rapport de l’équipe.',
+            'description' => 'Seulement si GP Flow est sur un autre serveur que Donalde. Sinon, laissez vide.',
             'icone' => 'applications',
             'champs' => [
                 'integrations.applications.gpflow.url' => ['libelle' => 'Adresse (https://…)', 'secret' => false],

@@ -5,6 +5,7 @@ namespace Modules\Integrations\Console;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Modules\Integrations\Contracts\TaskFlow;
+use Modules\Integrations\Services\LiaisonSuite;
 use Modules\Integrations\Services\LiaisonTaskFlow;
 use Modules\Integrations\Services\TachesDesDeuxCotes;
 use Throwable;
@@ -20,6 +21,9 @@ class EchangerTaches extends Command
         if (app(TaskFlow::class)->estConfigure() && $liaison->estAttendu()) {
             $liaison->controler();
         }
+
+        // Vérifications demandées depuis la console, quand le site ne peut pas lancer un programme.
+        app(LiaisonSuite::class)->controlerAttendues();
 
         if (! $deuxCotes->peutEcrire()) {
             $this->info('TaskFlow : configuration pas terminée. Les tâches attendent dans Donalde.');

@@ -6,6 +6,8 @@
 
 ---
 
+SELFLOW, COMPTAFLOW, RH-FLOW et GP-FLOW installés sur le même serveur que Donalde n’ont rien à publier : une commande les relie par leur dossier ([notice](APPLICATIONS-FLOW.md)). Ce guide ne sert que pour une application installée ailleurs.
+
 ## 1. Règles de sécurité, communes à toutes
 
 1. **Jeton propre à chaque application**, long et aléatoire. L’application ne garde que son empreinte SHA-256 et la compare avec `hash_equals`.
