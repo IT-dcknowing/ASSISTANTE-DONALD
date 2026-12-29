@@ -5,6 +5,7 @@ import { enregistreurReunion, reunionDirecte, reunionAttente } from './reunion';
 import { travailSuivi } from './travail';
 import { demarrerNavigation, fermetureAutomatique } from './navigation';
 import { demanderConfirmation } from './confirmation';
+import { suivreClavier } from './ecran';
 
 window.Alpine = Alpine;
 Alpine.store('reunion', enregistreurReunion());
@@ -13,6 +14,7 @@ Alpine.data('reunionDirecte', reunionDirecte);
 Alpine.data('reunionAttente', reunionAttente);
 Alpine.data('travailSuivi', travailSuivi);
 Alpine.start();
+suivreClavier();
 
 // Confirmation intégrée avant suppression et envoi automatique des filtres (sans gestionnaire en ligne : compatible CSP).
 // Enregistrée avant la navigation sans rechargement : un « Annuler » bloque aussi l'envoi en arrière-plan.
