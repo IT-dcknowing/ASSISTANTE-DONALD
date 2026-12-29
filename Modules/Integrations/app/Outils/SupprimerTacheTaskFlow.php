@@ -37,6 +37,9 @@ class SupprimerTacheTaskFlow implements OutilDonalde
         if (! $this->taskFlow->estConfigure()) {
             return ['ok' => false, 'resume' => "TASKFLOW n'est pas encore connecté."];
         }
+        if ($this->taskFlow->lectureSeule()) {
+            return ['ok' => false, 'resume' => TaskFlow::MESSAGE_LECTURE_SEULE];
+        }
 
         $id = (int) ($parametres['id'] ?? 0);
         if ($id < 1) {
