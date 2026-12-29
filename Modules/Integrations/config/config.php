@@ -26,11 +26,11 @@ return [
     */
     'applications' => [
         'taskflow' => ['nom' => 'TASKFLOW', 'role' => 'Tâches et dossiers du cabinet', 'disponible' => true, 'url' => env('TASKFLOW_URL'), 'jeton' => env('TASKFLOW_TOKEN')],
-        'cellflow' => ['nom' => 'SELFLOW', 'role' => 'Ventes et suivi commercial', 'disponible' => false, 'url' => env('SELFLOW_URL', env('CELLFLOW_URL')), 'jeton' => env('SELFLOW_TOKEN', env('CELLFLOW_TOKEN'))],
-        'contaflow' => ['nom' => 'COMPTAFLOW', 'role' => 'Comptabilité', 'disponible' => false, 'url' => env('COMPTAFLOW_URL', env('CONTAFLOW_URL')), 'jeton' => env('COMPTAFLOW_TOKEN', env('CONTAFLOW_TOKEN'))],
+        'cellflow' => ['nom' => 'SELFLOW', 'role' => 'Ventes, clients et abonnements des entreprises', 'disponible' => true, 'url' => env('SELFLOW_URL', env('CELLFLOW_URL')), 'jeton' => env('SELFLOW_TOKEN', env('CELLFLOW_TOKEN'))],
+        'contaflow' => ['nom' => 'COMPTAFLOW', 'role' => 'Comptabilité des entreprises', 'disponible' => true, 'url' => env('COMPTAFLOW_URL', env('CONTAFLOW_URL')), 'jeton' => env('COMPTAFLOW_TOKEN', env('CONTAFLOW_TOKEN'))],
         'legalflow' => ['nom' => 'LEGALFLOW', 'role' => 'Suivi juridique et conformité', 'disponible' => false, 'url' => env('LEGALFLOW_URL'), 'jeton' => env('LEGALFLOW_TOKEN')],
-        'rhflow' => ['nom' => 'RH-FLOW', 'role' => 'Ressources humaines', 'disponible' => false, 'url' => env('RHFLOW_URL'), 'jeton' => env('RHFLOW_TOKEN')],
-        'gpflow' => ['nom' => 'GP-FLOW', 'role' => 'Pointages et paie', 'disponible' => true, 'url' => env('GPFLOW_URL'), 'jeton' => env('GPFLOW_TOKEN')],
+        'rhflow' => ['nom' => 'RH-FLOW', 'role' => 'Employés, contrats et congés', 'disponible' => true, 'url' => env('RHFLOW_URL'), 'jeton' => env('RHFLOW_TOKEN')],
+        'gpflow' => ['nom' => 'GP-FLOW', 'role' => 'Pointages et présences', 'disponible' => true, 'url' => env('GPFLOW_URL'), 'jeton' => env('GPFLOW_TOKEN')],
     ],
 
     /*
@@ -48,6 +48,44 @@ return [
             'droits' => env('TASKFLOW_DROITS', 'lire,ecrire,message,supprimer'),
             // Programme PHP en ligne de commande, si celui trouvé seul ne convient pas.
             'php' => env('TASKFLOW_PHP'),
+            'delai' => 90,
+        ],
+        // Posés par php artisan donalde:relier (docs/APPLICATIONS-FLOW.md).
+        // entreprise : celle du propriétaire, prise quand il n'en nomme pas une autre.
+        'cellflow' => [
+            'dossier' => env('SELFLOW_DOSSIER'),
+            'adresse' => env('SELFLOW_ADRESSE'),
+            'compte' => (int) env('SELFLOW_COMPTE_ID', 0),
+            'entreprise' => (int) env('SELFLOW_ENTREPRISE_ID', 0),
+            'droits' => env('SELFLOW_DROITS', 'lire,ecrire,supprimer'),
+            'php' => env('SELFLOW_PHP'),
+            'delai' => 90,
+        ],
+        'contaflow' => [
+            'dossier' => env('COMPTAFLOW_DOSSIER'),
+            'adresse' => env('COMPTAFLOW_ADRESSE'),
+            'compte' => (int) env('COMPTAFLOW_COMPTE_ID', 0),
+            'entreprise' => (int) env('COMPTAFLOW_ENTREPRISE_ID', 0),
+            'droits' => env('COMPTAFLOW_DROITS', 'lire,ecrire,supprimer'),
+            'php' => env('COMPTAFLOW_PHP'),
+            'delai' => 90,
+        ],
+        'rhflow' => [
+            'dossier' => env('RHFLOW_DOSSIER'),
+            'adresse' => env('RHFLOW_ADRESSE'),
+            'compte' => (int) env('RHFLOW_COMPTE_ID', 0),
+            'entreprise' => (int) env('RHFLOW_ENTREPRISE_ID', 0),
+            'droits' => env('RHFLOW_DROITS', 'lire,ecrire'),
+            'php' => env('RHFLOW_PHP'),
+            'delai' => 90,
+        ],
+        'gpflow' => [
+            'dossier' => env('GPFLOW_DOSSIER'),
+            'adresse' => env('GPFLOW_ADRESSE'),
+            'compte' => (int) env('GPFLOW_COMPTE_ID', 0),
+            'entreprise' => (int) env('GPFLOW_ENTREPRISE_ID', 0),
+            'droits' => env('GPFLOW_DROITS', 'lire,ecrire'),
+            'php' => env('GPFLOW_PHP'),
             'delai' => 90,
         ],
     ],

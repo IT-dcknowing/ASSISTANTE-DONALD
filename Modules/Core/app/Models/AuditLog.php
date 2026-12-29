@@ -103,6 +103,7 @@ class AuditLog extends Model
         'contact.cree' => 'Contact ajouté',
         'message.prepare' => 'Message préparé',
         'flow.action' => 'Action dans une application Flow',
+        'flow.relie' => 'Application Flow reliée',
         'flow.supprime' => 'Suppression dans une application Flow',
         'whatsapp.tiers_envoye' => 'WhatsApp envoyé à un correspondant',
         'envoi.prepare' => 'Message préparé par Donalde',

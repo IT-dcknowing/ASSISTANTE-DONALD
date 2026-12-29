@@ -123,7 +123,7 @@ class RelierTaskFlowTest extends TestCase
         $this->assertFileDoesNotExist("{$this->serveur}/appels");
 
         $this->post(route('admin.connexions.taskflow'))->assertRedirect($page)->assertSessionHas('succes', 'TaskFlow est relié à Compte 25.');
-        $this->get($page)->assertSee('Relié')->assertSee('Compte 25')->assertDontSee('Configuration pas terminée');
+        $this->get($page)->assertSee('Relié')->assertSee('Compte 25')->assertDontSee('donalde:taskflow NUMERO');
 
         // D'autres réglages : l'ancien résultat ne vaut plus.
         config(['integrations.ponts.taskflow.compte' => 403]);

@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Integrations\Http\Controllers\ApplicationsRelieesController;
 use Modules\Integrations\Http\Controllers\ConnexionsController;
 use Modules\Integrations\Http\Controllers\EquipeController;
 use Modules\Integrations\Http\Controllers\RemplissagesController;
@@ -11,6 +12,12 @@ use Modules\Integrations\Http\Controllers\WhatsAppInterfaceController;
 Route::middleware('reserve-admin')->get('/connexions', ConnexionsController::class)->name('integrations.connexions');
 Route::middleware(['reserve-admin', 'confirmation:30', 'throttle:6,1'])
     ->post(config('core.chemins.administration', 'console-dck').'/connexions/taskflow/verifier', VerifierTaskFlowController::class)->name('admin.connexions.taskflow');
+Route::middleware('reserve-admin')->prefix(config('core.chemins.administration', 'console-dck').'/applications-reliees')->group(function () {
+    Route::get('/', [ApplicationsRelieesController::class, 'index'])->name('admin.applications');
+    Route::post('/{application}/verifier', [ApplicationsRelieesController::class, 'verifier'])
+        ->whereIn('application', ['taskflow', 'cellflow', 'contaflow', 'rhflow', 'gpflow'])
+        ->middleware(['confirmation:30', 'throttle:12,1'])->name('admin.applications.verifier');
+});
 Route::middleware(['auth', 'can:suivre'])->prefix('equipe')->name('integrations.equipe')->group(function () {
     Route::get('/', [EquipeController::class, 'index']);
     Route::post('/relever', [EquipeController::class, 'relever'])->middleware('throttle:6,1')->name('.relever');
