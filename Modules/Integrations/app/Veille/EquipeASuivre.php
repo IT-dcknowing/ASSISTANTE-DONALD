@@ -59,7 +59,7 @@ class EquipeASuivre implements SourceDePoints
                 detail: $retards->take(3)->map(fn (array $t): string => Str::limit($t['titre'], 70)." ({$t['jours_retard']} j)")->join(', ').($retards->count() > 3 ? '…' : ''),
                 haute: $pire >= 7,
                 rappelDes: now(),
-                actions: $employe['actif'] && ! $soi ? [new ActionProposee(
+                actions: $employe['actif'] && ! $soi && $this->suivi->peutRelancer() ? [new ActionProposee(
                     'relancer',
                     'Relancer dans TASKFLOW',
                     fn (): array => $this->relancer($employe['id'], $employe['nom']),

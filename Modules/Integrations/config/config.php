@@ -34,6 +34,44 @@ return [
     ],
 
     /*
+    | Application installée sur le même serveur : accès complet par son dossier, sans
+    | rien y installer (docs/TASKFLOW-PAR-LE-ENV.md). L'adresse et le jeton de
+    | l'application, s'ils sont réglés, passent avant.
+    | compte : au nom de qui Donalde agit. droits : lire, ecrire, message, supprimer.
+    */
+    'ponts' => [
+        'taskflow' => [
+            'dossier' => env('TASKFLOW_DOSSIER'),
+            'compte' => (int) env('TASKFLOW_COMPTE_ID', 0),
+            'droits' => env('TASKFLOW_DROITS', 'lire,ecrire,message,supprimer'),
+            // Programme PHP en ligne de commande, si celui trouvé seul ne convient pas.
+            'php' => env('TASKFLOW_PHP'),
+            'delai' => 90,
+        ],
+    ],
+
+    /*
+    | Lecture directe de la base d'une application, quand son API n'est pas installée.
+    | Toujours en lecture seule : voir docs/TASKFLOW-LECTURE-DIRECTE.md. L'API, si elle
+    | est réglée, passe avant. « compte » : numéro du compte dont on lit la société.
+    */
+    'bases' => [
+        'taskflow' => [
+            'compte' => (int) env('TASKFLOW_COMPTE_ID', 0),
+            'connexion' => [
+                'driver' => 'mysql',
+                'host' => env('TASKFLOW_DB_HOST', 'localhost'),
+                'port' => env('TASKFLOW_DB_PORT', '3306'),
+                'database' => env('TASKFLOW_DB_DATABASE'),
+                'username' => env('TASKFLOW_DB_USERNAME'),
+                'password' => env('TASKFLOW_DB_PASSWORD'),
+                // Certificat de l'hébergeur : à renseigner quand la base est sur un autre serveur.
+                'certificat' => env('TASKFLOW_DB_SSL_CA'),
+            ],
+        ],
+    ],
+
+    /*
     | Suivi de l'équipe : photo horaire des tâches TASKFLOW et rapport hebdomadaire.
     | envoi_jour : 1 = lundi … 7 = dimanche. pointages : gpflow ou rhflow.
     */

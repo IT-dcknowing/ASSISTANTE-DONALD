@@ -6,6 +6,7 @@ use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Modules\Core\Contracts\OutilDonalde;
 use Modules\Core\Support\ContexteOutils;
+use Modules\Integrations\Contracts\TaskFlow;
 use Modules\Integrations\Services\ClientFlow;
 use Modules\Integrations\Services\SuppressionFlow;
 use Throwable;
@@ -16,7 +17,7 @@ use Throwable;
  */
 class AgirApplicationFlow implements OutilDonalde
 {
-    public function __construct(private ClientFlow $flow, private SuppressionFlow $suppression, private ContexteOutils $contexte) {}
+    public function __construct(private ClientFlow $flow, private SuppressionFlow $suppression, private ContexteOutils $contexte, private TaskFlow $taskFlow) {}
 
     public function nom(): string
     {
@@ -62,6 +63,12 @@ class AgirApplicationFlow implements OutilDonalde
         $methode = (string) ($parametres['methode'] ?? 'GET');
         $chemin = (string) ($parametres['chemin'] ?? '');
         $donnees = is_array($parametres['donnees'] ?? null) ? $parametres['donnees'] : [];
+
+        if (strtolower(trim($app)) === 'taskflow' && $this->taskFlow->lectureSeule()) {
+            return ['ok' => false, 'resume' => strtoupper(trim($methode)) === 'GET'
+                ? 'TASKFLOW se lit ici avec les outils consulter_taskflow et suivi_equipe.'
+                : TaskFlow::MESSAGE_LECTURE_SEULE];
+        }
 
         try {
             ['methode' => $methode, 'chemin' => $chemin, 'donnees' => $donnees] = $this->flow->normaliser($methode, $chemin, $donnees);
