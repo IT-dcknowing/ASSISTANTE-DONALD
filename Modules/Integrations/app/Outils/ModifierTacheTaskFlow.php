@@ -40,7 +40,7 @@ class ModifierTacheTaskFlow implements OutilDonalde
     public function executer(array $parametres): array
     {
         if (! $this->taskFlow->estConfigure()) {
-            return ['ok' => false, 'resume' => "TASKFLOW n'est pas encore connecté."];
+            return ['ok' => false, 'resume' => 'TaskFlow : configuration pas terminée.'];
         }
         if ($this->taskFlow->lectureSeule()) {
             return ['ok' => false, 'resume' => TaskFlow::MESSAGE_LECTURE_SEULE];

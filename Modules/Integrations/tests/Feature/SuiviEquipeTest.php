@@ -328,7 +328,7 @@ class SuiviEquipeTest extends TestCase
         config(['integrations.applications.taskflow.jeton' => null]);
 
         $this->artisan('donalde:equipe')->assertSuccessful();
-        $this->actingAs($this->constant)->get(route('integrations.equipe'))->assertOk()->assertSee('pas encore connecté');
+        $this->actingAs($this->constant)->get(route('integrations.equipe'))->assertOk()->assertSee('configuration pas terminée');
 
         $this->assertDatabaseCount('rapports_equipe', 0);
         Http::assertNothingSent();

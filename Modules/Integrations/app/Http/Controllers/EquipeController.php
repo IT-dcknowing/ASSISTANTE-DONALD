@@ -37,7 +37,7 @@ class EquipeController extends Controller
     public function relever(): RedirectResponse
     {
         if (! $this->suivi->estConfigure()) {
-            return back()->with('alerte', 'TASKFLOW n’est pas encore connecté.');
+            return back()->with('alerte', 'TaskFlow : configuration pas terminée.');
         }
 
         try {

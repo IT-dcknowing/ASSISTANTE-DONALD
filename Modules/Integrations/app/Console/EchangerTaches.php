@@ -4,6 +4,8 @@ namespace Modules\Integrations\Console;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
+use Modules\Integrations\Contracts\TaskFlow;
+use Modules\Integrations\Services\LiaisonTaskFlow;
 use Modules\Integrations\Services\TachesDesDeuxCotes;
 use Throwable;
 
@@ -13,8 +15,12 @@ class EchangerTaches extends Command
 
     protected $description = 'Envoie dans TASKFLOW les tâches en attente et reprend les changements faits là-bas';
 
-    public function handle(TachesDesDeuxCotes $deuxCotes): int
+    public function handle(TachesDesDeuxCotes $deuxCotes, LiaisonTaskFlow $liaison): int
     {
+        if (app(TaskFlow::class)->estConfigure() && $liaison->estAttendu()) {
+            $liaison->controler();
+        }
+
         if (! $deuxCotes->peutEcrire()) {
             $this->info('TaskFlow : configuration pas terminée. Les tâches attendent dans Donalde.');
 
@@ -33,6 +39,8 @@ class EchangerTaches extends Command
             $this->info($deuxCotes->recevoir().' tâche(s) mise(s) à jour depuis TaskFlow.');
         } catch (Throwable $exception) {
             report($exception);
+            // La console montre la panne au lieu d'un ancien « relié ».
+            $liaison->controler();
             $this->error('Lecture impossible, nouvel essai dans dix minutes.');
 
             return self::FAILURE;

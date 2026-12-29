@@ -107,6 +107,12 @@
                     @foreach($meta['cles'] as $cle)
                         @if(isset($services[$cle]))
                             @php $service = $services[$cle]; @endphp
+                            @if($cle === 'taskflow')
+                                {{-- Relié par le serveur : l'adresse et le jeton ne servent que si TaskFlow est ailleurs. --}}
+                                @include('integrations::partials.carte-taskflow')
+                                <details class="mt-4" x-show="sous.flow === 'taskflow'" @if($errors->any()) open @endif>
+                                    <summary class="aide cursor-pointer mb-3">Réglage avancé : TaskFlow est sur un autre serveur</summary>
+                            @endif
                             <form method="POST"
                                   action="{{ route('admin.connexions.update', $cle) }}"
                                   class="carte p-6 flex flex-col gap-4"
@@ -193,6 +199,9 @@
                                     <input type="hidden" name="_section" value="{{ $idSection }}">
                                     <input type="hidden" name="_sous" value="{{ $cle }}">
                                 </form>
+                            @endif
+                            @if($cle === 'taskflow')
+                                </details>
                             @endif
                         @endif
                     @endforeach
