@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Modules\Administration\Console\ChargerMemoireDeBase;
+use Modules\Administration\Console\MettreAJour;
 use Modules\Administration\Console\RemettreANeuf;
 use Modules\Administration\Outils\ConsulterMemoire;
 use Modules\Administration\Outils\EnregistrerMemoire;
@@ -28,6 +29,7 @@ class AdministrationServiceProvider extends ModuleServiceProvider
     /** @var string[] */
     protected array $commands = [
         ChargerMemoireDeBase::class,
+        MettreAJour::class,
         RemettreANeuf::class,
     ];
 
