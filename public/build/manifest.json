@@ -92,7 +92,7 @@
     "src": "_sora-800-normal-c3Huklug.woff"
   },
   "resources/css/app.css": {
-    "file": "assets/app-BCw5JQ--.css",
+    "file": "assets/app-1DXZ9kD0.css",
     "name": "app",
     "names": [
       "app.css"
@@ -101,21 +101,13 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-45RFlmZm.js",
+    "file": "assets/app-zC5Tj9vt.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "dynamicImports": [
       "resources/js/pdf.js"
     ]
-  },
-  "_worker_assets/pdf.worker-Jjw3mSzo.js": {
-    "src": "node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
-    "file": "assets/pdf.worker-Jjw3mSzo.js",
-    "isWorkerEntry": true,
-    "name": "pdf.worker",
-    "isDynamicEntry": false,
-    "isWorker": true
   },
   "resources/js/pdf.js": {
     "file": "assets/pdf-C1Z7T1-M.js",
@@ -125,5 +117,13 @@
     "assets": [
       "assets/pdf.worker-Jjw3mSzo.js"
     ]
+  },
+  "_worker_assets/pdf.worker-Jjw3mSzo.js": {
+    "src": "node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
+    "file": "assets/pdf.worker-Jjw3mSzo.js",
+    "isWorkerEntry": true,
+    "name": "pdf.worker",
+    "isDynamicEntry": false,
+    "isWorker": true
   }
 }

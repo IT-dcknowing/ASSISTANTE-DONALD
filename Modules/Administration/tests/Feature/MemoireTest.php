@@ -127,4 +127,30 @@ class MemoireTest extends TestCase
         $this->assertDatabaseMissing('memoire_entrees', ['id' => $entree->id]);
         Storage::disk('local')->assertMissing($chemin);
     }
+
+    public function test_la_recherche_trouve_par_le_nom_puis_par_le_texte(): void
+    {
+        $proprietaire = User::factory()->create(['role' => Role::Proprietaire, 'actif' => true]);
+        $categorie = MemoireCategorie::query()->create(['nom' => 'Cabinet', 'slug' => 'cabinet']);
+        foreach (['Accueil' => 'Rappeler les échéances fiscales.', 'Échéances' => 'Le 15 du mois.', 'Voitures' => 'Rien à voir.'] as $titre => $contenu) {
+            $categorie->entrees()->create(['identifiant' => 'MEM-'.$titre, 'source' => 'Notes', 'titre' => $titre, 'contenu' => $contenu]);
+        }
+
+        $this->actingAs($proprietaire)->get(route('memoire.index', ['q' => 'chéances']))
+            ->assertOk()->assertSeeInOrder(['Échéances', 'Accueil'])->assertDontSee('Voitures');
+    }
+
+    public function test_une_entree_s_ouvre_et_se_corrige_sur_place(): void
+    {
+        Storage::fake('local');
+        $proprietaire = User::factory()->create(['role' => Role::Proprietaire, 'actif' => true]);
+        $categorie = MemoireCategorie::query()->create(['nom' => 'Cabinet', 'slug' => 'cabinet']);
+        $autre = MemoireCategorie::query()->create(['nom' => 'Autre', 'slug' => 'autre']);
+        $entree = $categorie->entrees()->create(['identifiant' => 'MEM-1', 'source' => 'Notes', 'titre' => 'Horaires', 'contenu' => 'Ouvert à 8 h.']);
+
+        $this->actingAs($proprietaire)->get(route('memoire.entrees.show', [$categorie, $entree]))->assertOk()->assertSee('Ouvert à 8 h.');
+        $this->get(route('memoire.entrees.show', [$autre, $entree]))->assertNotFound();
+        $this->putJson(route('memoire.entrees.update', [$categorie, $entree]), ['source' => 'Notes', 'titre' => 'Horaires', 'contenu' => 'Ouvert à 9 h.'])->assertOk();
+        $this->assertSame('Ouvert à 9 h.', $entree->refresh()->contenu);
+    }
 }
