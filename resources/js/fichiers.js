@@ -88,7 +88,7 @@ export function envoyerFormulaire(url, corps, surProgression = () => {}) {
                 429: 'Trop de messages en peu de temps : attendez une minute.',
             };
             const premiere = Object.values(requete.response?.errors ?? {})[0]?.[0];
-            rejeter(new Error(parCode[requete.status] ?? premiere ?? 'Le serveur n’a pas accepté l’envoi.'));
+            rejeter(new Error(parCode[requete.status] ?? premiere ?? (requete.status === 409 ? requete.response?.message : null) ?? 'Le serveur n’a pas accepté l’envoi.'));
         });
         requete.addEventListener('error', () => rejeter(new Error('Connexion perdue pendant l’envoi.')));
         requete.send(corps);

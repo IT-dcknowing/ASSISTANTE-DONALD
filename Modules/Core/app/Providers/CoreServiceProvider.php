@@ -37,6 +37,7 @@ use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
 use Modules\Core\Support\Panneaux;
 use Modules\Core\Support\PointAttention;
+use Modules\Core\Support\Previsions;
 use Modules\Core\Support\Rubriques;
 use Modules\Core\Support\Veilles;
 use Nwidart\Modules\Support\ModuleServiceProvider;
@@ -70,6 +71,7 @@ class CoreServiceProvider extends ModuleServiceProvider
         $this->app->singleton(Outils::class);
         $this->app->singleton(Rubriques::class);
         $this->app->singleton(Veilles::class);
+        $this->app->singleton(Previsions::class);
         $this->app->singleton(ContexteOutils::class);
     }
 

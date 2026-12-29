@@ -22,12 +22,14 @@ use Modules\Assistant\Services\Consignes;
 use Modules\Assistant\Services\Donald;
 use Modules\Assistant\Services\PiecesJointes;
 use Modules\Assistant\Services\SuiviReponse;
+use Modules\Assistant\Support\ListeDiscussions;
 use Modules\Assistant\Support\Phrases;
 use Modules\Assistant\Support\Presentation;
 use Modules\Assistant\Support\TypeFichier;
 use Modules\Core\Models\AuditLog;
 use Modules\Courriels\Models\Courriel;
 use Modules\Taches\Models\Tache;
+use Modules\Travaux\Contracts\MoteurAgent;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -74,7 +76,8 @@ class AssistantController extends Controller
             // Réponse encore en préparation (page rechargée ou rouverte entre-temps).
             'attente' => $dernier?->role === 'user' && $suivi->lire($dernier->id) !== null ? $dernier->id : null,
             'limites' => $this->limites(),
-            'conversations' => Conversation::query()->visiblesPar($request->user())->latest('updated_at')->limit(12)->get(),
+            'liste' => ListeDiscussions::pour($request->user(), $conversation?->id),
+            'agentDisponible' => app(MoteurAgent::class)->estDisponible(),
             'moteurPret' => $moteur->estConfigure(),
             'voixClonee' => $synthese->estConfiguree(),
             'salutation' => $salutation,

@@ -182,6 +182,7 @@ export default ({ urlEnvoyer, urlSuite, urlVoix, conversation = null, messages =
                     const adresse = new URL(window.location.href);
                     adresse.searchParams.set('conversation', donnees.conversation);
                     window.history.replaceState(window.history.state, '', adresse);
+                    this.$dispatch('donalde-nouvelle-discussion', donnees.conversation);
                 }
                 this.messages.splice(rang, 1, donnees.message);
                 pieces.forEach(oublier);
@@ -234,6 +235,7 @@ export default ({ urlEnvoyer, urlSuite, urlVoix, conversation = null, messages =
                 role: 'assistant', contenu: 'Ma réponse s’est interrompue. Votre message et vos fichiers sont bien enregistrés : écrivez « continue » pour que je reprenne.', fichiers: [], actions: [],
             });
             this.$nextTick(() => this.defiler());
+            if (message?.actions?.some((action) => action.ok && action.outil === 'lancer_travail')) this.$dispatch('donalde-agent-lance');
             if (message && lireAVoixHaute && this.voixActive) this.dire(message.contenu);
         },
 

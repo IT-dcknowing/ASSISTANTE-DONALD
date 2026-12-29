@@ -3,10 +3,13 @@
 namespace Modules\Rituels\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Carbon;
 use Modules\Core\Http\Controllers\ReglagesController;
 use Modules\Core\Models\Setting;
 use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
+use Modules\Core\Support\Previsions;
+use Modules\Core\Support\Prevu;
 use Modules\Rituels\Console\LancerRituel;
 use Modules\Rituels\Outils\LireRapports;
 use Modules\Rituels\Outils\SupprimerRapport;
@@ -35,6 +38,27 @@ class RituelsServiceProvider extends ModuleServiceProvider
 
         $this->app->make(Navigation::class)->ajouter('rapports', 'Rapports & rappels', 'rituels.index', 'rapports', 18, groupe: 'pilotage');
         $this->app->make(Outils::class)->enregistrer(LireRapports::class, SupprimerRapport::class);
+        $this->app->make(Previsions::class)->ajouter('rituels', 'Donalde', 'soleil', $this->prochainsPassages(...));
+    }
+
+    /**
+     * Le prochain passage de chaque rituel : les suivants reviennent chaque jour aux mêmes heures.
+     *
+     * @return iterable<Prevu>
+     */
+    private function prochainsPassages(Carbon $debut, Carbon $fin): iterable
+    {
+        $titres = ['briefing' => 'Briefing du matin', 'relance' => 'Point en cours de journée', 'rapport' => 'Rapport du soir', 'preparation' => 'Préparation du lendemain'];
+
+        foreach (self::horaires() as $type => $heures) {
+            $prochain = collect($heures)
+                ->map(fn (string $heure): Carbon => today()->setTimeFromTimeString($heure))
+                ->map(fn (Carbon $quand): Carbon => $quand->isPast() ? $quand->addDay() : $quand)
+                ->min();
+            if ($prochain !== null && $prochain->between($debut, $fin)) {
+                yield new Prevu($titres[$type] ?? ucfirst($type), $prochain, route('rituels.index'), 'Chaque jour');
+            }
+        }
     }
 
     /**

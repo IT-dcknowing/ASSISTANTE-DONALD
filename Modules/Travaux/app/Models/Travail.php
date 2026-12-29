@@ -3,11 +3,13 @@
 namespace Modules\Travaux\Models;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Modules\Core\Enums\Role;
 use Modules\Travaux\Database\Factories\TravailFactory;
 use Modules\Travaux\Enums\StatutTravail;
 
@@ -70,6 +72,20 @@ class Travail extends Model
     }
 
     /**
+     * Travaux ouverts à ce compte : tous pour le propriétaire de Donalde, les siens pour les autres.
+     *
+     * @param  Builder<Travail>  $requete
+     */
+    public function scopeVisiblesPar(Builder $requete, User $utilisateur): void
+    {
+        if ($utilisateur->role === Role::Proprietaire && $utilisateur->actif) {
+            return;
+        }
+
+        $requete->where('user_id', $utilisateur->id);
+    }
+
+    /**
      * @return HasMany<FichierTravail, $this>
      */
     public function fichiers(): HasMany
@@ -111,6 +127,16 @@ class Travail extends Model
         $journal = $this->journal ?? [];
         $journal[] = ['heure' => now()->format('H:i:s'), 'type' => $type, 'texte' => mb_substr(trim($texte), 0, 500)];
         $this->journal = array_slice($journal, -self::ETAPES_MAX);
+    }
+
+    /**
+     * Dernière étape notée, sans signes de mise en forme, montrée à côté du titre.
+     */
+    public function derniereEtape(): ?string
+    {
+        $journal = $this->journal ?? [];
+
+        return $journal === [] ? null : trim((string) preg_replace('/[#*`]+|\s+/', ' ', (string) (end($journal)['texte'] ?? '')));
     }
 
     public function duree(): string

@@ -4,13 +4,17 @@ namespace Modules\Travaux\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
 use Modules\Core\Support\Outils;
+use Modules\Core\Support\Panneaux;
 use Modules\Travaux\Console\RelancerTravaux;
 use Modules\Travaux\Contracts\MoteurAgent;
+use Modules\Travaux\Enums\StatutTravail;
+use Modules\Travaux\Models\Travail;
 use Modules\Travaux\Outils\LancerTravail;
 use Modules\Travaux\Outils\SuivreTravaux;
 use Modules\Travaux\Outils\SupprimerTravail;
 use Modules\Travaux\Services\AgentGere;
 use Modules\Travaux\Services\ConsignesAgent;
+use Modules\Travaux\Services\PlacesAgents;
 use Modules\Travaux\Services\ReglagesAgent;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
@@ -51,6 +55,28 @@ class TravauxServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         $this->app->make(Outils::class)->enregistrer(LancerTravail::class, SuivreTravaux::class, SupprimerTravail::class);
+        $this->app->make(Panneaux::class)->ajouter('travaux.volet', 'travaux::panneaux.volet', $this->volet(...), 10, 'volet');
+    }
+
+    /**
+     * Agents du compte connecté, pour le volet de la discussion : au travail,
+     * en attente d'une place, puis finis depuis moins d'une semaine.
+     *
+     * @return array<string, mixed>
+     */
+    private function volet(): array
+    {
+        $travaux = Travail::query()->visiblesPar(auth()->user());
+        $actifs = (clone $travaux)->whereIn('statut', [StatutTravail::EnCours, StatutTravail::EnAttente])->oldest('id')->get();
+        $places = $this->app->make(PlacesAgents::class);
+
+        return [
+            'auTravail' => $actifs->where('statut', StatutTravail::EnCours)->values(),
+            'enAttente' => $actifs->where('statut', StatutTravail::EnAttente)->values(),
+            'finis' => (clone $travaux)->whereNotIn('statut', [StatutTravail::EnCours, StatutTravail::EnAttente])
+                ->where('updated_at', '>=', now()->subWeek())->with('sorties')->latest('fin_at')->limit(5)->get(),
+            'places' => $places->total(),
+        ];
     }
 
     protected function configureSchedules(Schedule $schedule): void

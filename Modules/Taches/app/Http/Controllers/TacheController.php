@@ -3,6 +3,7 @@
 namespace Modules\Taches\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -61,7 +62,7 @@ class TacheController extends Controller
         return redirect()->route('taches.index')->with('succes', 'Tâche mise à jour.');
     }
 
-    public function basculer(Tache $tache): RedirectResponse
+    public function basculer(Request $request, Tache $tache): RedirectResponse|JsonResponse
     {
         if ($tache->statut === StatutTache::Faite) {
             $tache->update(['statut' => StatutTache::AFaire, 'terminee_at' => null]);
@@ -69,6 +70,10 @@ class TacheController extends Controller
             $tache->marquerFaite();
         }
         AuditLog::noter('tache.basculee', $tache, ['statut' => $tache->statut->value]);
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'message' => $tache->statut === StatutTache::Faite ? 'Tâche faite.' : 'Tâche rouverte.']);
+        }
 
         return back();
     }
