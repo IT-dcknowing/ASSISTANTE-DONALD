@@ -2,6 +2,8 @@
 
 namespace Modules\Courriels\Enums;
 
+use Modules\Core\Support\Configuration;
+
 /**
  * État réel d'une boîte, d'après la dernière tentative de lecture.
  */
@@ -18,8 +20,7 @@ enum EtatBoite: string
     public function libelle(): string
     {
         return match ($this) {
-            self::EnAttente => 'En attente de configuration',
-            self::NonReglee => 'Pas encore possible',
+            self::EnAttente, self::NonReglee => Configuration::PAS_TERMINEE,
             self::AConnecter => 'À connecter',
             self::Connectee => 'Connectée',
             self::AReconnecter => 'À reconnecter',

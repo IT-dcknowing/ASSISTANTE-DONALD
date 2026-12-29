@@ -6,7 +6,7 @@
             'ia' => ['libelle' => '1. IA (Claude)', 'icone' => 'donalde', 'cles' => ['claude', 'agent']],
             'voix' => ['libelle' => '2. Voix (ElevenLabs)', 'icone' => 'son', 'cles' => ['voix']],
             'google' => ['libelle' => '3. Google (Agenda & Drive)', 'icone' => 'dossier', 'cles' => ['google', 'drive']],
-            'mail' => ['libelle' => '4. E-mails (SMTP & IMAP)', 'icone' => 'courriel', 'cles' => ['mail', 'boite_mail', 'microsoft']],
+            'mail' => ['libelle' => '4. E-mails (SMTP & IMAP)', 'icone' => 'courriel', 'cles' => ['mail', 'code_mail', 'boite_mail', 'microsoft']],
             'whatsapp' => ['libelle' => '5. WhatsApp & SMS', 'icone' => 'telephone', 'cles' => ['whatsapp', 'sms_infobip', 'fcm']],
             'flow' => ['libelle' => '6. Suite Flow', 'icone' => 'applications', 'cles' => ['contaflow', 'cellflow', 'taskflow', 'legalflow', 'rhflow', 'gpflow']],
         ];
@@ -14,6 +14,7 @@
             'google' => 'Google Agenda',
             'drive' => 'Google Drive',
             'mail' => 'E-mail (SMTP)',
+            'code_mail' => 'Code par mail',
             'boite_mail' => 'Boîte mail (IMAP · .env)',
             'microsoft' => 'Microsoft (Hotmail)',
             'whatsapp' => 'WhatsApp (Meta)',
@@ -124,14 +125,15 @@
                                     </div>
                                 </div>
 
-                                @if(in_array($cle, ['google', 'microsoft'], true))
+                                @if($cle === 'microsoft')
+                                    @include('courriels::partials.guide-microsoft', ['console' => true])
+                                @endif
+                                @if($cle === 'google')
                                     <div class="rounded-xl border border-trait p-3 text-xs flex flex-col gap-1">
-                                        <span class="font-bold">À recopier dans l’application {{ $cle === 'google' ? 'Google' : 'Microsoft' }}</span>
-                                        <span class="break-all">Adresse de retour : {{ route($cle.'.oauth.callback') }}</span>
-                                        @if($cle === 'google')
-                                            <span class="break-all">Page d’accueil : {{ route('core.presentation') }}</span>
-                                            <span class="break-all">Règles de confidentialité : {{ route('core.confidentialite') }}</span>
-                                        @endif
+                                        <span class="font-bold">À recopier dans l’application Google</span>
+                                        <span class="break-all">Adresse de retour : {{ route('google.oauth.callback') }}</span>
+                                        <span class="break-all">Page d’accueil : {{ route('core.presentation') }}</span>
+                                        <span class="break-all">Règles de confidentialité : {{ route('core.confidentialite') }}</span>
                                     </div>
                                 @endif
 

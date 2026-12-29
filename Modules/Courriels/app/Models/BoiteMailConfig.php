@@ -139,8 +139,8 @@ class BoiteMailConfig extends Model
         $chez = Fournisseur::libelle($this->fournisseur);
 
         return match ($this->etat()) {
-            EtatBoite::EnAttente => 'L’équipe technique doit d’abord renseigner le serveur de cette adresse.',
-            EtatBoite::NonReglee => "L’équipe technique doit d’abord créer l’accès {$chez} de Donalde.",
+            EtatBoite::EnAttente => 'Il manque le nom du serveur de cette adresse, à donner dans la console. Ensuite, il restera à taper le mot de passe.',
+            EtatBoite::NonReglee => "Il manque l’accès {$chez} de Donalde, à créer une seule fois. Ensuite, un clic suffira pour ce compte.",
             EtatBoite::AConnecter => ($lecture === null ? '' : "Déconnectée, dernière lecture le {$lecture}. ").($this->fournisseur === Fournisseur::MOT_DE_PASSE
                 ? 'Il reste à taper le mot de passe de cette boîte.'
                 : "Il reste à cliquer sur « Connecter avec {$chez} », puis à accepter sur la page de {$chez}."),
@@ -192,6 +192,8 @@ class BoiteMailConfig extends Model
     {
         $serveur = mb_strtolower(trim($serveur));
         $fournisseur = in_array($serveur, [Fournisseur::GOOGLE, Fournisseur::MICROSOFT], true) ? $serveur : Fournisseur::MOT_DE_PASSE;
+        // Un accès gardé d'avant ne part jamais vers un nouveau serveur.
+        $this->deconnecter();
         $this->forceFill([
             'en_attente' => false, 'fournisseur' => $fournisseur, 'dernier_uid' => null,
             'serveur' => $fournisseur === Fournisseur::MOT_DE_PASSE ? $serveur : Fournisseur::serveur($fournisseur, $this->identifiant),
