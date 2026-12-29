@@ -66,12 +66,12 @@ class CourrielsTest extends TestCase
                 return $this->disponible;
             }
 
-            public function analyser(array $courriel, array $reperes = []): ?array
+            public function analyser(array $courriel, array $reperes = [], array $documents = []): ?array
             {
                 return ['resume' => "Résumé : {$courriel['sujet']}"];
             }
 
-            public function detailler(string $expediteur, string $sujet, string $corps, ?string $question = null): ?string
+            public function detailler(string $expediteur, string $sujet, string $corps, ?string $question = null, array $documents = []): ?string
             {
                 return null;
             }

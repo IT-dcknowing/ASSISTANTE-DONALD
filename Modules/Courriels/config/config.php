@@ -20,12 +20,14 @@ return [
 
     /*
     | Relève : premier passage limité aux N derniers jours, nombre maximal de
-    | messages par relève et taille maximale lue par message (octets).
+    | messages par relève et taille maximale lue par message, documents joints
+    | compris (octets) : au-delà, le dernier document est reçu en partie et
+    | signalé comme non lu.
     */
     'releve' => [
         'premiers_jours' => 7,
         'maximum' => 100,
-        'taille_max' => 2_000_000,
+        'taille_max' => (int) env('COURRIELS_TAILLE_MAX', 15_000_000),
     ],
 
     /*
@@ -36,5 +38,25 @@ return [
     'analyse' => [
         'jours' => (int) env('COURRIELS_ANALYSE_JOURS', 7),
         'maximum_par_jour' => (int) env('COURRIELS_ANALYSE_MAX_JOUR', 150),
+    ],
+
+    /*
+    | Documents joints (PDF, images, Word, Excel, PowerPoint, texte), lus avec
+    | le message. Les PDF d'un message sont mesurés avant lecture : au-delà du
+    | plafond de jetons (environ 40 pages), ils sont annoncés comme non lus.
+    */
+    'documents' => [
+        'maximum_par_message' => 6,
+        'maximum_par_jour' => (int) env('COURRIELS_DOCUMENTS_MAX_JOUR', 60),
+        'jetons_max' => (int) env('COURRIELS_DOCUMENTS_JETONS_MAX', 150_000),
+    ],
+
+    /*
+    | Chaque nouveau courriel est annoncé dès sa lecture, entre ces deux heures.
+    | Les urgences le sont à toute heure ; le reste attend le matin.
+    */
+    'annonces' => [
+        'de' => (int) env('COURRIELS_ANNONCES_DE', 7),
+        'a' => (int) env('COURRIELS_ANNONCES_A', 21),
     ],
 ];

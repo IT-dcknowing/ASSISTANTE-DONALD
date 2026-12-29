@@ -21,6 +21,8 @@ use Modules\Courriels\Services\Releve;
  */
 class CourrielsASuivre implements SourceDePoints
 {
+    public const ALERTE_SUSPECT = 'Message suspect, vérifiez l’expéditeur avant toute action.';
+
     private const HEURES_BOITE_MUETTE = 6;
 
     public function __construct(private Decisions $decisions) {}
@@ -31,7 +33,7 @@ class CourrielsASuivre implements SourceDePoints
 
         $delai = max(1, (int) Setting::lire('suivi.delai_reponse', 48));
         $invisibles = Releve::envoyesInvisibles();
-        $courriels = Courriel::query()->aDecider()->parUrgence()
+        $courriels = Courriel::query()->aDecider()->parEcheance()
             ->with(['propositions' => fn ($q) => $q->enAttente()])->limit(60)->get();
 
         foreach ($courriels as $courriel) {
@@ -43,17 +45,24 @@ class CourrielsASuivre implements SourceDePoints
     {
         $attendu = $courriel->suivi === SuiviCourriel::ATraiter;
         $haute = $attendu && $courriel->urgence === UrgenceCourriel::Haute;
+        $suspect = $courriel->suspect ? self::ALERTE_SUSPECT.' ' : '';
+        $invisible = $reponsesInvisibles && $courriel->attendu?->estClosParUneReponse()
+            ? ' Si vous avez déjà répondu, indiquez que c’est réglé : je ne vois pas les messages envoyés de cette boîte.' : '';
 
         return new PointAttention(
             cle: $courriel->clePoint(),
             titre: ($courriel->signal !== null ? $courriel->signal->libelle().' : ' : '').$courriel->expediteur().' · '.($courriel->action ?: $courriel->sujet ?: 'sans objet'),
             lien: route('courriels.show', $courriel),
-            detail: ($courriel->suspect ? 'Message suspect, vérifiez l’expéditeur avant toute action. ' : '')
-                .$this->quand($courriel)
-                .($reponsesInvisibles && $courriel->attendu?->estClosParUneReponse() ? ' Si vous avez déjà répondu, indiquez que c’est réglé : je ne vois pas les messages envoyés de cette boîte.' : ''),
+            detail: $suspect.$this->quand($courriel).' '.$courriel->apercu().$invisible,
             haute: $haute,
-            immediat: $haute && $courriel->recu_le?->gte(now()->subDays(2)) === true,
+            // Une urgence est annoncée à toute heure ; les autres messages, en journée.
+            immediat: ($haute || CourrielsRecus::heureDesAnnonces()) && $courriel->recu_le?->gte(now()->subDays(2)) === true,
             rappelDes: $attendu ? $this->rappelDes($courriel, $delai) : null,
+            relanceHeures: match (true) {
+                $courriel->echeance_le === null => 48,
+                $haute => 44,
+                default => 20,
+            },
             actions: $courriel->propositions->map(fn (PropositionCourriel $p): ActionProposee => new ActionProposee(
                 'proposition-'.$p->id,
                 $p->type->bouton(),
@@ -68,6 +77,7 @@ class CourrielsASuivre implements SourceDePoints
 
                 return ['ok' => true, 'resume' => "Courriel de {$courriel->expediteur()} marqué comme traité."];
             },
+            annonce: trim($suspect.$courriel->expliquer().$invisible),
         );
     }
 
@@ -83,29 +93,26 @@ class CourrielsASuivre implements SourceDePoints
 
     private function quand(Courriel $courriel): string
     {
-        $echeance = match (true) {
-            $courriel->echeance_le === null => '',
-            $courriel->echeance_le->isToday() => 'Pour aujourd’hui. ',
-            $courriel->echeance_le->isPast() => 'Échéance dépassée depuis le '.$courriel->echeance_le->translatedFormat('j F').'. ',
-            default => 'Avant le '.$courriel->echeance_le->translatedFormat('l j F').'. ',
-        };
+        $echeance = $courriel->echeanceEnClair();
 
-        return $echeance.'Reçu '.($courriel->recu_le?->isToday() ? 'aujourd’hui à '.$courriel->recu_le->format('H\hi') : 'le '.$courriel->recu_le?->translatedFormat('l j F'))
+        return ($echeance !== null ? "Échéance : {$echeance}. " : '')."Reçu le {$courriel->recuEnClair()}"
             .($courriel->repondu_le !== null ? ', répondu le '.$courriel->repondu_le->translatedFormat('j F') : '').'.';
     }
 
     /**
-     * Après le délai réglé (moitié moins si c'est urgent), ou la veille de
-     * l'échéance si elle tombe avant. Un message peu pressé n'est rappelé que pour son échéance.
+     * Avec une échéance : la veille puis le jour même (trois jours avant si
+     * c'est urgent). Sans échéance : après le délai réglé, moitié moins si
+     * c'est urgent, jamais si rien ne presse. L'annonce compte dans les trois rappels.
      */
     private function rappelDes(Courriel $courriel, int $delai): ?Carbon
     {
-        $sansRetour = $courriel->urgence === UrgenceCourriel::Basse || $courriel->recu_le === null
-            ? null
-            : $courriel->recu_le->copy()->addHours($courriel->urgence === UrgenceCourriel::Haute ? intdiv($delai + 1, 2) : $delai);
-        $veille = $courriel->echeance_le?->copy()->subDay()->startOfDay();
+        $haute = $courriel->urgence === UrgenceCourriel::Haute;
 
-        return collect([$sansRetour, $veille])->filter()->sort()->first();
+        return match (true) {
+            $courriel->echeance_le !== null => $courriel->echeance_le->copy()->subDays($haute ? 3 : 1)->startOfDay(),
+            $courriel->urgence === UrgenceCourriel::Basse => null,
+            default => $courriel->recu_le?->copy()->addHours($haute ? intdiv($delai + 1, 2) : $delai),
+        };
     }
 
     /**
