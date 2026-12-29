@@ -2,6 +2,7 @@
 
 namespace Modules\Assistant\Support;
 
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Str;
 use Modules\Assistant\Models\Message;
 
@@ -14,7 +15,7 @@ final class Presentation
     public const IMAGES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 
     /**
-     * @return array{id: int, role: string, contenu: string, html: ?string, fichiers: list<array<string, mixed>>, actions: array<int, array<string, mixed>>}
+     * @return array{id: int, role: string, contenu: string, html: ?string, fichiers: list<array<string, mixed>>, actions: array<int, array<string, mixed>>, reflexion: ?array<string, mixed>}
      */
     public static function message(Message $message): array
     {
@@ -29,7 +30,21 @@ final class Presentation
             'html' => $message->role === 'assistant' ? self::html($contenu) : null,
             'fichiers' => [...$fichiers->all(), ...array_values(array_filter($anciens, fn (array $f): bool => ! in_array($f['nom'], $connus, true)))],
             'actions' => $message->actions ?? [],
+            'reflexion' => self::reflexion($message),
         ];
+    }
+
+    /**
+     * @return ?array{lignes: list<array{type: string, texte: string}>, secondes: int}
+     */
+    private static function reflexion(Message $message): ?array
+    {
+        try {
+            return $message->reflexion;
+        } catch (DecryptException) {
+            // Clé de l'application changée : la discussion reste lisible, sans la réflexion.
+            return null;
+        }
     }
 
     /**

@@ -85,6 +85,17 @@
                             <template x-if="message.role === 'user' && message.contenu">
                                 <div class="bulle bulle-moi" x-text="message.contenu"></div>
                             </template>
+                            <template x-if="message.role === 'assistant' && message.reflexion">
+                                <div class="reflexion" x-data="{ ouverte: false }">
+                                    <button type="button" class="reflexion-bouton" @click="ouverte = !ouverte" :aria-expanded="ouverte" :aria-controls="'reflexion-' + index">
+                                        <span x-text="titreReflexion(message.reflexion.secondes)"></span><span class="sr-only">, voir le détail</span>
+                                        <span class="reflexion-chevron" :class="ouverte && 'ouvert'" aria-hidden="true"><x-core::icone nom="chevron" taille="14" /></span>
+                                    </button>
+                                    <ol x-cloak x-show="ouverte" class="reflexion-fil" :id="'reflexion-' + index" aria-label="Réflexion de Donalde">
+                                        @include('assistant::partials.reflexion', ['lignes' => 'message.reflexion.lignes'])
+                                    </ol>
+                                </div>
+                            </template>
                             <template x-if="message.role === 'assistant' && message.html">
                                 <div class="reponse" x-html="message.html"></div>
                             </template>
@@ -96,12 +107,12 @@
                                     <template x-for="(fichier, i) in message.fichiers" :key="i">@include('assistant::partials.fichier', ['remis' => true])</template>
                                 </div>
                             </template>
-                            <template x-if="message.actions && message.actions.length">
+                            <template x-if="actionsVisibles(message).length">
                                 <div class="flex flex-col gap-1.5 max-w-full">
-                                    <template x-for="action in message.actions">
+                                    <template x-for="action in actionsVisibles(message)">
                                         <div class="flex flex-wrap items-center gap-2 text-xs">
                                             <span class="badge whitespace-normal rounded-xl" :class="action.ok ? 'b-ok' : 'b-attention'">
-                                                <span x-text="action.ok ? '✓' : '!'"></span><span x-text="action.resume || action.outil"></span>
+                                                <span x-text="action.ok ? '✓' : '!'"></span><span x-text="action.resume || (action.ok ? 'Fait' : 'Une étape n’a pas abouti')"></span>
                                             </span>
                                             <template x-if="action.lien"><a :href="action.lien" class="font-bold underline decoration-or decoration-2 underline-offset-2">Voir</a></template>
                                             <template x-for="bouton in action.boutons"><a :href="bouton.url" target="_blank" rel="noopener" class="btn btn-noir btn-sm" x-text="bouton.libelle"></a></template>
@@ -118,9 +129,15 @@
                         </div>
                     </template>
 
-                    <div x-cloak x-show="envoiEnCours" class="inline-flex items-center gap-2.5 self-start text-sm" role="status">
-                        <span class="onde text-or-brun"><i></i><i></i><i></i><i></i></span>
-                        <span x-text="etape"></span><span class="aide" x-text="duree()"></span>
+                    {{-- Pendant la préparation : seule l'étape est annoncée aux lecteurs d'écran, le fil se lit à la demande. --}}
+                    <div x-cloak x-show="envoiEnCours" class="reflexion">
+                        <p class="flex items-center gap-2.5 text-sm m-0">
+                            <span class="onde text-or-brun" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                            <span x-text="etape" role="status"></span><span class="aide" x-text="duree()"></span>
+                        </p>
+                        <ol x-show="fil.length > 0" class="reflexion-fil reflexion-vive" x-ref="reflexion" @scroll.passive="suivreReflexion($event)" tabindex="0" aria-label="Ce que Donalde comprend et vérifie">
+                            @include('assistant::partials.reflexion', ['lignes' => 'fil', 'vive' => true])
+                        </ol>
                     </div>
                 </div>
             </div>

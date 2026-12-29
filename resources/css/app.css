@@ -186,6 +186,17 @@
     .reponse th, .reponse td { padding: 7px 12px; border-bottom: 1px solid #E0E0E0; text-align: left; vertical-align: top; } .reponse th { font-weight: 700; background: #FAF8F1; white-space: nowrap; }
     .reponse th[align=right], .reponse td[align=right] { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } .reponse th[align=center], .reponse td[align=center] { text-align: center; }
 
+    /* Réflexion de Donalde : vive pendant la préparation, repliée au-dessus de la réponse ensuite */
+    .reflexion { width: 100%; }
+    .reflexion-bouton { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; font-size: 13px; color: #525252; cursor: pointer; text-align: left; }
+    .reflexion-bouton:hover { color: #000000; }
+    .reflexion-chevron { display: inline-flex; transition: transform .2s; } .reflexion-chevron.ouvert { transform: rotate(180deg); }
+    .reflexion-fil { list-style: none; margin: 8px 0 4px 6px; padding: 2px 0 2px 16px; border-left: 2px solid #D4AF37; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.55; color: #525252; }
+    .reflexion-vive { max-height: min(42dvh, 340px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+    .reflexion-pensee { white-space: pre-line; overflow-wrap: anywhere; }
+    .reflexion-geste { position: relative; color: #000000; font-weight: 600; font-size: 13px; }
+    .reflexion-geste::before { content: ""; position: absolute; left: -21px; top: .5em; width: 8px; height: 8px; border-radius: 50%; background: #FFD700; border: 1px solid #5C4300; }
+
     /* Fichiers de la discussion */
     .fichiers-grille { display: flex; flex-wrap: wrap; gap: 8px; max-width: 100%; }
     .fichier { display: flex; align-items: center; gap: 10px; width: 250px; max-width: 100%; padding: 8px 12px 8px 8px; background: #FFFFFF; border: 1px solid #E0E0E0; border-radius: 14px; color: #000000; text-decoration: none; text-align: left; transition: border-color .15s, box-shadow .15s; }

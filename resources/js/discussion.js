@@ -1,13 +1,14 @@
 import { EcouteContinue, garderEcranAllume, parler, arreterParole, reconnaissanceDisponible, messageErreurMicro } from './voix';
 import { envoyerFormulaire, oublier, trier } from './fichiers';
+import { ecritureContinue, titreReflexion } from './reflexion';
 
 /** Silence (ms) après lequel, en mains libres, la phrase est envoyée à Donalde. */
 const SILENCE_ENVOI = 2000;
 /** Hauteur maximale de la zone de saisie avant défilement (px). */
 const HAUTEUR_SAISIE_MAX = 260;
 /** Rythme de lecture de l'avancement d'une réponse (ms). */
-const RYTHME_SUIVI = 1500;
-const RYTHME_SUIVI_LONG = 4000;
+const RYTHME_SUIVI = 1200;
+const RYTHME_SUIVI_LONG = 2500;
 
 /** Texte à lire à voix haute : sans signes de mise en forme ni tableaux. */
 const texteParle = (texte) => texte
@@ -43,6 +44,9 @@ export default ({ urlEnvoyer, urlSuite, urlVoix, conversation = null, messages =
     let minuteurSuivi = null;
     let detruit = false;
     let survols = 0;
+    // Réflexion en cours d'écriture, et défilement de son cadre.
+    let ecriture = null;
+    let enBasDuFil = true;
 
     return {
         messages,
@@ -51,6 +55,7 @@ export default ({ urlEnvoyer, urlSuite, urlVoix, conversation = null, messages =
         fichiers: [],
         envoiEnCours: false,
         etape: '',
+        fil: [],
         secondes: 0,
         depot: false,
         erreurEnvoi: '',
@@ -65,6 +70,13 @@ export default ({ urlEnvoyer, urlSuite, urlVoix, conversation = null, messages =
         listeOuverte: false,
 
         init() {
+            ecriture = ecritureContinue((lignes) => {
+                this.fil = lignes;
+                this.$nextTick(() => {
+                    const cadre = this.$refs.reflexion;
+                    if (cadre && enBasDuFil) cadre.scrollTop = cadre.scrollHeight;
+                });
+            });
             this.$nextTick(() => {
                 this.defiler();
                 if (attente) this.attendre(attente);
@@ -79,6 +91,7 @@ export default ({ urlEnvoyer, urlSuite, urlVoix, conversation = null, messages =
         destroy() {
             detruit = true;
             clearTimeout(minuteurSuivi);
+            ecriture?.vider();
             this.fichiers.forEach(oublier);
             observateurFil?.disconnect();
             this.arreterMicro();
@@ -95,6 +108,16 @@ export default ({ urlEnvoyer, urlSuite, urlVoix, conversation = null, messages =
             const zone = this.$refs.fil;
             auDernierMessage = zone.scrollHeight - zone.scrollTop - zone.clientHeight < 60;
         },
+
+        suivreReflexion(evenement) {
+            const cadre = evenement.target;
+            enBasDuFil = cadre.scrollHeight - cadre.scrollTop - cadre.clientHeight < 30;
+        },
+
+        titreReflexion,
+
+        /** Une simple consultation se lit dans la réflexion ; sous la réponse, seulement ce qui compte, jamais un nom technique. */
+        actionsVisibles: (message) => (message.actions ?? []).filter((action) => action.resume || action.lien || action.boutons?.length || !action.ok),
 
         /** La zone de saisie grandit avec le texte, jusqu'à une limite. */
         ajuster(champ) {
@@ -162,8 +185,10 @@ export default ({ urlEnvoyer, urlSuite, urlVoix, conversation = null, messages =
             }
             const rang = this.messages.push({ role: 'user', contenu: message, fichiers: pieces, actions: [] }) - 1;
             this.envoiEnCours = true;
+            ecriture.vider();
+            enBasDuFil = true;
             this.secondes = 0;
-            this.etape = pieces.length > 0 ? 'Envoi des fichiers…' : 'Donalde lit votre message';
+            this.etape = pieces.length > 0 ? 'Envoi des fichiers…' : 'Je lis votre message';
             this.$nextTick(() => this.defiler());
 
             try {
@@ -173,7 +198,7 @@ export default ({ urlEnvoyer, urlSuite, urlVoix, conversation = null, messages =
                 if (this.conversation) corps.append('conversation', this.conversation);
                 pieces.forEach((f) => corps.append('fichiers[]', f.fichier, f.nom));
                 const donnees = await envoyerFormulaire(urlEnvoyer, corps, (part) => {
-                    if (pieces.length > 0) this.etape = part < 100 ? `Envoi des fichiers… ${part} %` : 'Donalde ouvre vos fichiers';
+                    if (pieces.length > 0) this.etape = part < 100 ? `Envoi des fichiers… ${part} %` : 'J’ouvre vos fichiers';
                 });
                 const nouvelle = this.conversation !== donnees.conversation;
                 this.conversation = donnees.conversation;
@@ -200,8 +225,9 @@ export default ({ urlEnvoyer, urlSuite, urlVoix, conversation = null, messages =
         /** Suit la réponse jusqu'à son arrivée, même après une coupure de réseau ou un rechargement. */
         attendre(id, lireAVoixHaute = false) {
             this.envoiEnCours = true;
-            this.etape ||= 'Donalde réfléchit';
+            this.etape ||= 'Je réfléchis';
             const debut = Date.now();
+            let premiere = !lireAVoixHaute;
             const verifier = async () => {
                 try {
                     const reponse = await fetch(urlSuite.replace('__ID__', id), { headers: { Accept: 'application/json' } });
@@ -215,6 +241,9 @@ export default ({ urlEnvoyer, urlSuite, urlVoix, conversation = null, messages =
                         }
                         this.etape = etat.etape;
                         this.secondes = etat.secondes;
+                        // Page rouverte en cours de route : ce qui est déjà pensé s'affiche d'un coup.
+                        ecriture.vers(etat.fil ?? [], premiere);
+                        premiere = false;
                     }
                 } catch (erreur) {
                     if (erreur.definitif) {
@@ -231,6 +260,7 @@ export default ({ urlEnvoyer, urlSuite, urlVoix, conversation = null, messages =
         terminer(message, lireAVoixHaute = false) {
             this.envoiEnCours = false;
             this.etape = '';
+            ecriture.vider();
             this.messages.push(message ?? {
                 role: 'assistant', contenu: 'Ma réponse s’est interrompue. Votre message et vos fichiers sont bien enregistrés : écrivez « continue » pour que je reprenne.', fichiers: [], actions: [],
             });
