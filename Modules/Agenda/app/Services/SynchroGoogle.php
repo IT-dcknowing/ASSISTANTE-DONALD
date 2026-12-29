@@ -9,7 +9,7 @@ use Modules\Agenda\Veille\AgendaASuivre;
 
 /**
  * Google Calendar API v3, un calendrier par pôle (config agenda.google.calendriers) :
- * ce que Donald ajoute ou modifie part dans Google, avec ses rappels. La lecture
+ * ce que Donalde ajoute ou modifie part dans Google, avec ses rappels. La lecture
  * dans l'autre sens est faite par LectureGoogle.
  *
  * Authentification OAuth 2.0 « hors ligne » : un jeton de rafraîchissement
@@ -69,7 +69,7 @@ class SynchroGoogle implements SynchroCalendrier
     }
 
     /**
-     * Donald ne garde qu'une version nettoyée du titre et du lieu, et pas la
+     * Donalde ne garde qu'une version nettoyée du titre et du lieu, et pas la
      * description : elle n'envoie que ce qui a vraiment changé ici, et laisse
      * les rappels réglés dans Google.
      *

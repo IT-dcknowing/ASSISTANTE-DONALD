@@ -18,7 +18,7 @@ use RuntimeException;
  *
  * Le contenu est chiffré de bout en bout pour l'appareil (RFC 8291, aes128gcm) :
  * le service du navigateur (Google, Mozilla, Apple) le transporte sans pouvoir le
- * lire. Donald s'identifie auprès de lui avec sa propre paire de clés (VAPID,
+ * lire. Donalde s'identifie auprès de lui avec sa propre paire de clés (VAPID,
  * RFC 8292), créée au premier usage et gardée chiffrée dans les réglages.
  */
 class PousseeWeb
@@ -142,7 +142,7 @@ class PousseeWeb
     }
 
     /**
-     * Jeton signé (ES256) qui prouve au service que le message vient bien de Donald.
+     * Jeton signé (ES256) qui prouve au service que le message vient bien de Donalde.
      */
     private function autorisation(string $adresse): string
     {

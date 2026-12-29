@@ -60,7 +60,7 @@ class AuditLog extends Model
         'evenement.modifie' => 'Rendez-vous modifié',
         'evenement.supprime' => 'Rendez-vous supprimé',
         'mouvement.cree' => 'Mouvement saisi',
-        'mouvement.propose' => 'Mouvement proposé par Donald',
+        'mouvement.propose' => 'Mouvement proposé par Donalde',
         'mouvement.valide' => 'Mouvement validé',
         'mouvement.supprime' => 'Mouvement supprimé',
         'transfert.interne' => 'Transfert entre comptes',
@@ -83,7 +83,7 @@ class AuditLog extends Model
         'flow.action' => 'Action dans une application Flow',
         'flow.supprime' => 'Suppression dans une application Flow',
         'whatsapp.tiers_envoye' => 'WhatsApp envoyé à un correspondant',
-        'envoi.prepare' => 'Message préparé par Donald',
+        'envoi.prepare' => 'Message préparé par Donalde',
         'envoi.modifie' => 'Message modifié avant envoi',
         'envoi.valide' => 'Message validé',
         'envoi.envoye' => 'Message envoyé',
@@ -92,8 +92,8 @@ class AuditLog extends Model
         'courriel.traite' => 'Courriel marqué traité',
         'courriel.rouvert' => 'Courriel remis à traiter',
         'courriel.reclasse' => 'Courriel reclassé',
-        'courriel.proposition_acceptee' => 'Proposition de Donald acceptée',
-        'courriel.proposition_ecartee' => 'Proposition de Donald écartée',
+        'courriel.proposition_acceptee' => 'Proposition de Donalde acceptée',
+        'courriel.proposition_ecartee' => 'Proposition de Donalde écartée',
         'alertes.appareil_ajoute' => 'Alertes activées sur un appareil',
         'alertes.appareil_retire' => 'Alertes retirées d’un appareil',
         'suivi.action' => 'Point à suivre réglé',
@@ -127,7 +127,7 @@ class AuditLog extends Model
     public function auteur(): string
     {
         return match ($this->acteur) {
-            'donalde' => 'Donald',
+            'donalde' => 'Donalde',
             'systeme' => 'Système',
             default => $this->utilisateur?->name ?? 'Utilisateur',
         };

@@ -13,7 +13,7 @@
 
     {{-- Barre latérale (ordinateur) --}}
     <aside class="barre-laterale hidden lg:flex fixed inset-y-0 left-0 z-40 w-[272px] flex-col" aria-label="Navigation principale">
-        <a href="{{ $accueil }}" class="px-6 pt-5 pb-4 text-black no-underline" aria-label="Accueil Donald">
+        <a href="{{ $accueil }}" class="px-6 pt-5 pb-4 text-black no-underline" aria-label="Accueil Donalde">
             <x-core::marque compacte />
         </a>
         <nav class="flex-1 overflow-y-auto px-3 pb-3 flex flex-col gap-3" data-zone="laterale">
@@ -55,7 +55,7 @@
     <header class="sticky top-0 z-30 verre border-b border-trait" style="padding-top: env(safe-area-inset-top)">
         <div class="max-w-[1200px] mx-auto px-4 md:px-6 min-h-[64px] flex items-center gap-3">
             <button type="button" class="btn btn-texte btn-icone flex-none -ml-2 lg:hidden" @click="menu = true" aria-label="Ouvrir le menu"><x-core::icone nom="menu" /></button>
-            <a href="{{ $accueil }}" class="text-black no-underline flex-none lg:hidden" aria-label="Accueil Donald">
+            <a href="{{ $accueil }}" class="text-black no-underline flex-none lg:hidden" aria-label="Accueil Donalde">
                 <x-core::marque compacte />
             </a>
             <p class="font-display font-extrabold text-base md:text-lg m-0 truncate" data-zone="titre">{{ $titre }}</p>
@@ -69,7 +69,7 @@
                 </a>
                 @endif
                 @if(! $console && Route::has('assistant.index'))
-                    <a href="{{ route('assistant.index') }}" class="btn btn-or btn-sm hidden md:inline-flex whitespace-nowrap"><x-core::icone nom="micro" /> Parler à Donald</a>
+                    <a href="{{ route('assistant.index') }}" class="btn btn-or btn-sm hidden md:inline-flex whitespace-nowrap"><x-core::icone nom="micro" /> Parler à Donalde</a>
                 @endif
                 <a href="{{ route('core.profil') }}" class="w-9 h-9 rounded-full border border-black bg-or grid place-items-center overflow-hidden flex-none no-underline text-black font-extrabold text-sm" aria-label="Mon profil" title="Profil">
                     @if($utilisateur?->avatar_chemin)
@@ -88,9 +88,9 @@
 
     <footer class="hidden md:block border-t border-trait py-6 text-center text-xs muted">
         @if($console)
-            Donald · Console de la plateforme — clés, configuration et surveillance.
+            Donalde · Console de la plateforme — clés, configuration et surveillance.
         @else
-            Donald · Assistante générale IA du cabinet DC-KNOWING — elle propose, vous validez.
+            Donalde · Assistante générale IA du cabinet DC-KNOWING — elle propose, vous validez.
         @endif
     </footer>
 
@@ -100,9 +100,9 @@
             <a href="{{ route($element['route']) }}" class="{{ $actif($element) ? 'actif' : '' }}"><x-core::icone :nom="$element['icone']" taille="22" />{{ $element['libelle'] }}</a>
         @endforeach
         @if(! $console && Route::has('assistant.index'))
-            <a href="{{ route('assistant.index') }}" class="-mt-6" aria-label="Parler à Donald">
+            <a href="{{ route('assistant.index') }}" class="-mt-6" aria-label="Parler à Donalde">
                 <span class="micro-btn shadow-lg"><x-core::icone nom="micro" taille="26" /></span>
-                <span class="mt-1 text-black">Donald</span>
+                <span class="mt-1 text-black">Donalde</span>
             </a>
         @endif
         @foreach(array_slice($navigationMobile, 2, 1) as $element)

@@ -1,5 +1,5 @@
 @echo off
-REM Met Donald à jour sous Windows en une commande : code, dépendances,
+REM Met Donalde à jour sous Windows en une commande : code, dépendances,
 REM interface (CSS/JS), base de données et comptes d'accès.
 REM Usage : scripts\installer.bat
 cd /d "%~dp0.."
@@ -13,4 +13,4 @@ REM La migration crée aussi les comptes manquants (scripts\acces.env ou .env).
 php artisan migrate --force || exit /b 1
 php artisan optimize:clear
 echo.
-echo Donald est a jour. Lancez : php artisan serve
+echo Donalde est a jour. Lancez : php artisan serve

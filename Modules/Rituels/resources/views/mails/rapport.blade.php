@@ -6,7 +6,7 @@
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fff;border:1px solid #E0E0E0;border-radius:20px;overflow:hidden">
     <tr><td style="background:#000;padding:20px 24px">
-        <span style="font-family:Georgia,serif;font-style:italic;font-size:28px;color:#FFD700">Donald</span>
+        <span style="font-family:Georgia,serif;font-style:italic;font-size:28px;color:#FFD700">Donalde</span>
         <span style="display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#fff;font-weight:700">Assistante générale · DC-KNOWING</span>
     </td></tr>
     <tr><td style="padding:24px">
@@ -18,7 +18,7 @@
                 @foreach($rubrique['lignes'] as $ligne)<li>{{ $ligne }}</li>@endforeach
             </ul>
         @endforeach
-        <p style="margin:28px 0 0"><a href="{{ $rapport->conversation_id ? route('assistant.index', ['conversation' => $rapport->conversation_id]) : route('rituels.show', $rapport) }}" style="display:inline-block;background:#FFD700;color:#000;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:12px">Ouvrir Donald</a></p>
+        <p style="margin:28px 0 0"><a href="{{ $rapport->conversation_id ? route('assistant.index', ['conversation' => $rapport->conversation_id]) : route('rituels.show', $rapport) }}" style="display:inline-block;background:#FFD700;color:#000;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:12px">Ouvrir Donalde</a></p>
     </td></tr>
 </table>
 </td></tr>

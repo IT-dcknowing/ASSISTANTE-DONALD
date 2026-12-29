@@ -9,7 +9,7 @@ class LireGoogleAgenda extends Command
 {
     protected $signature = 'donald:agenda:lire';
 
-    protected $description = 'Reprend dans Donald les rendez-vous saisis dans Google Agenda';
+    protected $description = 'Reprend dans Donalde les rendez-vous saisis dans Google Agenda';
 
     public function handle(LectureGoogle $lecture): int
     {

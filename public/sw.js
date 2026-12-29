@@ -1,5 +1,5 @@
-/* Donald — service worker : pages en réseau d'abord, ressources compilées en cache, alertes application fermée. */
-const VERSION = 'donalde-v1';
+/* Donalde — service worker : pages en réseau d'abord, ressources compilées en cache, alertes application fermée. */
+const VERSION = 'donalde-v2';
 const HORS_LIGNE = '/hors-ligne';
 
 self.addEventListener('install', (event) => {
@@ -32,7 +32,7 @@ self.addEventListener('fetch', (event) => {
     }
 });
 
-/* Alerte poussée par Donald : contenu déjà chiffré pour cet appareil, affiché tel quel. */
+/* Alerte poussée par Donalde : contenu déjà chiffré pour cet appareil, affiché tel quel. */
 self.addEventListener('push', (event) => {
     let alerte = {};
     try {

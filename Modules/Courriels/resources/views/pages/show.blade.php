@@ -14,7 +14,7 @@
 
             @if($courriel->resume)
                 <section class="carte p-5">
-                    <p class="micro mb-2">Résumé de Donald</p>
+                    <p class="micro mb-2">Résumé de Donalde</p>
                     <p class="text-[15px]">{{ $courriel->resume }}</p>
                     @if($courriel->action)<p class="text-sm mt-3"><b>À faire :</b> {{ $courriel->action }}@if($courriel->echeance_le), avant le {{ $courriel->echeance_le->translatedFormat('l j F') }}@endif.</p>@endif
                     @if($courriel->signal_extrait)<p class="text-sm mt-3 p-3 rounded-xl bg-alerte-pale">« {{ $courriel->signal_extrait }} »</p>@endif
@@ -43,7 +43,7 @@
 
             @foreach($courriel->propositions->where('statut', \Modules\Courriels\Enums\StatutProposition::Proposee) as $proposition)
                 <section class="carte p-5">
-                    <p class="micro mb-2">Donald propose</p>
+                    <p class="micro mb-2">Donalde propose</p>
                     <p class="font-semibold">{{ $proposition->enClair() }}</p>
                     @if($proposition->texte)
                         <p class="aide mt-1">À {{ $courriel->adresseDeReponse() }}@if($courriel->repondre_a) (adresse de réponse indiquée par l’expéditeur, différente de la sienne)@endif</p>

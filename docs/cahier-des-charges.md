@@ -1,12 +1,12 @@
-# Donald, secrétaire générale IA — Cahier des charges et démarche Claude Code
+# Donalde, secrétaire générale IA — Cahier des charges et démarche Claude Code
 
 Nov 27, 2026 · @KEYMAN Constant
 
 ## 1. Contexte et objectif
 
-L'objectif est de construire, avec Claude Code, une application personnelle nommée Donald : une secrétaire générale IA unique qui tient l'ensemble de l'agenda et des engagements de KEYMAN Constant, au cabinet DC-KNOWING comme dans la vie familiale, écclesiale, sociale et universitaire.
+L'objectif est de construire, avec Claude Code, une application personnelle nommée Donalde : une secrétaire générale IA unique qui tient l'ensemble de l'agenda et des engagements de KEYMAN Constant, au cabinet DC-KNOWING comme dans la vie familiale, écclesiale, sociale et universitaire.
 
-Donald n'est pas une personne physique. C'est une application à son nom, disponible sur téléphone, tablette et ordinateur, et joignable sur WhatsApp. Claude tourne en arrière-plan comme moteur ; l'utilisateur n'a pas besoin d'ouvrir Claude pour s'en servir.
+Donalde n'est pas une personne physique. C'est une application à son nom, disponible sur téléphone, tablette et ordinateur, et joignable sur WhatsApp. Claude tourne en arrière-plan comme moteur ; l'utilisateur n'a pas besoin d'ouvrir Claude pour s'en servir.
 
 Trois résultats attendus :
 
@@ -42,18 +42,18 @@ Le projet se construit en deux temps : une version 1 utilisable en quelques sema
 | Plume financière et juridique | Rédaction et reformulation de courriers, messages et interventions dans ton style | V1 |
 | Connexion TaskFlow | Lecture des tâches des collaborateurs, écriture de tes tâches, suivi des validations | V2 |
 | Assistant WhatsApp | Numéro WhatsApp Business dédié : tu lui parles ou lui transfères un message client, il propose une réponse | V2 |
-| Échanges vocaux | Dans l'application : tu parles, Donald transcrit, agit et te répond à voix haute, comme une conversation. Sur WhatsApp : elle transcrit tes notes vocales et répond | V1 (application), V2 (WhatsApp) |
+| Échanges vocaux | Dans l'application : tu parles, Donalde transcrit, agit et te répond à voix haute, comme une conversation. Sur WhatsApp : elle transcrit tes notes vocales et répond | V1 (application), V2 (WhatsApp) |
 | Base de connaissances | Ton historique Claude exporté, tes modèles de courriers et tes dossiers types | V2 |
 
 Règle de prudence : l'agent **propose** puis attend ta validation avant tout envoi à un tiers (client, collaborateur, banque). Il n'envoie seul qu'à toi.
 
 ## 4. Architecture technique
 
-Tout passe par un seul serveur : tu parles à Donald par l'application, WhatsApp ou le mail, et le serveur lit et écrit dans tes outils.
+Tout passe par un seul serveur : tu parles à Donalde par l'application, WhatsApp ou le mail, et le serveur lit et écrit dans tes outils.
 
-&#91;embedded content: architecture de Donald · 3 entrées, 1 serveur, 4 connexions\]
+&#91;embedded content: architecture de Donalde · 3 entrées, 1 serveur, 4 connexions\]
 
-Le moteur Claude est appelé par la clé API Anthropic ; le planificateur déclenche seul le briefing, les relances et le rapport, sans que tu ouvres l'application. Technologie retenue : la suite Flow du cabinet est en Laravel chez LWS. Donald sera un noyau Laravel (MySQL) relié à chaque application Flow par API, avec l'API Claude comme moteur et une application web installable (PWA). Le détail est en section 24.
+Le moteur Claude est appelé par la clé API Anthropic ; le planificateur déclenche seul le briefing, les relances et le rapport, sans que tu ouvres l'application. Technologie retenue : la suite Flow du cabinet est en Laravel chez LWS. Donalde sera un noyau Laravel (MySQL) relié à chaque application Flow par API, avec l'API Claude comme moteur et une application web installable (PWA). Le détail est en section 24.
 
 ## 5. Démarche pas à pas avec Claude Code
 
@@ -92,7 +92,7 @@ Comme TaskFlow a été développé par le cabinet, Claude Code peut lire son cod
 
 ### Étape 5 — Brancher WhatsApp (V2)
 
-Claude Code relie l'agent à l'API WhatsApp Business de Meta (prompt n°7). Tu enregistres le numéro de l'agent comme contact « Donald » : tu lui écris, tu lui transfères des messages clients, tu lui envoies des vocaux.
+Claude Code relie l'agent à l'API WhatsApp Business de Meta (prompt n°7). Tu enregistres le numéro de l'agent comme contact « Donalde » : tu lui écris, tu lui transfères des messages clients, tu lui envoies des vocaux.
 
 ### Étape 6 — Nourrir la mémoire (V2)
 
@@ -106,7 +106,7 @@ Colle-les dans l'ordre, un par session de travail. Chaque prompt suppose que le 
 
 ```text
 Lis CLAUDE.md. Je ne suis pas développeur : explique tes choix simplement.
-Propose l'architecture technique de l'application « Donald », secrétaire générale IA :
+Propose l'architecture technique de l'application « Donalde », secrétaire générale IA :
 langage, base de données, structure des dossiers, modèle de données
 (tâche, événement, pôle, paiement récurrent, collaborateur), et un découpage
 en phases. Utilise l'API Claude (avec des outils) et la clé API Anthropic comme moteur.
@@ -140,7 +140,7 @@ Envoie-les par mail et par notification. Je dois pouvoir changer les heures.
 ```text
 Phase 3. Crée l'interface : une application web installable sur téléphone (PWA),
 en français, aux couleurs du cabinet DC-KNOWING (noir et or).
-Écrans : Aujourd'hui, Agenda par pôle, Discussion avec Donald (texte et voix : je parle, elle transcrit,
+Écrans : Aujourd'hui, Agenda par pôle, Discussion avec Donalde (texte et voix : je parle, elle transcrit,
 agit et me répond à voix haute, en mode conversation mains libres),
 Rapports. Elle doit bien s'afficher sur téléphone, tablette et ordinateur.
 ```
@@ -189,7 +189,7 @@ ivoirienne. Il propose toujours avant d'envoyer à un tiers.
 
 ### Sécurité et confidentialité
 
-- Donald manipule des données de clients du cabinet : hébergement protégé (HTTPS, mot de passe, sauvegardes), accès réservé à toi.
+- Donalde manipule des données de clients du cabinet : hébergement protégé (HTTPS, mot de passe, sauvegardes), accès réservé à toi.
 - Clés d'accès (API Anthropic, Google, Meta, TaskFlow) jamais écrites dans le code : demande à Claude Code de les placer dans un fichier de secrets.
 - Accès TaskFlow en lecture seule au départ ; l'écriture vient après une semaine de test.
 - Fais vérifier la conformité avec la loi ivoirienne sur les données à caractère personnel (autorité : ARTCI) avant de traiter des messages clients sur WhatsApp.
@@ -199,14 +199,14 @@ ivoirienne. Il propose toujours avant d'envoyer à un tiers.
 - **Construction** : couverte par ton abonnement Claude (Claude Code).
 - **Fonctionnement** : la clé API Anthropic est facturée à l'usage, séparément de l'abonnement ; fixe un plafond mensuel dans la Console.
 - **Serveur** : un VPS d'entrée de gamme suffit.
-- **WhatsApp** : l'API Meta facture certains messages, notamment ceux que Donald t'envoie hors fenêtre de 24h.
+- **WhatsApp** : l'API Meta facture certains messages, notamment ceux que Donalde t'envoie hors fenêtre de 24h.
 
 Vérifie les tarifs du moment sur les sites d'Anthropic, de Meta et de l'hébergeur avant de te lancer.
 
 ### Limites connues
 
-- WhatsApp ne permet pas de lire un compte WhatsApp personnel classique. La solution est la coexistence décrite en section 12 : ton numéro passe sur l'application WhatsApp Business, et Donald reçoit les mêmes messages.
-- Donald ne « voit » pas ce que tu fais en continu : elle te relance à heures fixes et se met à jour avec tes réponses.
+- WhatsApp ne permet pas de lire un compte WhatsApp personnel classique. La solution est la coexistence décrite en section 12 : ton numéro passe sur l'application WhatsApp Business, et Donalde reçoit les mêmes messages.
+- Donalde ne « voit » pas ce que tu fais en continu : elle te relance à heures fixes et se met à jour avec tes réponses.
 - Les relances proactives au-delà de 24h sans échange passent par des modèles de messages approuvés par Meta.
 
 ### Planning indicatif
@@ -224,7 +224,7 @@ Durées estimées pour quelques heures de travail par semaine ; elles dépendent
 
 ## 8. Intégration du plan de match « Réussir ma destinée »
 
-Le fond du plan de match est bon. Il a échoué faute de suivi, ce que dit aussi Jim Rohn : un plan qu'on pose et reprend sans cesse n'a jamais le temps d'agir sur celui qui le porte. Donald devient l'outil de suivi qui manquait.
+Le fond du plan de match est bon. Il a échoué faute de suivi, ce que dit aussi Jim Rohn : un plan qu'on pose et reprend sans cesse n'a jamais le temps d'agir sur celui qui le porte. Donalde devient l'outil de suivi qui manquait.
 
 ### Ce que révèle ton fichier
 
@@ -237,9 +237,9 @@ Le fond du plan de match est bon. Il a échoué faute de suivi, ce que dit aussi
 | L'outil plus travaillé que le plan | Gantt, récap, débrief, 8 onglets par domaine, synchronisation Google Agenda en erreur (#REF!) | Travailler sur son enthousiasme pour le plan n'est pas travailler le plan |
 | Les projets sans prochaine étape | Les projets (RH Flow, TaskFlow, AGEPE, épargne, terrains de Bonoua) restent « pas encore » ; les colonnes d'avancement sont à 0 % | Un objectif sans action datée reste un souhait |
 
-### Ce que Donald apporte
+### Ce que Donalde apporte
 
-| Principe de Jim Rohn | Ce que fait Donald |
+| Principe de Jim Rohn | Ce que fait Donalde |
 | --- | --- |
 | Ne pas mesurer trop tôt | Chaque jour, elle juge l'action faite ou non, jamais le résultat. Le résultat se lit au bilan du mois. |
 | Ne pas briser la chaîne | Compteur de jours consécutifs pour chaque habitude. Alerte dès le premier jour manqué, avec une règle : ne jamais manquer deux fois de suite. |
@@ -250,12 +250,12 @@ Le fond du plan de match est bon. Il a échoué faute de suivi, ce que dit aussi
 | Organiser l'environnement | Rappel à 21h pour préparer le lendemain. Elle protège tes créneaux fixes (lecture biblique, sport, cours de 18h à 21h) contre les rendez-vous. |
 | Choisir son entourage | Calendrier partagé avec ton épouse pour les engagements de couple et de famille. |
 
-### Comment le plan entre dans Donald
+### Comment le plan entre dans Donalde
 
-1. **Reprise du fichier** : Claude Code importe l'onglet Recap (domaine, objectif, action, périodicité, horaires) dans la base de Donald. Fini la ressaisie.
-2. **Domaines unifiés** : les huit domaines du plan fusionnent avec les pôles de Donald. Professionnel devient Cabinet, Engagement chrétien devient Église, Éducation devient Études. S'y ajoutent Spirituel, Couple, Santé et Finances personnelles, plus Vie sociale : neuf domaines au total.
+1. **Reprise du fichier** : Claude Code importe l'onglet Recap (domaine, objectif, action, périodicité, horaires) dans la base de Donalde. Fini la ressaisie.
+2. **Domaines unifiés** : les huit domaines du plan fusionnent avec les pôles de Donalde. Professionnel devient Cabinet, Engagement chrétien devient Église, Éducation devient Études. S'y ajoutent Spirituel, Couple, Santé et Finances personnelles, plus Vie sociale : neuf domaines au total.
 3. **Trois types de lignes** : une habitude (quotidienne ou hebdomadaire, avec un horaire) a son compteur de chaîne ; un projet est découpé en prochaine action datée ; une échéance (loyer, engagements financiers mensuels, épargne) déclenche un rappel.
-4. **Démarrage léger** : le premier mois, tu choisis avec Donald une habitude ancre par domaine. Le reste du plan attend son tour.
+4. **Démarrage léger** : le premier mois, tu choisis avec Donalde une habitude ancre par domaine. Le reste du plan attend son tour.
 5. **Quatre rendez-vous fixes** : briefing du matin, bilan du soir, revue du samedi, puis débrief du mois en vert, orange ou rouge (comme ton onglet Débrief) suivi du plan du mois suivant.
 
 Ton plan contient des informations personnelles (couple, santé, finances). Elles restent sur ton serveur et ne sont visibles que de toi.
@@ -264,7 +264,7 @@ Ton plan contient des informations personnelles (couple, santé, finances). Elle
 
 ```text
 Voici mon fichier « Plan de match » (Excel). Lis l'onglet Recap et importe
-chaque ligne dans la base de Donald : domaine, objectif, action, périodicité,
+chaque ligne dans la base de Donalde : domaine, objectif, action, périodicité,
 horaires, dates. Classe chaque ligne en habitude, projet ou échéance.
 - Habitudes : compteur de jours consécutifs, alerte dès le premier jour manqué.
 - Projets : demande-moi la prochaine action datée de chacun.
@@ -278,11 +278,11 @@ après 30 jours de chaîne tenue.
 
 ## 9. Nouveau départ et aiguillage des tâches
 
-Le plan de match date de novembre 2024 : on ne le recopie pas, on le trie. Décembre 2026 sert de mois de préparation pendant que Donald se construit, et le nouveau plan démarre le lundi Jan 4, 2027.
+Le plan de match date de novembre 2024 : on ne le recopie pas, on le trie. Décembre 2026 sert de mois de préparation pendant que Donalde se construit, et le nouveau plan démarre le lundi Jan 4, 2027.
 
 ### Mettre le plan à jour en cinq étapes
 
-1. **Faire le bilan** : Donald importe les lignes de 2024 et te demande, pour chacune, « fait, toujours voulu ou abandonné ? ». Dix minutes par domaine.
+1. **Faire le bilan** : Donalde importe les lignes de 2024 et te demande, pour chacune, « fait, toujours voulu ou abandonné ? ». Dix minutes par domaine.
 2. **Un objectif 2027 par domaine** : une phrase et un indicateur mesurable (par exemple « épargne : X FCFA par mois, versée le 5 »).
 3. **Une habitude ancre par domaine** pour les 30 premiers jours, prise parmi celles qui ont déjà marché.
 4. **Chaque projet reçoit sa prochaine action**, datée, avec un destinataire : c'est là qu'intervient l'aiguillage ci-dessous.
@@ -290,7 +290,7 @@ Le plan de match date de novembre 2024 : on ne le recopie pas, on le trie. Déce
 
 ### Tri des lignes de 2024
 
-| Décision | Lignes concernées | Ce qu'en fait Donald |
+| Décision | Lignes concernées | Ce qu'en fait Donalde |
 | --- | --- | --- |
 | Garder | Natation, basket, prière matinale, rencontre des responsables le lundi, évangélisation le samedi | Habitudes avec compteur de chaîne dès le départ |
 | Relancer en petit | Lecture biblique (passer à l'audio), livres sur la prière, prière de couple, étude biblique en famille | Une seule à la fois, ajoutée après 30 jours tenus |
@@ -301,27 +301,27 @@ Le plan de match date de novembre 2024 : on ne le recopie pas, on le trie. Déce
 
 ### Règle d'aiguillage
 
-Dès qu'une tâche est saisie, à la voix ou par écrit, Donald la classe et l'envoie au bon endroit.
+Dès qu'une tâche est saisie, à la voix ou par écrit, Donalde la classe et l'envoie au bon endroit.
 
 &#91;embedded content: aiguillage des tâches · 3 voies\]
 
-**Tâche du cabinet** : Donald la crée immédiatement dans TaskFlow (titre, client, échéance, priorité). Si un collaborateur doit la faire, elle propose la personne et tu valides d'un geste ; TaskFlow notifie le collaborateur et la tâche remonte dans le rapport du soir.
+**Tâche du cabinet** : Donalde la crée immédiatement dans TaskFlow (titre, client, échéance, priorité). Si un collaborateur doit la faire, elle propose la personne et tu valides d'un geste ; TaskFlow notifie le collaborateur et la tâche remonte dans le rapport du soir.
 
 **Autre tâche avec un interlocuteur** :
 
-1. **Identifier l'interlocuteur** dans tes contacts ; s'il n'y est pas, tu le saisis à la main et Donald l'enregistre pour la suite.
+1. **Identifier l'interlocuteur** dans tes contacts ; s'il n'y est pas, tu le saisis à la main et Donalde l'enregistre pour la suite.
 2. **Choisir le canal** : WhatsApp, SMS, mail ou appel, selon tes habitudes avec cette personne.
 3. **Rédiger** le message selon le contexte et la relation (pasteur, client, famille, administration), ou préparer les points à aborder pour un appel.
 4. **Planifier** la date et l'heure d'envoi ou d'appel dans l'agenda.
-5. **Exécuter avec toi** : à l'heure prévue, le mail part après ta validation ; le WhatsApp ou le SMS s'ouvre déjà rédigé et tu appuies sur Envoyer ; pour un appel, Donald te rappelle avec un bouton Appeler et ses notes.
+5. **Exécuter avec toi** : à l'heure prévue, le mail part après ta validation ; le WhatsApp ou le SMS s'ouvre déjà rédigé et tu appuies sur Envoyer ; pour un appel, Donalde te rappelle avec un bouton Appeler et ses notes.
 6. **Noter le résultat** : réponse reçue, relance à prévoir ou tâche close.
 
 **Tâche personnelle sans interlocuteur** (lecture, sport, démarche seul) : elle va dans l'agenda ou parmi les habitudes.
 
 ### Limites à connaître
 
-- **WhatsApp personnel** : sans la coexistence (section 12), Donald ouvre la conversation avec le message prérempli et tu envoies. Avec la coexistence, elle envoie elle-même après ta validation.
-- **Contacts du téléphone** : sur iPhone, une application web ne lit pas directement le répertoire. La solution fiable est de synchroniser tes contacts avec Google Contacts, que Donald consulte. Sur Android, un sélecteur de contacts est possible en plus.
+- **WhatsApp personnel** : sans la coexistence (section 12), Donalde ouvre la conversation avec le message prérempli et tu envoies. Avec la coexistence, elle envoie elle-même après ta validation.
+- **Contacts du téléphone** : sur iPhone, une application web ne lit pas directement le répertoire. La solution fiable est de synchroniser tes contacts avec Google Contacts, que Donalde consulte. Sur Android, un sélecteur de contacts est possible en plus.
 - **Mail** : envoi par Gmail, toujours après ta validation.
 
 ### Prompt n°10 — Aiguillage et nouveau départ
@@ -345,11 +345,11 @@ abandonné ? », puis un objectif 2027 et une habitude ancre par domaine.
 
 ## 10. Gestion financière
 
-Donald tient quatre trésoreries, deux budgets et leurs financements, avec une vue par jour, par mois et par an. La règle de base : le cabinet et le perso restent séparés, et tout passage de l'un à l'autre est tracé.
+Donalde tient quatre trésoreries, deux budgets et leurs financements, avec une vue par jour, par mois et par an. La règle de base : le cabinet et le perso restent séparés, et tout passage de l'un à l'autre est tracé.
 
 ### Trésoreries suivies
 
-| Compte | Périmètre | Ce que Donald affiche |
+| Compte | Périmètre | Ce que Donalde affiche |
 | --- | --- | --- |
 | Caisse cabinet | Cabinet | Solde d'ouverture, encaissements, décaissements, solde de clôture |
 | Banque BOA | Cabinet | Idem, plus le rapprochement avec le relevé |
@@ -406,18 +406,18 @@ Le budget familial se nourrit de l'agenda et du plan de match : un événement o
 
 Les numéros de comptes sont à confirmer selon la forme juridique du cabinet.
 
-Quand un solde prévisionnel passe sous un seuil que tu fixes, Donald propose un financement dans cet ordre :
+Quand un solde prévisionnel passe sous un seuil que tu fixes, Donalde propose un financement dans cet ordre :
 
 1. **Financement interne** : transfert entre caisse et banque du même périmètre.
 2. **Financement externe** : pour le cabinet, apport ou emprunt ; pour le perso, tirage sur le cabinet, puis emprunt.
 
-Chaque tirage sur le cabinet passe par ta validation. Donald affiche le cumul des tirages de l'année et t'alerte avant un plafond que tu fixes, pour que la trésorerie du cabinet ne finance pas le perso sans limite.
+Chaque tirage sur le cabinet passe par ta validation. Donalde affiche le cumul des tirages de l'année et t'alerte avant un plafond que tu fixes, pour que la trésorerie du cabinet ne finance pas le perso sans limite.
 
 ### Exécution du budget et analyse des écarts
 
-Chaque mois, et en cumulé sur l'année, Donald compare le prévu et le réalisé par poste.
+Chaque mois, et en cumulé sur l'année, Donalde compare le prévu et le réalisé par poste.
 
-| Écart sur un poste | Signal | Ce que fait Donald |
+| Écart sur un poste | Signal | Ce que fait Donalde |
 | --- | --- | --- |
 | 5 % ou moins | Vert | Rien à signaler |
 | De 5 % à 15 % | Orange | Te demande la cause au bilan du mois |
@@ -427,7 +427,7 @@ Un écart défavorable est un encaissement inférieur ou un décaissement supér
 
 ### Saisie et rituels
 
-- **Saisie à la voix** : « J'ai payé 25 000 de carburant en caisse » ; Donald propose le compte, le poste et la nature, et tu valides.
+- **Saisie à la voix** : « J'ai payé 25 000 de carburant en caisse » ; Donalde propose le compte, le poste et la nature, et tu valides.
 - **Relevé BOA** : import du relevé (Excel ou CSV) et rapprochement automatique avec les mouvements saisis. La photo des reçus vient en version 2.
 - **Chaque soir** : soldes du jour ; comptage de la caisse comparé au solde théorique.
 - **Chaque samedi** : prévision de trésorerie sur quatre semaines, avec les besoins de financement.
@@ -457,7 +457,7 @@ Ajoute un module Finances, montants en FCFA, vues jour, mois et an.
 
 ## 11. Pièces jointes et documents
 
-Toutes les pièces, reçues, à joindre ou à envoyer, sont rangées dans une seule bibliothèque : ton Google Drive, dans un dossier Donald. Le serveur de Donald ne garde que la fiche de chaque pièce (nom, date, domaine, tiers, lien vers la tâche ou le mouvement) et son texte, pour la recherche.
+Toutes les pièces, reçues, à joindre ou à envoyer, sont rangées dans une seule bibliothèque : ton Google Drive, dans un dossier Donalde. Le serveur de Donalde ne garde que la fiche de chaque pièce (nom, date, domaine, tiers, lien vers la tâche ou le mouvement) et son texte, pour la recherche.
 
 &#91;embedded content: circuit des pièces · 4 sources, 1 bibliothèque\]
 
@@ -474,20 +474,20 @@ Toutes les pièces, reçues, à joindre ou à envoyer, sont rangées dans une se
 
 Chaque fichier est renommé selon une seule règle : **date\_domaine\_tiers\_objet** (par exemple 2026-11-30\_Cabinet\_ClientB\_Releves-octobre.pdf).
 
-Si TaskFlow a déjà son propre espace de fichiers pour les dossiers clients, les pièces clients y restent, et Donald y range les nouvelles pour ne pas créer deux classements. À vérifier avec l'équipe.
+Si TaskFlow a déjà son propre espace de fichiers pour les dossiers clients, les pièces clients y restent, et Donalde y range les nouvelles pour ne pas créer deux classements. À vérifier avec l'équipe.
 
 ### Pièces reçues
 
-| D'où | Ce que fait Donald |
+| D'où | Ce que fait Donalde |
 | --- | --- |
 | Mail (Gmail) | Repère les pièces jointes, propose le dossier et le nom, les range après ta validation |
-| WhatsApp | Tu transfères la pièce au numéro de Donald (version 2) ; elle la range |
+| WhatsApp | Tu transfères la pièce au numéro de Donalde (version 2) ; elle la range |
 | Photo ou scan | Depuis l'application : un reçu devient la pièce justificative du mouvement de caisse |
 | Fichier du téléphone ou de l'ordinateur | Bouton Ajouter dans l'application |
 
 ### Pièces à joindre
 
-Quand une tâche demande un document, Donald le cherche dans la bibliothèque et te le propose. S'il manque, elle crée une relance : une tâche TaskFlow si c'est au cabinet, ou un message au tiers qui doit le fournir.
+Quand une tâche demande un document, Donalde le cherche dans la bibliothèque et te le propose. S'il manque, elle crée une relance : une tâche TaskFlow si c'est au cabinet, ou un message au tiers qui doit le fournir.
 
 Tu peux aussi le demander à la voix : « Retrouve la DSF 2025 du client B ». Elle te donne le fichier et sa fiche.
 
@@ -497,22 +497,22 @@ Tu peux aussi le demander à la voix : « Retrouve la DSF 2025 du client B ». E
 | --- | --- |
 | Mail | Jointe au mail Gmail, envoyé après ta validation |
 | WhatsApp personnel | Le bouton Partager du téléphone ouvre WhatsApp avec le fichier ; tu choisis le contact et tu envoies |
-| WhatsApp Business (version 2) | Envoyée directement depuis le numéro de Donald, après ta validation |
+| WhatsApp Business (version 2) | Envoyée directement depuis le numéro de Donalde, après ta validation |
 | Fichier lourd | Lien de partage Drive en lecture seule, avec date d'expiration si besoin |
 
 Chaque envoi est noté sur la fiche de la pièce : à qui, quand, par quel canal.
 
 ### Règles de prudence
 
-- Les documents des clients partent par le WhatsApp relié à Donald (section 12) ou par mail, pour que chaque envoi soit tracé.
+- Les documents des clients partent par le WhatsApp relié à Donalde (section 12) ou par mail, pour que chaque envoi soit tracé.
 - Les liens de partage sont en lecture seule par défaut.
-- Drive garde l'historique des versions ; Donald ne supprime jamais une pièce, elle l'archive.
+- Drive garde l'historique des versions ; Donalde ne supprime jamais une pièce, elle l'archive.
 
 ### Prompt n°12 — Pièces jointes
 
 ```text
 Ajoute un module Documents qui utilise Google Drive comme seule bibliothèque,
-dans un dossier « Donald » (Cabinet/Clients/<client>/<année>, Cabinet/Interne,
+dans un dossier « Donalde » (Cabinet/Clients/<client>/<année>, Cabinet/Interne,
 Finances/Pièces justificatives/<année>/<mois>, Famille, Église, Études).
 - Entrées : pièces jointes Gmail, fichiers transférés sur WhatsApp, photo,
   import. Propose dossier et nom (date_domaine_tiers_objet), range après
@@ -526,18 +526,18 @@ Vérifie d'abord si TaskFlow stocke déjà les fichiers clients et utilise
 son espace pour ceux-là.
 ```
 
-## 12. WhatsApp avec les clients : Donald reçoit les mêmes messages
+## 12. WhatsApp avec les clients : Donalde reçoit les mêmes messages
 
-La redirection que tu souhaites existe officiellement chez Meta sous le nom de **coexistence** : ton numéro reste dans l'application sur ton téléphone, et une copie de chaque message arrive à Donald par l'API WhatsApp Cloud. Tu continues d'écrire normalement ; Donald lit, propose des réponses et range les pièces.
+La redirection que tu souhaites existe officiellement chez Meta sous le nom de **coexistence** : ton numéro reste dans l'application sur ton téléphone, et une copie de chaque message arrive à Donalde par l'API WhatsApp Cloud. Tu continues d'écrire normalement ; Donalde lit, propose des réponses et range les pièces.
 
 ### Ce qu'il faut faire
 
 1. **Passer ton numéro sur l'application WhatsApp Business** (gratuite). WhatsApp permet de basculer un compte personnel vers Business sur le même téléphone en gardant les discussions ; fais une sauvegarde avant.
 2. **Attendre au moins 7 jours d'activité** sur WhatsApp Business (30 recommandés) avant de relier le numéro.
-3. **Relier le numéro à Donald** par l'inscription Meta (compte Meta Business), avec la synchronisation de l'historique activée : jusqu'à 6 mois de discussions individuelles sont repris.
-4. **Marquer tes contacts clients** : Donald ne traite que les conversations des contacts marqués « client ». Les échanges avec la famille et les amis sont ignorés.
+3. **Relier le numéro à Donalde** par l'inscription Meta (compte Meta Business), avec la synchronisation de l'historique activée : jusqu'à 6 mois de discussions individuelles sont repris.
+4. **Marquer tes contacts clients** : Donalde ne traite que les conversations des contacts marqués « client ». Les échanges avec la famille et les amis sont ignorés.
 
-### Ce que fait Donald
+### Ce que fait Donalde
 
 - Pour chaque message client reçu, elle t'envoie une proposition de réponse dans l'application. Tu valides, tu modifies ou tu réponds toi-même depuis WhatsApp.
 - Chaque pièce reçue ou envoyée est rangée dans le dossier du client sur le Drive du cabinet, avec sa fiche.
@@ -547,9 +547,9 @@ La redirection que tu souhaites existe officiellement chez Meta sous le nom de *
 
 - Les groupes ne sont pas transmis, seulement les discussions individuelles.
 - Les messages éphémères, à vue unique et la position en direct ne sont pas pris en charge ; les listes de diffusion passent en lecture seule.
-- Les messages tapés depuis WhatsApp pour Windows n'arrivent pas à Donald : réponds depuis le téléphone ou WhatsApp Web.
+- Les messages tapés depuis WhatsApp pour Windows n'arrivent pas à Donalde : réponds depuis le téléphone ou WhatsApp Web.
 - Ouvre l'application au moins une fois tous les 13 jours et ne la désinstalle pas, sinon le lien est coupé.
-- Tes messages envoyés depuis l'application restent gratuits ; ceux que Donald envoie par l'API sont facturés par Meta selon les cas.
+- Tes messages envoyés depuis l'application restent gratuits ; ceux que Donalde envoie par l'API sont facturés par Meta selon les cas.
 - La disponibilité de la coexistence en Côte d'Ivoire est à confirmer au moment de l'inscription.
 - Les outils non officiels qui « clonent » WhatsApp sont à écarter : ils enfreignent les conditions de WhatsApp et exposent ton numéro à un blocage.
 
@@ -564,7 +564,7 @@ Sources : [360dialog, WhatsApp Coexistence](https://docs.360dialog.com/docs/hub/
 | dcknowing@gmail.com | Cabinet | Dossiers clients, gestion interne, finances du cabinet, modèles et procédures, projets du cabinet |
 | constant.keyman@gmail.com | Personnel | Famille, Église, Études, finances perso, plan de match et patrimoine, papiers personnels |
 
-Donald est reliée aux deux comptes. Le domaine d'une pièce décide du Drive : un document du cabinet ne va jamais dans le Drive perso, et l'inverse.
+Donalde est reliée aux deux comptes. Le domaine d'une pièce décide du Drive : un document du cabinet ne va jamais dans le Drive perso, et l'inverse.
 
 ### Arborescence proposée
 
@@ -587,7 +587,7 @@ Chaque Drive a aussi un dossier **00\_A\_CLASSER** : c'est la seule boîte d'ent
 
 1. Installer Google Drive pour ordinateur avec le compte perso.
 2. Régler le navigateur pour enregistrer les téléchargements dans 00\_A\_CLASSER du Drive perso, et non plus dans Téléchargements.
-3. Chaque soir, Donald passe dans 00\_A\_CLASSER, propose un dossier et un nom pour chaque fichier, et range après ta validation ; les pièces du cabinet partent vers le Drive du cabinet.
+3. Chaque soir, Donalde passe dans 00\_A\_CLASSER, propose un dossier et un nom pour chaque fichier, et range après ta validation ; les pièces du cabinet partent vers le Drive du cabinet.
 4. Objectif : 00\_A\_CLASSER vide chaque soir.
 
 ### Remettre l'existant en ordre sans tout mélanger
@@ -604,7 +604,7 @@ Pour ne pas refaire le mélange du premier rangement, rien ne bouge sans plan va
 ### Prompt n°13 — Archives
 
 ```text
-Relie Donald à deux comptes Google : dcknowing@gmail.com (cabinet) et
+Relie Donalde à deux comptes Google : dcknowing@gmail.com (cabinet) et
 constant.keyman@gmail.com (perso). Crée l'arborescence de la section 13 et
 un dossier 00_A_CLASSER dans chaque Drive.
 Module « Remise en ordre », étape par étape, avec ma validation à chaque fois :
@@ -619,17 +619,17 @@ Ensuite, passage quotidien dans 00_A_CLASSER avec proposition de classement.
 
 ## 14. Communications du cabinet et alertes sur les clients
 
-Objectif : qu'aucune difficulté d'un client ne reste cachée. Tous les échanges avec les clients passent par des canaux du cabinet que Donald lit, et toute alerte arrive directement chez toi, sans passer par le filtre du collaborateur.
+Objectif : qu'aucune difficulté d'un client ne reste cachée. Tous les échanges avec les clients passent par des canaux du cabinet que Donalde lit, et toute alerte arrive directement chez toi, sans passer par le filtre du collaborateur.
 
 ### 1. Des canaux qui appartiennent au cabinet
 
 | Canal | Organisation proposée |
 | --- | --- |
-| Numéro WhatsApp du cabinet | Relié à Donald (coexistence ou API WhatsApp Cloud). Une boîte de réception partagée : chaque collaborateur répond depuis l'application, chaque conversation a un responsable, tout est visible par toi |
-| Mails des collaborateurs | Chacun garde son adresse sur l'un des deux noms de domaine du cabinet, hébergés chez LWS. Une copie automatique des mails entrants et sortants de chaque adresse part vers la boîte de Donald, réglée une seule fois par adresse (section 18) |
+| Numéro WhatsApp du cabinet | Relié à Donalde (coexistence ou API WhatsApp Cloud). Une boîte de réception partagée : chaque collaborateur répond depuis l'application, chaque conversation a un responsable, tout est visible par toi |
+| Mails des collaborateurs | Chacun garde son adresse sur l'un des deux noms de domaine du cabinet, hébergés chez LWS. Une copie automatique des mails entrants et sortants de chaque adresse part vers la boîte de Donalde, réglée une seule fois par adresse (section 18) |
 | WhatsApp et mails personnels des collaborateurs | Interdits pour les échanges avec les clients. Si un client écrit sur un numéro personnel, le collaborateur transfère le message au numéro du cabinet dans la journée |
 
-Donald ne peut pas lire les outils personnels des collaborateurs, et ne doit pas le faire. C'est la règle des canaux du cabinet qui ferme cette porte.
+Donalde ne peut pas lire les outils personnels des collaborateurs, et ne doit pas le faire. C'est la règle des canaux du cabinet qui ferme cette porte.
 
 ### 2. Un fil unique par client
 
@@ -637,7 +637,7 @@ Chaque client a un fil chronologique : mails, messages WhatsApp du cabinet, tâc
 
 ### 3. Détection des signaux d'alerte
 
-Donald lit les messages, les pièces reçues et TaskFlow, et t'alerte immédiatement dès qu'un signal apparaît :
+Donalde lit les messages, les pièces reçues et TaskFlow, et t'alerte immédiatement dès qu'un signal apparaît :
 
 | Signal | Exemples détectés | Alerte |
 | --- | --- | --- |
@@ -653,9 +653,9 @@ Chaque alerte indique le client, le collaborateur responsable, l'extrait du mess
 ### 4. Obligation de déclaration et tableau de santé des clients
 
 - Tout collaborateur déclare une difficulté client dans TaskFlow (type « incident client ») sous 24 heures.
-- Si Donald détecte un signal sans incident déclaré, elle te le signale comme **difficulté non déclarée**.
+- Si Donalde détecte un signal sans incident déclaré, elle te le signale comme **difficulté non déclarée**.
 - Un tableau donne pour chaque client un état vert, orange ou rouge : risque fiscal, risque social, délais, satisfaction, paiement.
-- Chaque lundi, Donald prépare la revue du portefeuille : clients en orange ou rouge, et ce qui a changé depuis la semaine passée.
+- Chaque lundi, Donalde prépare la revue du portefeuille : clients en orange ou rouge, et ce qui a changé depuis la semaine passée.
 
 ### 5. Cadre à poser avec l'équipe
 
@@ -685,11 +685,11 @@ Ajoute un module Communications cabinet :
 
 ## 15. Veille réglementaire et informationnelle
 
-Donald surveille chaque jour les administrations qui touchent tes clients, transforme chaque nouveauté en échéance, en tâche et en message client, et te remet un bulletin chaque lundi. L'annonce du FDFP sur la prorogation au 10 décembre 2026 est le cas type.
+Donalde surveille chaque jour les administrations qui touchent tes clients, transforme chaque nouveauté en échéance, en tâche et en message client, et te remet un bulletin chaque lundi. L'annonce du FDFP sur la prorogation au 10 décembre 2026 est le cas type.
 
 ### Sources surveillées
 
-| Organisme | Ce que Donald surveille | Sources |
+| Organisme | Ce que Donalde surveille | Sources |
 | --- | --- | --- |
 | DGI | Communiqués, annexe fiscale, notes de service, calendrier fiscal, FNE, e-Impôts | Site de la DGI, [portail e-Impôts](https://www.e-impots.gouv.ci), pages officielles sur les réseaux sociaux |
 | CNPS | Taux, plafonds, échéances de déclaration et de paiement, e-CNPS | Site de la CNPS, réseaux officiels |
@@ -702,14 +702,14 @@ Donald surveille chaque jour les administrations qui touchent tes clients, trans
 
 Les adresses exactes de chaque site et page officielle sont à confirmer au moment de la mise en place.
 
-### Comment Donald collecte
+### Comment Donalde collecte
 
 - **Sites officiels** : lecture quotidienne des pages « actualités » et « communiqués », détection des nouveaux documents.
 - **Presse économique** : recherche quotidienne sur le web des annonces citant ces organismes, pour repérer ce qui n'est pas encore en ligne sur leur site.
-- **Réseaux sociaux** : Facebook et LinkedIn n'ouvrent pas la lecture des pages publiques aux outils automatiques de façon fiable. Le complément est simple : tu transfères à Donald une affiche ou une publication, comme celle du FDFP. Elle lit l'image et traite l'information.
-- **Lettres d'information et alertes mail** des organismes : abonnement de l'adresse du cabinet, lues par Donald.
+- **Réseaux sociaux** : Facebook et LinkedIn n'ouvrent pas la lecture des pages publiques aux outils automatiques de façon fiable. Le complément est simple : tu transfères à Donalde une affiche ou une publication, comme celle du FDFP. Elle lit l'image et traite l'information.
+- **Lettres d'information et alertes mail** des organismes : abonnement de l'adresse du cabinet, lues par Donalde.
 
-### Ce que Donald fait d'une nouveauté
+### Ce que Donalde fait d'une nouveauté
 
 1. **Une fiche de veille** : résumé en trois lignes, date d'effet, échéance, source et lien, document original rangé dans le Drive du cabinet (04\_Modèles et procédures / Veille / année).
 2. **Les clients concernés** : elle croise la nouveauté avec la fiche de chaque client (régime d'imposition, secteur, effectif, assujettissement FDFP, CNPS, CMU, activité d'import-export).
@@ -725,7 +725,7 @@ Les adresses exactes de chaque site et page officielle sont à confirmer au mome
 
 ### Prérequis : la fiche client
 
-Pour cibler les bons clients, chaque client doit avoir dans TaskFlow ou dans Donald : régime d'imposition, secteur, effectif salarié, assujettissements (FDFP, CNPS, CMU), import-export oui ou non, et le collaborateur responsable.
+Pour cibler les bons clients, chaque client doit avoir dans TaskFlow ou dans Donalde : régime d'imposition, secteur, effectif salarié, assujettissements (FDFP, CNPS, CMU), import-export oui ou non, et le collaborateur responsable.
 
 ### Prompt n°15 — Veille
 
@@ -745,7 +745,7 @@ Ajoute un module Veille :
 
 ## 16. Mettre à jour routines, projets et objectifs
 
-Tu mets à jour de deux façons : à tout moment, en parlant à Donald, et lors de rendez-vous fixes où elle te pose les bonnes questions. Chaque changement est noté avec sa raison, pour distinguer un ajustement d'un abandon.
+Tu mets à jour de deux façons : à tout moment, en parlant à Donalde, et lors de rendez-vous fixes où elle te pose les bonnes questions. Chaque changement est noté avec sa raison, pour distinguer un ajustement d'un abandon.
 
 ### Trois éléments, trois cycles de vie
 
@@ -762,11 +762,11 @@ Tu mets à jour de deux façons : à tout moment, en parlant à Donald, et lors 
 - « Mets le projet RH Flow en pause. »
 - « La lecture biblique passe de 3h30 à 4h. »
 
-Donald reformule le changement, demande ta confirmation, puis met à jour d'un coup l'agenda (créneaux protégés), les tâches TaskFlow et la ligne de budget concernées.
+Donalde reformule le changement, demande ta confirmation, puis met à jour d'un coup l'agenda (créneaux protégés), les tâches TaskFlow et la ligne de budget concernées.
 
 ### Les rendez-vous de mise à jour
 
-| Quand | Durée | Ce que Donald te demande |
+| Quand | Durée | Ce que Donalde te demande |
 | --- | --- | --- |
 | Chaque soir | 2 minutes | Cocher ce qui est fait, choisir une date pour ce qui est reporté |
 | Chaque samedi, 6h | 30 à 90 minutes | Prochaine action de chaque projet actif, état des chaînes, ajustements de méthode |
@@ -776,7 +776,7 @@ Donald reformule le changement, demande ta confirmation, puis met à jour d'un c
 
 ### Règles qui évitent de retomber dans les travers de 2024
 
-- **Changer de méthode, pas d'objectif** : quand tu modifies un objectif, Donald demande s'il s'agit de la méthode ou du but, et sur quels faits tu t'appuies. Un abandon sans données est signalé au bilan du mois.
+- **Changer de méthode, pas d'objectif** : quand tu modifies un objectif, Donalde demande s'il s'agit de la méthode ou du but, et sur quels faits tu t'appuies. Un abandon sans données est signalé au bilan du mois.
 - **Peu de choses en même temps** : au plus trois projets actifs par domaine, et une seule routine en test à la fois. Les créneaux ne se chevauchent jamais et le planning garde au moins 6 heures de sommeil : le plan 2024 superposait des activités entre 12h et 14h et autour de 8h, et laissait des nuits trop courtes. Un nouveau projet attend en « idée » qu'une place se libère.
 - **Pas de projet sans prochaine action** : un projet actif sans action datée passe en orange.
 - **Tout est historisé** : chaque changement garde la date, l'ancienne valeur, la nouvelle et la raison. Tu peux revoir l'évolution d'un objectif sur l'année.
@@ -799,22 +799,22 @@ Ajoute la gestion des objectifs, projets et routines :
 
 ## 17. Personnel du cabinet : présences, salaires, demandes
 
-Donald fait le point sur l'équipe à partir de GP Flow et de RH Flow, les outils développés par le cabinet. Elle informe, alerte et prépare les réponses ; toute décision RH reste la tienne.
+Donalde fait le point sur l'équipe à partir de GP Flow et de RH Flow, les outils développés par le cabinet. Elle informe, alerte et prépare les réponses ; toute décision RH reste la tienne.
 
 ### Données lues
 
-| Thème | Ce que Donald lit | Source |
+| Thème | Ce que Donalde lit | Source |
 | --- | --- | --- |
 | Présences | Pointages, retards, absences justifiées ou non, congés posés et soldes, permissions | RH Flow |
-| Salaires | Bulletins du mois, éléments variables (heures, primes, retenues, avances), masse salariale, charges CNPS, ITS et FDFP, date de paiement | GP Flow (Donald lui transmet les éléments variables avant la paie) |
+| Salaires | Bulletins du mois, éléments variables (heures, primes, retenues, avances), masse salariale, charges CNPS, ITS et FDFP, date de paiement | GP Flow (Donalde lui transmet les éléments variables avant la paie) |
 | Demandes des employés | Congés, permissions, avances sur salaire, attestations et certificats, réclamations | RH Flow |
 | Dossier du personnel | Contrats, fin de CDD, fin de période d'essai, évaluations | RH Flow |
 
 GP Flow gère la paie ; RH Flow gère les présences, les congés, les dossiers du personnel et les demandes. Après chaque paie validée, les écritures partent dans ComptaFlow et le coût horaire de chaque collaborateur est mis à jour dans TaskFlow (section 20).
 
-### Le point RH dans les rendez-vous de Donald
+### Le point RH dans les rendez-vous de Donalde
 
-| Quand | Ce que Donald présente |
+| Quand | Ce que Donalde présente |
 | --- | --- |
 | Briefing du matin | Absents et retards du jour, demandes en attente de ta réponse |
 | Bilan du soir | Demandes traitées ou non, absences non justifiées |
@@ -835,18 +835,18 @@ GP Flow gère la paie ; RH Flow gère les présences, les congés, les dossiers 
 
 ### Rappels de pointage et motifs d'absence
 
-- Pas de pointage 15 minutes après l'heure prévue : Donald demande au collaborateur s'il s'agit d'un oubli, d'un retard ou d'une absence.
+- Pas de pointage 15 minutes après l'heure prévue : Donalde demande au collaborateur s'il s'agit d'un oubli, d'un retard ou d'une absence.
 - Retard : elle demande le motif et l'enregistre dans RH Flow.
 - Absence : elle demande le motif et un justificatif sous 48 heures ; sans justificatif, l'absence passe en « non justifiée ».
 - Sortie non pointée : rappel en fin de journée.
 - Retards ou oublis répétés (par exemple 3 dans le mois) : signalés avec l'historique.
-- Chaque matin, tu reçois chaque absence avec son motif et l'état du justificatif (reçu, attendu, non fourni). Les motifs ne sont visibles que de toi ; pour une maladie, Donald note seulement « maladie » et la réception du certificat.
+- Chaque matin, tu reçois chaque absence avec son motif et l'état du justificatif (reçu, attendu, non fourni). Les motifs ne sont visibles que de toi ; pour une maladie, Donalde note seulement « maladie » et la réception du certificat.
 - Les rappels passent par la bulle TaskFlow ou WhatsApp, sur un ton courtois. Toute sanction relève de toi.
 
 ### Les demandes des employés
 
-1. L'employé fait sa demande dans la bulle Donald de TaskFlow ; elle est enregistrée dans RH Flow. Délai de réponse proposé : 48 heures ouvrées.
-2. Donald la résume, vérifie le solde de congés, la charge de travail de l'équipe à ces dates et les règles du cabinet, puis te propose une réponse.
+1. L'employé fait sa demande dans la bulle Donalde de TaskFlow ; elle est enregistrée dans RH Flow. Délai de réponse proposé : 48 heures ouvrées.
+2. Donalde la résume, vérifie le solde de congés, la charge de travail de l'équipe à ces dates et les règles du cabinet, puis te propose une réponse.
 3. Tu valides, modifies ou refuses ; la réponse part depuis RH Flow.
 4. Une attestation ou un certificat de travail est préparé au modèle du cabinet et rangé dans le Drive du cabinet (02\_Cabinet interne / RH).
 
@@ -858,7 +858,7 @@ GP Flow gère la paie ; RH Flow gère les présences, les congés, les dossiers 
 
 ### Confidentialité
 
-Les salaires et les dossiers du personnel ne sont visibles que de toi. Les collaborateurs sont informés par écrit que leurs données de présence et de paie sont traitées par Donald, dans le cadre de la charte (section 14) et de la loi n° 2013-450.
+Les salaires et les dossiers du personnel ne sont visibles que de toi. Les collaborateurs sont informés par écrit que leurs données de présence et de paie sont traitées par Donalde, dans le cadre de la charte (section 14) et de la loi n° 2013-450.
 
 ### Connexion à GP Flow et RH Flow
 
@@ -883,23 +883,23 @@ Données de paie visibles par le dirigeant seul.
 
 ## 18. Supervision des collaborateurs et contrôle qualité
 
-Donald est la secrétaire générale du cabinet : elle fait le lien entre la direction, le personnel et les clients, suit les tâches de chacun et garantit le standard d'excellence. Tu ne reçois que les alertes et un résumé, jamais la copie de chaque mail.
+Donalde est la secrétaire générale du cabinet : elle fait le lien entre la direction, le personnel et les clients, suit les tâches de chacun et garantit le standard d'excellence. Tu ne reçois que les alertes et un résumé, jamais la copie de chaque mail.
 
-### Deux portes d'entrée, une seule Donald
+### Deux portes d'entrée, une seule Donalde
 
 | Porte | Pour qui | Ce qu'on y trouve |
 | --- | --- | --- |
-| Ton application Donald | Toi seul | Tout : cabinet, vie personnelle, finances, plan de match |
-| La bulle Donald dans TaskFlow | Chaque collaborateur | Le cabinet uniquement : ses tâches, les consignes, le dépôt des livrables, ses demandes RH |
+| Ton application Donalde | Toi seul | Tout : cabinet, vie personnelle, finances, plan de match |
+| La bulle Donalde dans TaskFlow | Chaque collaborateur | Le cabinet uniquement : ses tâches, les consignes, le dépôt des livrables, ses demandes RH |
 
-Les collaborateurs n'installent rien de nouveau : TaskFlow reste leur seul outil. Une bulle avec l'avatar de Donald, en bas à droite de l'écran, ouvre une discussion écrite ou vocale ; Donald peut aussi l'ouvrir d'elle-même pour une relance ou une nouvelle tâche. Elle ne révèle jamais à un collaborateur une information tirée de ta partie personnelle.
+Les collaborateurs n'installent rien de nouveau : TaskFlow reste leur seul outil. Une bulle avec l'avatar de Donalde, en bas à droite de l'écran, ouvre une discussion écrite ou vocale ; Donalde peut aussi l'ouvrir d'elle-même pour une relance ou une nouvelle tâche. Elle ne révèle jamais à un collaborateur une information tirée de ta partie personnelle.
 
 ### L'assistante de chaque collaborateur
 
-1. Le collaborateur ouvre la bulle : Donald lui explique la tâche, les règles du cabinet qui s'y appliquent et propose un schéma de traitement.
+1. Le collaborateur ouvre la bulle : Donalde lui explique la tâche, les règles du cabinet qui s'y appliquent et propose un schéma de traitement.
 2. Les échanges alimentent le journal du client et TaskFlow, sans saisie en plus.
 3. Ce qui demande ton approbation remonte vers toi, puis repart au collaborateur.
-4. Une fois la tâche exécutée et validée, Donald la clôt dans TaskFlow et relance ce qui reste sans suite.
+4. Une fois la tâche exécutée et validée, Donalde la clôt dans TaskFlow et relance ce qui reste sans suite.
 
 ### Suivi des tâches dans TaskFlow
 
@@ -909,19 +909,19 @@ Les collaborateurs n'installent rien de nouveau : TaskFlow reste leur seul outil
 
 ### Copie des mails chez LWS
 
-Les deux noms de domaine du cabinet sont hébergés chez LWS. On crée une boîte Donald sur chaque domaine, puis on active, sur la boîte de chaque collaborateur, la copie automatique des mails entrants et sortants vers Donald. Le réglage se fait une seule fois par adresse (dix collaborateurs, dix réglages), puis tout est copié sans rien faire de plus ; il faut l'activer pour chaque nouvelle recrue. Chacun garde son adresse, ce qui reste plus clair pour les clients.
+Les deux noms de domaine du cabinet sont hébergés chez LWS. On crée une boîte Donalde sur chaque domaine, puis on active, sur la boîte de chaque collaborateur, la copie automatique des mails entrants et sortants vers Donalde. Le réglage se fait une seule fois par adresse (dix collaborateurs, dix réglages), puis tout est copié sans rien faire de plus ; il faut l'activer pour chaque nouvelle recrue. Chacun garde son adresse, ce qui reste plus clair pour les clients.
 
 ### Contrôle des envois aux clients
 
 - Chaque envoi à un client est rapproché d'une tâche TaskFlow : un envoi sans tâche, ou une tâche sans envoi, déclenche une alerte.
-- Donald note le livrable sur le fond et la forme.
+- Donalde note le livrable sur le fond et la forme.
 - Elle guette la réponse du client ; une demande supplémentaire devient une tâche et le collaborateur est prévenu.
 
 ### Circuit qualité et charte d'excellence
 
-1. Le collaborateur part d'un modèle fourni par Donald.
+1. Le collaborateur part d'un modèle fourni par Donalde.
 2. Il lui soumet son travail dans la bulle.
-3. Donald vérifie le fond (CGI, SYSCOHADA, Code du travail, modèles de référence) et la forme (charte du cabinet), et renvoie ses corrections si besoin.
+3. Donalde vérifie le fond (CGI, SYSCOHADA, Code du travail, modèles de référence) et la forme (charte du cabinet), et renvoie ses corrections si besoin.
 4. Elle prépare le message de transmission au client, que tu valides avant l'envoi.
 
 À construire : la charte d'excellence, c'est-à-dire la liste des livrables types (états financiers, déclarations, lettres RH, rapports mensuels…), avec pour chacun son modèle Word, Excel ou PowerPoint harmonisé et ses points de contrôle, plus le ton des courriers.
@@ -937,7 +937,7 @@ Les deux noms de domaine du cabinet sont hébergés chez LWS. On crée une boît
 | Atteinte des objectifs | 10 % |
 | Comportement | 10 % |
 
-| Période | Ce que Donald produit |
+| Période | Ce que Donalde produit |
 | --- | --- |
 | Chaque mois | Une fiche par collaborateur |
 | Chaque trimestre | Un bilan et les objectifs du trimestre suivant |
@@ -954,7 +954,7 @@ Chaque client a un dossier qui réunit ses documents administratifs, ses documen
 
 ### Rapport mensuel au client
 
-Chaque mois, Donald prépare pour chaque client un rapport des travaux, que tu valides avant l'envoi :
+Chaque mois, Donalde prépare pour chaque client un rapport des travaux, que tu valides avant l'envoi :
 
 - les travaux réalisés par le cabinet sur le dossier ;
 - les pièces manquantes ;
@@ -974,7 +974,7 @@ Une mauvaise note crée une alerte et une tâche à traiter sous 48 heures.
 
 ### Pilotage des services
 
-Chaque service du cabinet a une fiche : missions, objectifs, planning. Donald suit leur exécution, interpelle quand les choses ne sont pas faites correctement et veille à la qualité du travail.
+Chaque service du cabinet a une fiche : missions, objectifs, planning. Donalde suit leur exécution, interpelle quand les choses ne sont pas faites correctement et veille à la qualité du travail.
 
 ## 20. Rentabilité des tâches, recouvrement et règlements
 
@@ -986,13 +986,13 @@ Alertes : tâche facturée sans devis, dépassement de temps, impayé, dossier q
 
 ### Dépenses des tâches personnelles
 
-Une tâche personnelle (famille, église, social, investissements) peut porter une dépense prévue : montant, date, catégorie. Donald en tire l'échéancier du mois, te rappelle chaque échéance et compare le prévu au réalisé. Ces données ne vont jamais dans TaskFlow.
+Une tâche personnelle (famille, église, social, investissements) peut porter une dépense prévue : montant, date, catégorie. Donalde en tire l'échéancier du mois, te rappelle chaque échéance et compare le prévu au réalisé. Ces données ne vont jamais dans TaskFlow.
 
 Règle entre les deux budgets : aucune dépense personnelle n'est imputée au cabinet. Les seuls liens sont ta rémunération versée par le cabinet et, si besoin, les tirages tracés en compte courant (section 10). Deux points à décider : le coût horaire de chaque collaborateur et le montant de ta rémunération mensuelle.
 
 ### État des créances et des dettes (ComptaFlow)
 
-Donald lit dans ComptaFlow les comptes clients (411), fournisseurs (401), personnel (42), organismes sociaux (43) et État (44), avec le lettrage et la trésorerie. Elle y ajoute seulement les factures fournisseurs reçues par mail et pas encore comptabilisées. Circuit : SellFlow envoie les factures dans ComptaFlow, les relevés bancaires et mobile money y sont rapprochés, et un règlement lettré solde la créance et arrête les relances.
+Donalde lit dans ComptaFlow les comptes clients (411), fournisseurs (401), personnel (42), organismes sociaux (43) et État (44), avec le lettrage et la trésorerie. Elle y ajoute seulement les factures fournisseurs reçues par mail et pas encore comptabilisées. Circuit : SellFlow envoie les factures dans ComptaFlow, les relevés bancaires et mobile money y sont rapprochés, et un règlement lettré solde la créance et arrête les relances.
 
 L'état est mis à jour chaque jour : créances par ancienneté (non échues, 1-30, 31-60, 61-90, plus de 90 jours), dettes (salaires, CNPS, ITS, loyer, LWS, internet, partenaires) et prévision de trésorerie à 30, 60 et 90 jours.
 
@@ -1007,11 +1007,11 @@ L'état est mis à jour chaque jour : créances par ancienneté (non échues, 1-
 | 30 jours après | Lettre formelle, validée par toi |
 | 45 jours après | Mise en demeure, validée par toi |
 
-Les relances des clients piliers passent par toi. Une promesse de paiement suspend les relances et Donald suit la date promise. Scénario à valider.
+Les relances des clients piliers passent par toi. Une promesse de paiement suspend les relances et Donalde suit la date promise. Scénario à valider.
 
 ### Plan de règlement des fournisseurs et partenaires
 
-Chaque lundi, Donald propose le plan de la semaine selon quatre priorités : personnel et obligations fiscales et sociales, charges de fonctionnement, partenaires stratégiques, autres fournisseurs. Tu valides ; elle te rappelle chaque paiement et archive le reçu, mais ne paie jamais elle-même. Si la trésorerie prévue ne suffit pas, elle t'alerte et propose des solutions.
+Chaque lundi, Donalde propose le plan de la semaine selon quatre priorités : personnel et obligations fiscales et sociales, charges de fonctionnement, partenaires stratégiques, autres fournisseurs. Tu valides ; elle te rappelle chaque paiement et archive le reçu, mais ne paie jamais elle-même. Si la trésorerie prévue ne suffit pas, elle t'alerte et propose des solutions.
 
 ## 21. Assistance aux réunions
 
@@ -1020,15 +1020,15 @@ Chaque lundi, Donald propose le plan de la semaine selon quatre priorités : per
 3. **Après** : le compte rendu (participants, points abordés, décisions, prochaine réunion) et le plan d'actions (action, personne assignée, date de début, date de fin).
 4. **Validation** : tu corriges si besoin, puis tu valides.
 5. **Mise à jour** : les tâches partent dans TaskFlow et tes actions dans ton planning ; relances du client programmées, proforma préparée dans SellFlow, compte rendu envoyé aux participants. Les actions d'une réunion personnelle (église, famille) vont uniquement dans ton planning.
-6. **Suivi** : Donald relance chaque responsable et fait le point au début de la réunion suivante.
+6. **Suivi** : Donalde relance chaque responsable et fait le point au début de la réunion suivante.
 
 Enregistrement : annoncé en début de réunion, accord noté dans le compte rendu, pause possible ; audio chiffré, accessible à toi seul, supprimé après validation du compte rendu (par exemple sous 30 jours). Obligations de la loi n° 2013-450 à faire vérifier par un conseil.
 
 ## 22. Département formation
 
-Le cabinet a obtenu l'agrément FDFP, mais le département formation manque de structure, de suivi et de planification. Donald l'organise autour de quatre volets.
+Le cabinet a obtenu l'agrément FDFP, mais le département formation manque de structure, de suivi et de planification. Donalde l'organise autour de quatre volets.
 
-| Volet | Fonctionnement | Ce que fait Donald |
+| Volet | Fonctionnement | Ce que fait Donalde |
 | --- | --- | --- |
 | Formations financées par le FDFP | Le cabinet propose et cote des thèmes ; le FDFP les évalue selon sa grille et les cotisations des entreprises, finance une part, l'entreprise complète | Repère les entreprises du portefeuille et hors portefeuille concernées, propose le catalogue, monte et suit les plans de formation et les échéances de dépôt |
 | Formations directes | Une entreprise ou un particulier souscrit à un thème, ou demande un thème sur mesure | Trouve le formateur, prépare la cotation et le budget de déploiement, suit l'inscription et le paiement |
@@ -1043,22 +1043,22 @@ Urgence en cours : dépôt des plans de formation au FDFP avant le 10 décembre 
 
 | Phase | Évolutions |
 | --- | --- |
-| 1. Fondations | API sécurisée pour Donald ; fiche de tâche enrichie (client, type de diligence, échéance, priorité) ; types de diligence ; responsable principal et contributeurs ; droits par profil ; priorités et délais selon la grille du cabinet ; tâches récurrentes ; cloisonnement des données |
-| 2. Circuit de contrôle | Approbation par le dirigeant ; lien avec SellFlow ; journal du client ; notifications au client ; rapprochement des envois et des tâches ; contrôle qualité des livrables ; bulle Donald |
+| 1. Fondations | API sécurisée pour Donalde ; fiche de tâche enrichie (client, type de diligence, échéance, priorité) ; types de diligence ; responsable principal et contributeurs ; droits par profil ; priorités et délais selon la grille du cabinet ; tâches récurrentes ; cloisonnement des données |
+| 2. Circuit de contrôle | Approbation par le dirigeant ; lien avec SellFlow ; journal du client ; notifications au client ; rapprochement des envois et des tâches ; contrôle qualité des livrables ; bulle Donalde |
 | 3. Pilotage | Indicateurs de réactivité ; rapports ; évaluation du personnel ; enquête de satisfaction ; valeur financière des tâches (facturation, temps, coût, marge) ; type « incident client » |
 
-Autres applications : ComptaFlow doit donner à Donald un accès en lecture et produire une balance âgée clients et fournisseurs ; les factures doivent passer automatiquement de SellFlow à ComptaFlow. L'ordre des phases est une proposition, à ajuster selon ce qui existe déjà.
+Autres applications : ComptaFlow doit donner à Donalde un accès en lecture et produire une balance âgée clients et fournisseurs ; les factures doivent passer automatiquement de SellFlow à ComptaFlow. L'ordre des phases est une proposition, à ajuster selon ce qui existe déjà.
 
 ## 24. Architecture technique (suite Flow, Laravel, LWS)
 
-On ne réécrit pas la suite Flow : on ajoute une application Laravel, le noyau Donald, qui communique avec chaque application par API.
+On ne réécrit pas la suite Flow : on ajoute une application Laravel, le noyau Donalde, qui communique avec chaque application par API.
 
 | Brique | Rôle |
 | --- | --- |
-| Noyau Donald (Laravel, MySQL) | Reçoit les messages, appelle Claude, exécute les actions, garde un journal d'audit de tout ce qu'il fait |
+| Noyau Donalde (Laravel, MySQL) | Reçoit les messages, appelle Claude, exécute les actions, garde un journal d'audit de tout ce qu'il fait |
 | API dans chaque application Flow | TaskFlow, SellFlow, ComptaFlow, RH Flow, GP Flow et Legal Flow reçoivent des routes API protégées par Laravel Sanctum, avec des droits limités |
 | API Claude avec des outils | Chaque action (créer une tâche, rédiger une relance, lire un solde client…) est un outil ; Claude choisit, Laravel vérifie les droits puis exécute ou met en attente de ta validation |
-| Mails | Le noyau lit les boîtes Donald chez LWS en IMAP toutes les 5 minutes |
+| Mails | Le noyau lit les boîtes Donalde chez LWS en IMAP toutes les 5 minutes |
 | WhatsApp | WhatsApp Business Platform de Meta, avec un webhook vers Laravel ; vérifier si le numéro du cabinet peut y être rattaché, sinon un numéro dédié |
 | Voix et réunions | Un service de transcription en français et un service de synthèse vocale |
 | Ton application | Application web installable (PWA) sur téléphone, tablette et ordinateur |
@@ -1078,7 +1078,7 @@ Hébergement : les applications Flow peuvent rester où elles sont. Le noyau a b
 | 5 | Voix, réunions et WhatsApp |
 | 6 | Pilotage : formation, évaluations, rapports mensuels aux clients |
 
-Au début, Donald propose sans agir ; elle gagne en autonomie lot par lot. Chaque lot passe par un environnement de test avant la production.
+Au début, Donalde propose sans agir ; elle gagne en autonomie lot par lot. Chaque lot passe par un environnement de test avant la production.
 
 ### Travailler avec Claude Code
 
@@ -1088,7 +1088,7 @@ Au début, Donald propose sans agir ; elle gagne en autonomie lot par lot. Chaqu
 4. Demander un seul lot à la fois, en commençant par le lot 0 : faire proposer un plan, le valider, puis laisser coder.
 5. Tester, corriger, puis passer au lot suivant.
 
-Restent à faire par l'équipe : ouvrir le VPS, la clé API Claude, la vérification Meta pour WhatsApp, les boîtes Donald et les copies LWS, le service de transcription ; trancher les choix du cahier ; tester sur de vraies données ; relire la sécurité avant la production.
+Restent à faire par l'équipe : ouvrir le VPS, la clé API Claude, la vérification Meta pour WhatsApp, les boîtes Donalde et les copies LWS, le service de transcription ; trancher les choix du cahier ; tester sur de vraies données ; relire la sécurité avant la production.
 
 Informations à fournir pour démarrer : les versions de Laravel et de PHP de TaskFlow, et si les applications Flow partagent une base de données ou en ont chacune une.
 

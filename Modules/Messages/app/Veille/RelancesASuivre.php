@@ -14,7 +14,7 @@ use Modules\Messages\Enums\StatutEnvoi;
 use Modules\Messages\Models\Envoi;
 
 /**
- * E-mails envoyés par Donald qui attendaient une réponse et n'en ont pas reçu :
+ * E-mails envoyés par Donalde qui attendaient une réponse et n'en ont pas reçu :
  * elle propose la relance, déjà rédigée. Comme tout e-mail à un tiers, elle ne
  * part qu'après validation sur la page Envois.
  */

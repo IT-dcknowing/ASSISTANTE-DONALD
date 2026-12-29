@@ -1,4 +1,4 @@
-# Rapport des configurations effectuées (Google Cloud, Donald & Infobip)
+# Rapport des configurations effectuées (Google Cloud, Donalde & Infobip)
 
 ## 1. Google Cloud Console (`assistante-donald`)
 URL ouverte : `https://console.cloud.google.com/auth/audience?project=assistante-donald`
@@ -31,7 +31,7 @@ URL ouverte : `https://console.cloud.google.com/auth/clients?project=assistante-
 
 ---
 
-## 2. Plateforme Donald (`https://donald.dc-knowing.com`)
+## 2. Plateforme Donalde (`https://donald.dc-knowing.com`)
 
 ### A. Clés et connexions › 3. Google (`?section=google`)
 - **Google Agenda** :
@@ -54,7 +54,7 @@ URL ouverte : `https://console.cloud.google.com/auth/clients?project=assistante-
 
 ### C. État des services (`/connexions`)
 - **Cerveau Claude** : Connecté
-- **Voix de Donald (ElevenLabs)** : Connecté
+- **Voix de Donalde (ElevenLabs)** : Connecté
 - **WhatsApp** : Connecté
 - **E-mail** : Connecté
 - **Google Agenda** : En attente du clic sur « Connecter un Google Agenda en 1 clic » après `git pull` sur le serveur.

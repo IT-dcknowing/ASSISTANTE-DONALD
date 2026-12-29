@@ -42,7 +42,7 @@
 
         @if($aValider->isNotEmpty())
             <section class="carte mb-6 border-or">
-                <div class="p-5 border-b border-trait flex items-center gap-2"><span class="badge b-or">{{ $aValider->count() }}</span><h2 class="text-lg">Proposés par Donald, à valider</h2></div>
+                <div class="p-5 border-b border-trait flex items-center gap-2"><span class="badge b-or">{{ $aValider->count() }}</span><h2 class="text-lg">Proposés par Donalde, à valider</h2></div>
                 @foreach($aValider as $m)
                     <div class="ligne">
                         <span class="flex-1 min-w-0"><b>{{ $m->tiers ?? $m->poste }}</b> <span class="muted text-sm">· {{ $m->compte->libelle }} · {{ $m->poste }} · {{ $m->date->format('d/m') }}</span></span>
@@ -92,7 +92,7 @@
         <section class="carte overflow-x-auto">
             <div class="p-5 border-b border-trait"><p class="micro">Journal</p><h2 class="text-lg mt-1">Mouvements de la période</h2></div>
             @if($mouvements->isEmpty())
-                <x-core::vide icone="finances" texte="Aucun mouvement. Dites à Donald : « J'ai payé 25 000 de carburant en caisse »." />
+                <x-core::vide icone="finances" texte="Aucun mouvement. Dites à Donalde : « J'ai payé 25 000 de carburant en caisse »." />
             @else
                 <table class="tableau">
                     <thead><tr><th>Date</th><th>Compte</th><th>Tiers / poste</th><th>Nature</th><th class="text-right">Montant</th><th></th></tr></thead>

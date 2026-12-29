@@ -26,7 +26,7 @@ class AnalyseMemoireTest extends TestCase
         $this->artisan('donald:notifications:verifier')->assertSuccessful();
 
         $notification = $proprietaire->notifications()->sole();
-        $this->assertSame('Analyse proactive · Mémoire Donald', $notification->data['titre']);
+        $this->assertSame('Analyse proactive · Mémoire Donalde', $notification->data['titre']);
         $this->assertStringContainsString('Loyer du local', $notification->data['resume']);
         $this->assertSame(route('memoire.index'), $notification->data['lien']);
     }

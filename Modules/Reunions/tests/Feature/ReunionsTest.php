@@ -325,7 +325,7 @@ class ReunionsTest extends TestCase
         $this->assertTrue(AuditLog::query()->where('action', 'reunion.demande_donald')->exists());
 
         $this->post(route('reunions.demander', $reunion), ['demande' => ''])->assertSessionHasErrors('demande');
-        $this->get(route('reunions.show', $reunion))->assertSee('Demander à Donald de travailler sur cette réunion');
+        $this->get(route('reunions.show', $reunion))->assertSee('Demander à Donalde de travailler sur cette réunion');
     }
 
     public function test_donald_lit_une_reunion_precise_avec_sa_transcription(): void

@@ -15,7 +15,7 @@ use Throwable;
 
 /**
  * Veille proactive autonome sur la Mémoire IA :
- * s'il n'y a rien en mémoire, Donald ne dit rien ; dès que de nouvelles données
+ * s'il n'y a rien en mémoire, Donalde ne dit rien ; dès que de nouvelles données
  * apparaissent, elle analyse urgences, échéances et propositions et notifie le propriétaire.
  */
 class AnalyseProactive
@@ -53,7 +53,7 @@ class AnalyseProactive
         }
 
         $proprietaire->notify(new RappelAutonomeNotification(
-            titre: 'Analyse proactive · Mémoire Donald',
+            titre: 'Analyse proactive · Mémoire Donalde',
             message: $synthese,
             categorie: 'memoire',
             lien: route('memoire.index'),
@@ -80,7 +80,7 @@ class AnalyseProactive
                 $reponse = $this->moteur->repondre(
                     conversation: new Conversation(['canal' => 'veille']),
                     message: $extrait,
-                    consigne: "Tu es Donald, assistante de direction proactive du cabinet DC-KNOWING. Analyse ces éléments injectés en mémoire et rédige 3 points très concrets : urgences détectées, échéances proches ou dépassées, et actions proposées. Sois directe, sans blabla. S'il n'y a rien d'actionnable, réponds uniquement : RAS.",
+                    consigne: "Tu es Donalde, assistante de direction proactive du cabinet DC-KNOWING. Analyse ces éléments injectés en mémoire et rédige 3 points très concrets : urgences détectées, échéances proches ou dépassées, et actions proposées. Sois directe, sans blabla. S'il n'y a rien d'actionnable, réponds uniquement : RAS.",
                 );
                 $texte = trim((string) $reponse->texte);
                 if ($texte !== '' && strtoupper($texte) !== 'RAS') {

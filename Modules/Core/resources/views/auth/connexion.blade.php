@@ -1,6 +1,6 @@
 <x-core::layouts.auth titre="Connexion">
     <p class="micro text-or-brun">Accès réservé</p>
-    <h2 class="text-2xl mt-2">Connexion à <span class="script text-4xl font-normal align-middle">Donald</span></h2>
+    <h2 class="text-2xl mt-2">Connexion à <span class="script text-4xl font-normal align-middle">Donalde</span></h2>
     <p class="muted text-sm mt-1">Saisissez vos identifiants pour retrouver votre journée.</p>
 
     <form method="POST" action="{{ route('core.connexion') }}" class="mt-6 flex flex-col gap-4">

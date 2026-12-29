@@ -10,7 +10,7 @@ use Throwable;
 
 /**
  * Registre des points à suivre : chaque module y déclare sa source, Core les
- * rassemble pour l'écran « À suivre », les rappels, les rituels et Donald.
+ * rassemble pour l'écran « À suivre », les rappels, les rituels et Donalde.
  */
 class Veilles
 {

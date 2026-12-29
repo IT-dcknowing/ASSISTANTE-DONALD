@@ -8,7 +8,7 @@ use Modules\Integrations\Services\ClientGoogleDrive;
 use Throwable;
 
 /**
- * Permet à Donald de consulter et classer des documents dans les Google Drives connectés.
+ * Permet à Donalde de consulter et classer des documents dans les Google Drives connectés.
  */
 class GoogleDriveOutil implements OutilDonalde
 {

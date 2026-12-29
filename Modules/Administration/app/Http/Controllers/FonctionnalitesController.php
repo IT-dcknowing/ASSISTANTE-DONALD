@@ -21,7 +21,7 @@ class FonctionnalitesController extends Controller
     private const DESCRIPTIONS = [
         'Core' => 'Socle : connexion, sécurité, navigation, journal.',
         'Administration' => 'Cette console : clés, configuration, surveillance.',
-        'Assistant' => 'Discussion avec Donald, moteur IA et voix.',
+        'Assistant' => 'Discussion avec Donalde, moteur IA et voix.',
         'Taches' => 'Tâches et engagements par pôle.',
         'Agenda' => 'Rendez-vous, créneaux protégés, synchronisation du calendrier.',
         'Rituels' => 'Briefing du matin, relances, rapport du soir.',
@@ -33,8 +33,8 @@ class FonctionnalitesController extends Controller
         'Mobile' => 'API et application Android.',
         'Courriels' => 'Relève et résumé de la boîte mail de l’administrateur.',
         'Reunions' => 'Assistance aux réunions et comptes rendus.',
-        'Travaux' => 'Travaux longs de Donald en mode agent : analyses, rapports et fichiers.',
-        'Messages' => 'E-mails rédigés par Donald pour les correspondants, envoyés après validation du propriétaire.',
+        'Travaux' => 'Travaux longs de Donalde en mode agent : analyses, rapports et fichiers.',
+        'Messages' => 'E-mails rédigés par Donalde pour les correspondants, envoyés après validation du propriétaire.',
     ];
 
     public function index(): View

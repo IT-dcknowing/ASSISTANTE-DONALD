@@ -1,8 +1,8 @@
-# Donald — Plan détaillé de réalisation
+# Donalde — Plan détaillé de réalisation
 
 Référence : [cahier des charges](cahier-des-charges.md). Ce plan dit ce qui est **livré dans ce dépôt (V1)**, ce qui reste **à brancher** (clés, comptes) et ce qui vient **ensuite (V2, V3)**.
 
-Règle d'or appliquée partout : **Donald propose, vous validez.** Elle n'écrit jamais d'elle-même à un tiers et n'engage aucune dépense : un message (WhatsApp, SMS, mail) ne part que sur votre ordre ou votre « oui » ; un mouvement d'argent qu'elle saisit reste « à valider ».
+Règle d'or appliquée partout : **Donalde propose, vous validez.** Elle n'écrit jamais d'elle-même à un tiers et n'engage aucune dépense : un message (WhatsApp, SMS, mail) ne part que sur votre ordre ou votre « oui » ; un mouvement d'argent qu'elle saisit reste « à valider ».
 
 ---
 
@@ -40,7 +40,7 @@ Désactiver un module dans `modules_statuses.json` retire proprement son menu, s
 - **en un seul rappel groupé**, à deux heures réglables (10h et 15h), pour ce qui traîne ; trois rappels au plus par point, puis il reste listé sans être répété ;
 - jamais pour un point réglé, reporté ou mis de côté.
 
-| Domaine | Ce que Donald remarque | Prochaine étape proposée |
+| Domaine | Ce que Donalde remarque | Prochaine étape proposée |
 | --- | --- | --- |
 | Mail | Chaque nouveau message, annoncé une fois avec expéditeur, date et heure de réception, échéance et explication (hors infolettres ; entre 7h et 21h, urgences à toute heure) ; échéance rappelée la veille et le jour même (trois jours avant si urgent) ; demande sans échéance restée sans réponse après 48 h (24 h si urgent) ; boîte qui ne se relève plus ; e-mail préparé non envoyé | Tâche, rendez-vous ou réponse prête à relire |
 | Tâches | En retard ; « en attente » sans nouvelles depuis 7 jours | Reporter, abandonner, relancer |
@@ -57,7 +57,7 @@ Rien n'est exécuté sans un clic sur l'écran ou un ordre dans la discussion (`
 
 ## 2. Modules livrés (V1)
 
-| Module | Contenu | Outils Donald |
+| Module | Contenu | Outils Donalde |
 | --- | --- | --- |
 | **Core** | Connexion, écran Aujourd'hui, Réglages (heures des rituels, seuils), notifications, journal d'audit, design or/blanc/noir | — |
 | **Taches** | Tâches des 9 pôles, priorités à feux, report, « parole tenue » sur 7 jours | `creer_tache`, `lister_taches`, `mettre_a_jour_tache` |
@@ -97,10 +97,10 @@ En production, une seule tâche cron : `* * * * * cd /chemin && php artisan sche
 
 | Brancher | Variables | Effet |
 | --- | --- | --- |
-| Cerveau Claude | `ANTHROPIC_API_KEY` | Donald comprend, range, rédige. Sans clé : saisie manuelle uniquement |
+| Cerveau Claude | `ANTHROPIC_API_KEY` | Donalde comprend, range, rédige. Sans clé : saisie manuelle uniquement |
 | Voix clonée | `ELEVENLABS_API_KEY` puis `php artisan donalde:voix:cloner` → `ELEVENLABS_VOICE_ID` | La voix de référence est dans `Modules/Assistant/resources/voix/`. **Cloner une voix exige le consentement écrit de la personne enregistrée.** |
 | Google Agenda | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `GOOGLE_CALENDAR_*` | Synchro des rendez-vous par pôle |
-| WhatsApp | `WHATSAPP_*` ; webhook `https://votre-domaine/passerelle/webhooks/whatsapp (préfixe DONALDE_CHEMIN_API)` | Parler à Donald depuis WhatsApp |
+| WhatsApp | `WHATSAPP_*` ; webhook `https://votre-domaine/passerelle/webhooks/whatsapp (préfixe DONALDE_CHEMIN_API)` | Parler à Donalde depuis WhatsApp |
 | TaskFlow | `TASKFLOW_URL`, `TASKFLOW_TOKEN` (Sanctum, lecture seule) | Dossiers du cabinet dans les briefings |
 | E-mail | `MAIL_*` (SMTP LWS) | Briefings par mail |
 
@@ -117,7 +117,7 @@ Clé API Claude avec plafond mensuel, compte ElevenLabs, projet Google Cloud (AP
 Déploiement sur le VPS (Nginx, PHP 8.3, MySQL, Supervisor pour la file, cron), sauvegardes quotidiennes de la base, création du compte, saisie des 4 soldes d'ouverture, des routines et des projets actifs.
 
 ### Phase 2 — Rodage (2 semaines)
-Utilisation réelle, réglage des heures et des consignes, relecture du journal d'audit. Donald reste en « propose, vous validez ».
+Utilisation réelle, réglage des heures et des consignes, relecture du journal d'audit. Donalde reste en « propose, vous validez ».
 
 ### Phase 3 — V2 (2 à 3 semaines)
 | Lot | Contenu |
@@ -125,22 +125,22 @@ Utilisation réelle, réglage des heures et des consignes, relecture du journal 
 | WhatsApp coexistence | Numéro WhatsApp Business relié à l'API (cahier §12), modèles de messages approuvés pour les relances hors 24h |
 | Mails | ✅ Lecture IMAP toutes les 10 min, documents joints compris, tri par échéance, explication, annonce de chaque message, rappels et propositions |
 | Pièces jointes et archives | Classement Drive (cahier §11, §13), pièces à joindre et à envoyer |
-| TaskFlow | Bulle Donald dans TaskFlow, écriture après une semaine de lecture seule |
+| TaskFlow | Bulle Donalde dans TaskFlow, écriture après une semaine de lecture seule |
 | Mémoire | Base de connaissances (procédures, contacts clés, préférences) |
 
 ### Phase 4 — V3, le cabinet (lots du cahier §24)
 Communications et alertes clients (§14), veille réglementaire (§15), personnel et paie via RH Flow / GP Flow (§17), contrôle qualité (§18), rapport mensuel client (§19), rentabilité et recouvrement (§20), assistance aux réunions avec transcription (§21), formation (§22).
 
 ### Application mobile Android
-API v1 prête (module Mobile, voir [API-MOBILE.md](API-MOBILE.md)) : jetons d'appareil avec double authentification, journée, tâches, agenda, trésorerie, clients et missions, Donald. L'APK est déposé par le super administrateur et téléchargeable par lien (`/application`) ; l'application vérifie les mises à jour via `/version`. Notifications push : clés Firebase dans Administration › Connexions. La PWA reste installable depuis le navigateur.
+API v1 prête (module Mobile, voir [API-MOBILE.md](API-MOBILE.md)) : jetons d'appareil avec double authentification, journée, tâches, agenda, trésorerie, clients et missions, Donalde. L'APK est déposé par le super administrateur et téléchargeable par lien (`/application`) ; l'application vérifie les mises à jour via `/version`. Notifications push : clés Firebase dans Administration › Connexions. La PWA reste installable depuis le navigateur.
 
 ---
 
 ## 5. Limites assumées
 
-- **Facebook, TikTok, Instagram** : leurs API ne donnent pas accès aux messages privés d'un compte personnel. Donald prépare publications et réponses ; vous publiez.
-- **WhatsApp personnel** : illisible par API. Donald lui écrit depuis le numéro API (fenêtre de 24 h, sinon modèle approuvé) ; le numéro Business du cabinet pourra être raccordé par coexistence.
-- Donald ne voit pas ce que vous faites en continu : elle relance à heures fixes et se met à jour avec vos réponses.
+- **Facebook, TikTok, Instagram** : leurs API ne donnent pas accès aux messages privés d'un compte personnel. Donalde prépare publications et réponses ; vous publiez.
+- **WhatsApp personnel** : illisible par API. Donalde lui écrit depuis le numéro API (fenêtre de 24 h, sinon modèle approuvé) ; le numéro Business du cabinet pourra être raccordé par coexistence.
+- Donalde ne voit pas ce que vous faites en continu : elle relance à heures fixes et se met à jour avec vos réponses.
 
 ## 6. Sécurité et coûts
 

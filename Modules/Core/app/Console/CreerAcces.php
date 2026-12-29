@@ -21,7 +21,7 @@ class CreerAcces extends Command
         {--reinitialiser : Remplace aussi le mot de passe des comptes existants}
         {--auto : Lancement après migration : ne fait rien si aucun accès n\'est renseigné}';
 
-    protected $description = 'Crée les accès super administrateur et administrateur de Donald';
+    protected $description = 'Crée les accès super administrateur et administrateur de Donalde';
 
     public function handle(): int
     {

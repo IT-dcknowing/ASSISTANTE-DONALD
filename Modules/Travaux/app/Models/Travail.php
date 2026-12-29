@@ -12,7 +12,7 @@ use Modules\Travaux\Database\Factories\TravailFactory;
 use Modules\Travaux\Enums\StatutTravail;
 
 /**
- * Un travail long confié à Donald (agent Claude) : consigne, fichiers déposés,
+ * Un travail long confié à Donalde (agent Claude) : consigne, fichiers déposés,
  * avancement, réponse finale et fichiers produits.
  *
  * @property int $id

@@ -88,7 +88,7 @@ class ConduiteTravail
             'recherche_web' => $rechercheWeb,
             'activite_at' => now(),
         ]);
-        $travail->noterEtape('debut', 'Travail confié à Donald'.($fichiers === [] ? '.' : ' avec '.count($fichiers).' fichier(s).'));
+        $travail->noterEtape('debut', 'Travail confié à Donalde'.($fichiers === [] ? '.' : ' avec '.count($fichiers).' fichier(s).'));
         $travail->save();
     }
 
@@ -164,7 +164,7 @@ class ConduiteTravail
                 $travail->noterEtape('outil', self::libelleOutil($nom, $evenement['entree'] ?? []));
                 if (($evenement['permission'] ?? null) === 'ask') {
                     $this->moteur->refuserOutil($session, $evenement['id'], 'Personne ne peut valider cette action pendant le travail : poursuis sans elle ou explique ce qui manque dans ta réponse.');
-                    $travail->noterEtape('info', 'Action non validée automatiquement : Donald poursuit autrement.');
+                    $travail->noterEtape('info', 'Action non validée automatiquement : Donalde poursuit autrement.');
                 }
                 break;
 
@@ -178,7 +178,7 @@ class ConduiteTravail
                 $execution = $this->contexte->horsDiscussion(fn (): array => $this->executeur->executer($nom, $evenement['entree'] ?? []));
                 $this->moteur->repondreOutil($session, $evenement['id'], $execution['resultat'], $execution['erreur']);
                 $trace = ExecuteurOutils::trace($nom, $execution);
-                $travail->noterEtape('application', 'Donald utilise l’application ('.str_replace('_', ' ', $nom).')'.($trace['resume'] ? ' : '.$trace['resume'] : '.'));
+                $travail->noterEtape('application', 'Donalde utilise l’application ('.str_replace('_', ' ', $nom).')'.($trace['resume'] ? ' : '.$trace['resume'] : '.'));
                 break;
 
             case 'agent.thread_context_compacted':
@@ -195,7 +195,7 @@ class ConduiteTravail
                     'requires_action' => null,
                     'end_turn' => ['statut' => StatutTravail::Termine, 'erreur' => null],
                     'budget_reached' => ['statut' => StatutTravail::Termine, 'erreur' => 'Plafond de dépense atteint : le travail a été arrêté avant la fin. Les fichiers déjà produits sont joints.'],
-                    'refusal' => ['statut' => StatutTravail::Echec, 'erreur' => 'Donald a refusé cette demande.'],
+                    'refusal' => ['statut' => StatutTravail::Echec, 'erreur' => 'Donalde a refusé cette demande.'],
                     default => ['statut' => StatutTravail::Echec, 'erreur' => $travail->erreur ?? 'Le service n’a pas pu terminer le travail.'],
                 };
 

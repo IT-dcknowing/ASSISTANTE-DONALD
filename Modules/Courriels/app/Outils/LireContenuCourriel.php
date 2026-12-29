@@ -11,7 +11,7 @@ use Modules\Courriels\Support\DocumentJoint;
 
 /**
  * Contenu d'un courriel, rapporté par le lecteur sans outils : le texte brut
- * du message n'entre jamais dans la discussion, où Donald dispose d'outils.
+ * du message n'entre jamais dans la discussion, où Donalde dispose d'outils.
  */
 class LireContenuCourriel implements OutilDonalde
 {

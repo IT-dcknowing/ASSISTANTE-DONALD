@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Le super administrateur gère la plateforme (clés, configuration,
  * surveillance) : il n'entre pas dans l'application de l'administrateur
- * (tâches, agenda, finances, discussion avec Donald…). Toute page de
+ * (tâches, agenda, finances, discussion avec Donalde…). Toute page de
  * l'application le renvoie vers la console.
  */
 class SeparerLesEspaces

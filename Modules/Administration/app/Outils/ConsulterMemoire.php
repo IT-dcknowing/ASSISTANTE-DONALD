@@ -8,7 +8,7 @@ use Modules\Administration\Services\DepotMemoire;
 use Modules\Core\Contracts\OutilDonalde;
 
 /**
- * Permet à Donald de consulter la mémoire injectée dans la console Super Admin
+ * Permet à Donalde de consulter la mémoire injectée dans la console Super Admin
  * (comptes WhatsApp, clients, église, sorties, etc.) sans mélanger les sources.
  */
 class ConsulterMemoire implements OutilDonalde

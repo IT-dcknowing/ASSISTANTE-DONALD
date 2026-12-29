@@ -14,7 +14,7 @@
         <aside class="carte p-5 flex flex-col gap-3">
             <p class="micro">Agir</p>
             <a href="{{ route('taches.index', ['vue' => 'jour']) }}" class="btn btn-blanc"><x-core::icone nom="tache" /> Mettre à jour les tâches</a>
-            <a href="{{ route('assistant.index') }}" class="btn btn-or"><x-core::icone nom="micro" /> En parler à Donald</a>
+            <a href="{{ route('assistant.index') }}" class="btn btn-or"><x-core::icone nom="micro" /> En parler à Donalde</a>
         </aside>
     </div>
 </x-core::layouts.app>

@@ -5,7 +5,7 @@ namespace Modules\Core\Notifications;
 use Illuminate\Notifications\Notification;
 
 /**
- * Alerte ou rappel que Donald adresse de lui-même au propriétaire : cloche de
+ * Alerte ou rappel que Donalde adresse de lui-même au propriétaire : cloche de
  * l'application (d'où elle part sur ses appareils, voir le service Alertes), et
  * son WhatsApp si le canal est activé (core.rappels.canaux).
  */

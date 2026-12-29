@@ -4,7 +4,7 @@ return [
     'name' => 'Travaux',
 
     /*
-    | Travaux longs confiés à Donald (Claude Managed Agents) : analyse de gros
+    | Travaux longs confiés à Donalde (Claude Managed Agents) : analyse de gros
     | fichiers, rapports Word, Excel, PowerPoint, PDF, CSV, graphiques, recherche
     | web. « actif », « recherche_web », « duree_max_minutes » et « budget_usd »
     | se règlent aussi dans la console d'administration (oui / non, nombres).

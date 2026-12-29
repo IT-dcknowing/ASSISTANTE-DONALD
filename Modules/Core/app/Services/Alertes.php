@@ -173,7 +173,7 @@ class Alertes
     }
 
     /**
-     * L'appareil n'ouvre que des pages de Donald : il reçoit un chemin, jamais une adresse complète.
+     * L'appareil n'ouvre que des pages de Donalde : il reçoit un chemin, jamais une adresse complète.
      */
     private static function chemin(string $lien): string
     {

@@ -11,7 +11,7 @@ class LancerRituel extends Command
         {type : briefing | relance | rapport | preparation}
         {--sans-notification : Produit le rapport sans l\'envoyer}';
 
-    protected $description = 'Produit un rituel de Donald (briefing 7h, relances, rapport 18h30, préparation 21h)';
+    protected $description = 'Produit un rituel de Donalde (briefing 7h, relances, rapport 18h30, préparation 21h)';
 
     public function handle(Rituel $rituel): int
     {

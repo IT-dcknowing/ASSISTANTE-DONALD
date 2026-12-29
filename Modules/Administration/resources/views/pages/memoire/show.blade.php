@@ -49,7 +49,7 @@
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="badge b-noir font-mono">{{ $entree->identifiant }}</span>
                                 @if($entree->source)<span class="badge b-or">{{ $entree->source }}</span>@endif
-                                <span class="badge {{ $entree->actif ? 'b-ok' : 'b-neutre' }}">{{ $entree->actif ? 'Active pour Donald' : 'En pause' }}</span>
+                                <span class="badge {{ $entree->actif ? 'b-ok' : 'b-neutre' }}">{{ $entree->actif ? 'Active pour Donalde' : 'En pause' }}</span>
                             </div>
                             <h3 class="text-base font-bold m-0 mt-1">{{ $entree->titre }}</h3>
                         </div>
@@ -84,7 +84,7 @@
                         <div class="flex items-center justify-between gap-3">
                             <label class="flex items-center gap-2 text-sm">
                                 <input type="checkbox" name="actif" value="1" class="accent-black" @checked($entree->actif)>
-                                Visible par Donald
+                                Visible par Donalde
                             </label>
                             <button class="btn btn-noir btn-sm">Enregistrer les modifications</button>
                         </div>

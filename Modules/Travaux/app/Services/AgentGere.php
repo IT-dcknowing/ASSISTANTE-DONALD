@@ -196,7 +196,7 @@ class AgentGere implements MoteurAgent
                 $actuel = $agents->retrieve($enregistre['id']);
                 $agent = $agents->update($enregistre['id'], ...$parametres + ['version' => $actuel->version]);
             } else {
-                $agent = $agents->create(...$parametres + ['name' => 'Donald – travaux'.($rechercheWeb ? ' (web)' : '')]);
+                $agent = $agents->create(...$parametres + ['name' => 'Donalde – travaux'.($rechercheWeb ? ' (web)' : '')]);
             }
 
             Setting::ecrire($cle, ['id' => $agent->id, 'version' => $agent->version, 'signature' => $signature]);

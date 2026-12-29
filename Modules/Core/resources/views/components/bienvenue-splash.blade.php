@@ -126,7 +126,7 @@
 <div id="donald-splash-web" hidden aria-hidden="true">
     <div aria-hidden="true"></div>
     <div class="donald-splash-centre">
-        <div id="donald-splash-mot" class="donald-splash-mot">Donald</div>
+        <div id="donald-splash-mot" class="donald-splash-mot">Donalde</div>
         <canvas id="donald-splash-onde" class="donald-splash-onde" width="720" height="112"></canvas>
         <p class="donald-splash-sous-titre">Assistante Générale · Cabinet DC-KNOWING</p>
     </div>

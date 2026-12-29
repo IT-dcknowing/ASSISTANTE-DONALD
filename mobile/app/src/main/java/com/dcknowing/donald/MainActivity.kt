@@ -227,7 +227,7 @@ class MainActivity : ComponentActivity() {
                             verticalArrangement = Arrangement.Center,
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Text("Donald", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = NoirDonald)
+                            Text("Donalde", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = NoirDonald)
                             Spacer(Modifier.height(8.dp))
                             Text("Connexion Internet indisponible pour joindre $URL_DONALD", color = GrisTexte)
                             Spacer(Modifier.height(20.dp))

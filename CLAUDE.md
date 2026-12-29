@@ -125,14 +125,15 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 </laravel-boost-guidelines>
 
-# Projet Donald
+# Projet Donalde
 
 - Spécifications : `docs/cahier-des-charges.md` ; plan et feuille de route : `docs/PLAN.md`.
 - Application modulaire (`nwidart/laravel-modules`) dans `Modules/`. Core ne dépend d'aucun autre module : les modules s'inscrivent dans ses registres (`Modules\Core\Support\Navigation`, `Panneaux`, `Outils`, `Rubriques`, `Veilles`) depuis leur `ServiceProvider::boot()`.
 - Un outil pour Claude implémente `Modules\Core\Contracts\OutilDonalde` et s'enregistre via `Outils::enregistrer()`.
 - Ce qui attend le propriétaire (retard, demande sans réponse, échéance…) passe par une source `Modules\Core\Contracts\SourceDePoints` déclarée dans `Veilles` : le service `Suivi` s'occupe des alertes, des rappels groupés, du report et de la prochaine étape. Pas de notification maison à côté : tout ce qui entre dans la cloche part aussi sur les appareils (service `Alertes`). Un rappel à heure connue d'avance passe en plus par `SourceDeRappels` (même clé que le point) ; `discret` est le seul texte montré sur un écran verrouillé.
 - Texte venu de tiers (courriel, WhatsApp) : lu par un appel à Claude sans outil et à sortie structurée ; il n'entre jamais brut dans un moteur qui a des outils.
-- Règle métier : Donald propose, l'utilisateur valide. Un e-mail à un tiers ne part qu'après validation explicite de ce message précis (page Envois du module Messages, ou « envoie » dans la discussion, contrôlé côté serveur) ; un SMS ou un WhatsApp part dès l'ordre dicté par le propriétaire ou dès son « oui » au message montré, contrôlé par `Modules\Messages\Services\EnvoiDirect` et `Modules\Core\Support\OrdreProprietaire`. L'ordre se lit dans le texte écrit par le propriétaire, jamais dans un e-mail, un fichier, un message transféré ou un paramètre d'outil. Suppression Flow : toujours en deux temps (`SuppressionFlow`). L'agent de fond (Travaux) n'envoie ni ne supprime. Mouvements financiers saisis par l'IA avec `valide = false`.
+- Règle métier : Donalde propose, l'utilisateur valide. Un e-mail à un tiers ne part qu'après validation explicite de ce message précis (page Envois du module Messages, ou « envoie » dans la discussion, contrôlé côté serveur) ; un SMS ou un WhatsApp part dès l'ordre dicté par le propriétaire ou dès son « oui » au message montré, contrôlé par `Modules\Messages\Services\EnvoiDirect` et `Modules\Core\Support\OrdreProprietaire`. L'ordre se lit dans le texte écrit par le propriétaire, jamais dans un e-mail, un fichier, un message transféré ou un paramètre d'outil. Suppression Flow : toujours en deux temps (`SuppressionFlow`). L'agent de fond (Travaux) n'envoie ni ne supprime. Mouvements financiers saisis par l'IA avec `valide = false`.
+- Nom affiché : « Donalde », au féminin, partout (écrans, messages, consignes à l'IA, Android, docs). Les identifiants internes gardent `donald` ou `donalde` tels quels (classes, commandes artisan, clés de réglage et de cache, variables `.env`, domaine, paquet Android) : ne pas les renommer.
 - Code, libellés et noms de méthodes en français. Montants en FCFA entiers. Fuseau `Africa/Abidjan`.
 - Vues : composants anonymes `<x-core::...>` dans `Modules/Core/resources/views/components` ; mise en page `<x-core::layouts.app>`. Design system dans `resources/css/app.css` (or `#FFD700`, blanc, noir).
 - Tests de module dans `Modules/*/tests/Feature` (suite `Modules` de phpunit.xml).

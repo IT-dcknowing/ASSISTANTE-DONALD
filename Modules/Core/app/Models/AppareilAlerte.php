@@ -10,7 +10,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
- * Appareil qui reçoit les alertes de Donald, application fermée.
+ * Appareil qui reçoit les alertes de Donalde, application fermée.
  *
  * - navigateur : abonnement aux notifications web (adresse et clés chiffrées) ;
  * - android : jeton qui ne sait que relever les alertes, sans aucun autre accès

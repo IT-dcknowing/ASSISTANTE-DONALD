@@ -1,5 +1,5 @@
 <x-core::layouts.app titre="Réglages">
-    <x-core::titre surtitre="Réglages" titre="Vos rendez-vous avec Donald" sous="Heures des rituels (fuseau Africa/Abidjan) et seuils financiers. Les changements prennent effet au prochain passage du planificateur." />
+    <x-core::titre surtitre="Réglages" titre="Vos rendez-vous avec Donalde" sous="Heures des rituels (fuseau Africa/Abidjan) et seuils financiers. Les changements prennent effet au prochain passage du planificateur." />
     <div class="grid lg:grid-cols-[1fr_380px] gap-6 items-start">
         <form method="POST" action="{{ route('core.reglages.update') }}" class="carte p-6 grid sm:grid-cols-2 gap-4">
             @csrf @method('PUT')

@@ -14,7 +14,7 @@ use Modules\Tiers\Models\Tiers;
 use Tests\TestCase;
 
 /**
- * Donald agit directement : créer, modifier, supprimer, sans validation intermédiaire.
+ * Donalde agit directement : créer, modifier, supprimer, sans validation intermédiaire.
  */
 class ActionsDirectesTest extends TestCase
 {

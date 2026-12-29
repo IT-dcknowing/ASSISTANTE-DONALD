@@ -20,7 +20,7 @@ return new class extends Migration
             $table->timestamp('recu_le')->nullable()->index();
             $table->string('extrait', 300)->nullable();
             $table->longText('corps')->nullable()->comment('Chiffré (APP_KEY)');
-            $table->text('resume')->nullable()->comment('Résumé rédigé par Donald');
+            $table->text('resume')->nullable()->comment('Résumé rédigé par Donalde');
             $table->timestamps();
 
             $table->unique(['dossier', 'uid']);

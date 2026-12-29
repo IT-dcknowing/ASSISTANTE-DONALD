@@ -22,7 +22,7 @@ class PreparerMessage implements OutilDonalde
 
     public function description(): string
     {
-        return "Prépare un message pour un interlocuteur (WhatsApp, SMS, mail) ou les points d'un appel. Cherche le contact par son nom ; s'il est introuvable, l'outil le signale : demande alors ses coordonnées et passe-les dans 'nouveau_contact'. Rédige le message toi-même selon la relation (pasteur, client, famille, administration) et passe-le dans 'message'. L'outil renvoie un bouton qui ouvre l'application déjà remplie : l'utilisateur envoie lui-même. Ne prétends jamais avoir envoyé le message. Pour un e-mail que Donald enverra lui-même après validation, utilise plutôt preparer_envoi.";
+        return "Prépare un message pour un interlocuteur (WhatsApp, SMS, mail) ou les points d'un appel. Cherche le contact par son nom ; s'il est introuvable, l'outil le signale : demande alors ses coordonnées et passe-les dans 'nouveau_contact'. Rédige le message toi-même selon la relation (pasteur, client, famille, administration) et passe-le dans 'message'. L'outil renvoie un bouton qui ouvre l'application déjà remplie : l'utilisateur envoie lui-même. Ne prétends jamais avoir envoyé le message. Pour un e-mail que Donalde enverra lui-même après validation, utilise plutôt preparer_envoi.";
     }
 
     public function schema(): array

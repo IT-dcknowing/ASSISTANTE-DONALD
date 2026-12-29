@@ -13,7 +13,7 @@ return new class extends Migration
             $table->string('type', 20)->index()->comment('briefing | relance | rapport | preparation');
             $table->date('jour')->index();
             $table->string('titre');
-            $table->text('introduction')->nullable()->comment('Mot de Donald (rédigé par le moteur si disponible)');
+            $table->text('introduction')->nullable()->comment('Mot de Donalde (rédigé par le moteur si disponible)');
             $table->json('rubriques');
             $table->unsignedBigInteger('conversation_id')->nullable();
             $table->timestamps();

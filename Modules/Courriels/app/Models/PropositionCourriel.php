@@ -14,7 +14,7 @@ use Modules\Courriels\Enums\StatutProposition;
 use Modules\Courriels\Enums\TypeProposition;
 
 /**
- * Ce que Donald propose à partir d'un courriel. Rien n'existe (tâche,
+ * Ce que Donalde propose à partir d'un courriel. Rien n'existe (tâche,
  * rendez-vous, brouillon) tant que le propriétaire n'a pas accepté.
  *
  * @property int $id

@@ -11,7 +11,7 @@ use Modules\Core\Enums\Pole;
 use Throwable;
 
 /**
- * Lit Google Agenda pour que Donald connaisse aussi les rendez-vous saisis
+ * Lit Google Agenda pour que Donalde connaisse aussi les rendez-vous saisis
  * ailleurs : sans cela, elle ne pourrait ni les rappeler ni planifier autour.
  *
  * Seuls les rendez-vous du propriétaire et les invitations qu'il a acceptées
@@ -166,7 +166,7 @@ class LectureGoogle
     }
 
     /**
-     * Rendez-vous poussé par Donald dont l'identifiant Google n'est pas encore enregistré ici.
+     * Rendez-vous poussé par Donalde dont l'identifiant Google n'est pas encore enregistré ici.
      *
      * @param  array<string, mixed>  $element
      */
