@@ -15,6 +15,7 @@ use Modules\Core\Models\AppareilAlerte;
 use Modules\Core\Models\Setting;
 use Modules\Core\Notifications\RappelAutonomeNotification;
 use Modules\Core\Services\PousseeWeb;
+use Modules\Taches\Models\Tache;
 use OpenSSLAsymmetricKey;
 use Tests\TestCase;
 
@@ -228,6 +229,22 @@ class AlertesTest extends TestCase
 
         $this->assertTrue($alertes['a']);
         $this->assertFalse($alertes['b']);
+    }
+
+    public function test_la_nuit_un_rappel_programme_sur_le_telephone_reste_silencieux_sauf_un_rendez_vous(): void
+    {
+        [, $jeton] = AppareilAlerte::emettrePourAndroid(User::factory()->create(), 'Téléphone');
+        $this->travelTo(today()->addDay()->setTime(20, 0));
+        Evenement::factory()->create(['titre' => 'Vol', 'debut_at' => today()->setTime(23, 30), 'toute_journee' => false]);
+        Tache::factory()->create(['titre' => 'Fermer le dossier', 'echeance_at' => today()->setTime(23, 45)]);
+        Tache::factory()->create(['titre' => 'Relire la note', 'echeance_at' => today()->addDay()->setTime(10, 15)]);
+
+        $rappels = collect($this->withToken($jeton)->getJson(route('api.v1.alertes'))->assertOk()->json('a_programmer'))
+            ->mapWithKeys(fn (array $r): array => [str($r['titre'])->afterLast(' : ')->toString() => $r['silencieux']]);
+
+        $this->assertFalse($rappels['Vol']);
+        $this->assertTrue($rappels['Fermer le dossier']);
+        $this->assertFalse($rappels['Relire la note']);
     }
 
     public function test_la_page_dit_si_donald_travaille_seule(): void

@@ -12,6 +12,7 @@ class RecepteurAlertes : BroadcastReceiver() {
                 intention.getStringExtra(Alertes.EXTRA_CLE)?.let { Alertes.faireSonner(contexte, it) }
                 Alertes.releverBientot(contexte)
             }
+            Alertes.ACTION_ESSAI -> Alertes.montrerEssai(contexte)
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> {
                 Alertes.programmer(contexte)
                 Alertes.planifierReleve(contexte)

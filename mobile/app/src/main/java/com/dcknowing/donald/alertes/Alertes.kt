@@ -27,12 +27,18 @@ import java.time.OffsetDateTime
  */
 object Alertes {
     const val ACTION_RAPPEL = "com.dcknowing.donald.RAPPEL"
+    const val ACTION_ESSAI = "com.dcknowing.donald.ESSAI"
     const val EXTRA_CLE = "cle"
     const val EXTRA_LIEN = "lien"
+
+    /** Une page de Donalde est sous les yeux : l'alerte peut s'ouvrir par-dessus sans passer par Android. */
+    @Volatile
+    var auPremierPlan = false
 
     private const val RELEVE_REGULIERE = 4101
     private const val RELEVE_IMMEDIATE = 4102
     private const val QUINZE_MINUTES = 15 * 60 * 1000L
+    private const val DELAI_ESSAI = 10_000L
 
     private const val CANAL_URGENT = "urgent"
     private const val CANAL_INFO = "information"
@@ -69,6 +75,10 @@ object Alertes {
 
     fun releverBientot(contexte: Context) {
         contexte.getSystemService(JobScheduler::class.java).schedule(travail(contexte, RELEVE_IMMEDIATE).build())
+    }
+
+    fun releverBientotSiActives(contexte: Context) {
+        if (CoffreAlertes.lire(contexte).jeton != null) releverBientot(contexte)
     }
 
     /**
@@ -138,6 +148,43 @@ object Alertes {
         CoffreAlertes.modifier(contexte) { it.faireSonner(cle) }?.let { afficher(contexte, it) }
     }
 
+    /**
+     * Depuis Android 14, la personne peut avoir à l'autoriser elle-même. Sans
+     * cela, Android montre la même alerte en bandeau, avec le son.
+     */
+    fun pleinEcranAutorise(contexte: Context): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE || gestionnaire(contexte).canUseFullScreenIntent()
+
+    /** Laisse le temps de verrouiller le téléphone ; l'horloge sonne même écran éteint. */
+    fun programmerEssai(contexte: Context) {
+        val horloge = contexte.getSystemService(AlarmManager::class.java)
+        val quand = System.currentTimeMillis() + DELAI_ESSAI
+        val sonnerie = PendingIntent.getBroadcast(
+            contexte,
+            0,
+            Intent(contexte, RecepteurAlertes::class.java).setAction(ACTION_ESSAI),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || horloge.canScheduleExactAlarms()) {
+            horloge.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, quand, sonnerie)
+        } else {
+            horloge.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, quand, sonnerie)
+        }
+    }
+
+    fun montrerEssai(contexte: Context) = afficher(
+        contexte,
+        Alerte("essai-telephone", "Essai réussi", "Vos rendez-vous et vos urgences s’afficheront comme ceci.", "Essai réussi : Donalde peut vous prévenir ici", "/alertes", urgente = true, silencieuse = false),
+    )
+
+    fun retirer(contexte: Context, cle: String) = gestionnaire(contexte).cancel(cle, 1)
+
+    fun intentionOuvrir(contexte: Context, cle: String, lien: String): Intent =
+        Intent(contexte, MainActivity::class.java)
+            .setData(adresseInterne(cle))
+            .putExtra(EXTRA_LIEN, lien)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+
     private fun desactiver(contexte: Context) {
         val anciens = CoffreAlertes.lire(contexte).rappels()
         CoffreAlertes.modifier(contexte) { it.oublier() }
@@ -159,10 +206,7 @@ object Alertes {
         val ouvrir = PendingIntent.getActivity(
             contexte,
             alerte.cle.hashCode(),
-            Intent(contexte, MainActivity::class.java)
-                .setData(adresseInterne(alerte.cle))
-                .putExtra(EXTRA_LIEN, alerte.lien)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            intentionOuvrir(contexte, alerte.cle, alerte.lien),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val base = {
@@ -180,9 +224,18 @@ object Alertes {
             .setCategory(if (alerte.urgente) Notification.CATEGORY_REMINDER else Notification.CATEGORY_MESSAGE)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setPublicVersion(discrete)
-            .build()
 
-        gestionnaire(contexte).notify(alerte.cle, 1, complete)
+        if (alerte.pleinEcran) {
+            val interpellation = AlerteActivity.intention(contexte, alerte).setData(adresseInterne(alerte.cle))
+            complete.setFullScreenIntent(
+                PendingIntent.getActivity(contexte, alerte.cle.hashCode(), interpellation, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE),
+                true,
+            )
+            // Android garde le bandeau pour un téléphone déverrouillé : dans Donalde, l'alerte s'ouvre d'elle-même.
+            if (auPremierPlan) runCatching { contexte.startActivity(interpellation) }
+        }
+
+        gestionnaire(contexte).notify(alerte.cle, 1, complete.build())
     }
 
     private fun creerCanaux(contexte: Context) {

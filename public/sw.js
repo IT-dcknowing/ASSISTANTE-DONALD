@@ -1,9 +1,9 @@
 /* Donalde — service worker : pages en réseau d'abord, ressources compilées en cache, alertes application fermée. */
-const VERSION = 'donalde-v2';
+const VERSION = 'donalde-v3-b2d9622';
 const HORS_LIGNE = '/hors-ligne';
 
 self.addEventListener('install', (event) => {
-    event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll([HORS_LIGNE, '/images/icone.svg', '/images/logo-dc-knowing.png'])));
+    event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll([HORS_LIGNE, '/images/icone-192.png', '/images/logo-dc-knowing.png'])));
     self.skipWaiting();
 });
 

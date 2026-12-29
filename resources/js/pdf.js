@@ -10,11 +10,14 @@ const PIXELS_MAX = 12_000_000;
  * pages proches de l'écran sont dessinées.
  */
 export async function montrerPdf(zone, defilante, adresse, zoom) {
-    const ouvrier = new pdfjs.PDFWorker({ port: new Ouvrier() });
+    const programme = new Ouvrier();
+    const ouvrier = new pdfjs.PDFWorker({ port: programme });
+    // Programme non chargé (réseau coupé, mise à jour du site) : l'attente s'arrête au lieu de durer sans fin.
+    const panne = new Promise((_, refuser) => programme.addEventListener('error', () => refuser(new Error('Lecteur de PDF indisponible')), { once: true }));
     const chargement = pdfjs.getDocument({ url: adresse, worker: ouvrier, enableXfa: false });
     let documentPdf;
     try {
-        documentPdf = await chargement.promise;
+        documentPdf = await Promise.race([chargement.promise, panne]);
     } catch (erreur) {
         chargement.destroy();
         ouvrier.destroy();

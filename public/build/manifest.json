@@ -92,7 +92,7 @@
     "src": "_sora-800-normal-c3Huklug.woff"
   },
   "resources/css/app.css": {
-    "file": "assets/app-B_XgtRAN.css",
+    "file": "assets/app-C6l_5G8J.css",
     "name": "app",
     "names": [
       "app.css"
@@ -101,7 +101,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-nU1OVLIP.js",
+    "file": "assets/app-DHAOZeqf.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -110,7 +110,7 @@
     ]
   },
   "resources/js/pdf.js": {
-    "file": "assets/pdf-C1Z7T1-M.js",
+    "file": "assets/pdf-Bkh21dag.js",
     "name": "pdf",
     "src": "resources/js/pdf.js",
     "isDynamicEntry": true,

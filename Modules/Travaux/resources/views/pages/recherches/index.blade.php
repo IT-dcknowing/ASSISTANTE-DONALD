@@ -27,9 +27,9 @@
         <h2 class="micro mb-3">Recherches programmées</h2>
         <div class="carte mb-6">
             @foreach($regulieres as $reguliere)
-                <div class="ligne">
-                    <div class="flex-1 min-w-0">
-                        <b class="block truncate">{{ $reguliere->question }}</b>
+                <div class="ligne flex-wrap">
+                    <div class="flex-1 min-w-0 max-sm:basis-full">
+                        <b class="block [overflow-wrap:anywhere]">{{ $reguliere->question }}</b>
                         <span class="aide block">{{ ucfirst($reguliere->rythme()) }}@if($reguliere->actif && $reguliere->prochaine_le) · prochaine le {{ $reguliere->prochaine_le->format('d/m à H\hi') }}@endif</span>
                     </div>
                     <span class="badge {{ $reguliere->actif ? 'b-ok' : 'b-contour' }}">{{ $reguliere->actif ? 'Active' : 'Arrêtée' }}</span>

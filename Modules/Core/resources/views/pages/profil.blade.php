@@ -14,7 +14,7 @@
                     </span>
                 @endif
                 <div class="min-w-0 flex-1">
-                    <h2 class="text-lg m-0 truncate">{{ $utilisateur->name }}</h2>
+                    <h2 class="text-lg m-0 [overflow-wrap:anywhere]">{{ $utilisateur->name }}</h2>
                     <p class="aide m-0">{{ $utilisateur->libelleRole() }}</p>
                 </div>
                 <a href="{{ route('core.securite') }}" class="btn btn-blanc btn-sm"><x-core::icone nom="cadenas" taille="14" /> Sécurité</a>
