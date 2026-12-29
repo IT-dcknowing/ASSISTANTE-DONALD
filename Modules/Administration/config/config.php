@@ -193,7 +193,19 @@ return [
             'icone' => 'mail',
             'champs' => [
                 'courriels.microsoft.client_id' => ['libelle' => 'ID d’application (client)', 'secret' => false],
-                'courriels.microsoft.client_secret' => ['libelle' => 'Secret client (colonne « Valeur »)', 'secret' => true],
+                'courriels.microsoft.client_secret' => ['libelle' => 'Secret client (colonne « Value »)', 'secret' => true],
+            ],
+        ],
+        'code_mail' => [
+            'libelle' => 'Code de connexion par mail',
+            'description' => 'Boîte qui envoie les codes de connexion. Laissez tout vide pour utiliser la boîte SMTP habituelle de Donalde. Chaque personne active ensuite le code elle-même, page Sécurité, après un essai réussi.',
+            'icone' => 'bouclier',
+            'champs' => [
+                'core.code_mail.serveur' => ['libelle' => 'Serveur d’envoi (SMTP)', 'secret' => false],
+                'core.code_mail.port' => ['libelle' => 'Port (465 ou 587)', 'secret' => false],
+                'core.code_mail.utilisateur' => ['libelle' => 'Utilisateur (l’adresse, en général)', 'secret' => false],
+                'core.code_mail.mot_de_passe' => ['libelle' => 'Mot de passe (mot de passe d’application pour Gmail)', 'secret' => true],
+                'core.code_mail.expediteur' => ['libelle' => 'Adresse d’expédition, si différente', 'secret' => false],
             ],
         ],
         'mail' => [

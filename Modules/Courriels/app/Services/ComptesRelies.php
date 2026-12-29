@@ -32,7 +32,7 @@ class ComptesRelies
             $agenda = collect($agendas)->first(fn (array $a): bool => $a['adresse'] !== null && Fournisseur::memeAdresse($a['adresse'], $boite->identifiant));
 
             $etat = $boite->etat();
-            $detail = $boite->etatEnClair().($etat->attendLEquipeTechnique() ? ' Rien à faire de votre côté pour le moment.' : '');
+            $detail = $boite->etatEnClair();
             $coupes = $google && $etat === EtatBoite::Connectee ? array_keys(array_filter(['l’agenda' => $agenda['refusee'] ?? false, 'le Drive' => (bool) $drive?->acces_refuse])) : [];
             if ($coupes !== []) {
                 [$etat, $detail] = [EtatBoite::AReconnecter, 'Les mails arrivent, mais Google a coupé '.implode(' et ', $coupes).'.'];

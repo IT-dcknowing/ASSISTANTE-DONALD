@@ -88,7 +88,7 @@ class BoitesMailController extends Controller
         $boite->mettreEnAttente();
         AuditLog::noter('courriels.boite_en_attente', $boite, ['identifiant' => $boite->identifiant]);
 
-        return back()->with('succes', "« {$boite->identifiant} » est en attente de configuration : ni lecture, ni alerte, ni bouton pour le propriétaire.");
+        return back()->with('succes', "« {$boite->identifiant} » : configuration pas terminée. Ni lecture, ni alerte, ni bouton pour le propriétaire tant que le serveur n’est pas donné.");
     }
 
     public function lever(Request $request, BoiteMailConfig $boite): RedirectResponse
@@ -98,7 +98,7 @@ class BoitesMailController extends Controller
             'port' => ['required', 'integer', 'min:1', 'max:65535'],
         ], ['serveur.regex' => 'Le serveur est un nom comme mail.exemple.com, sans https ni barre oblique.']);
         if (! $boite->en_attente) {
-            return back()->with('alerte', "« {$boite->identifiant} » n’est pas en attente de configuration.");
+            return back()->with('alerte', "« {$boite->identifiant} » n’attend pas de serveur.");
         }
         $boite->leverAttente($donnees['serveur'], (int) $donnees['port']);
         AuditLog::noter('courriels.boite_attente_levee', $boite, ['identifiant' => $boite->identifiant]);

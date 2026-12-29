@@ -5,9 +5,12 @@
             @csrf
             <x-core::champ nom="password" libelle="Mot de passe" type="password" requis autocomplete="current-password" autofocus />
             @if($doubleAuth)
-                <x-core::champ nom="code" libelle="Code d'authentification" requis autocomplete="one-time-code" inputmode="numeric" />
+                <x-core::champ nom="code" :libelle="$parMail ? 'Code reçu par mail, ou code de secours' : 'Code d’authentification'" requis autocomplete="one-time-code" />
             @endif
             <button class="btn btn-noir w-full"><x-core::icone nom="cadenas" /> Confirmer</button>
         </form>
+        @if($parMail)
+            <form method="POST" action="{{ route('core.confirmation.code') }}" class="mt-3">@csrf<button class="btn btn-blanc w-full"><x-core::icone nom="mail" /> M’envoyer un code par mail</button></form>
+        @endif
     </div>
 </x-core::layouts.app>
