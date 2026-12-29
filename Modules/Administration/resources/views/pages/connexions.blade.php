@@ -108,11 +108,12 @@
                     @foreach($meta['cles'] as $cle)
                         @if(isset($services[$cle]))
                             @php $service = $services[$cle]; @endphp
-                            @if($cle === 'taskflow')
-                                {{-- Relié par le serveur : l'adresse et le jeton ne servent que si TaskFlow est ailleurs. --}}
-                                @include('integrations::partials.carte-taskflow')
-                                <details class="mt-4" x-show="sous.flow === 'taskflow'" @if($errors->any()) open @endif>
-                                    <summary class="aide cursor-pointer mb-3">Réglage avancé : TaskFlow est sur un autre serveur</summary>
+                            @php $parDossier = in_array($cle, ['taskflow', 'cellflow', 'contaflow', 'rhflow', 'gpflow'], true); @endphp
+                            @if($parDossier)
+                                {{-- Relié par le serveur : l'adresse et le jeton ne servent que si l'application est ailleurs. --}}
+                                @include($cle === 'taskflow' ? 'integrations::partials.carte-taskflow' : 'integrations::partials.carte-suite', ['cleSuite' => $cle])
+                                <details class="mt-4" x-show="sous.flow === '{{ $cle }}'" @if($errors->any()) open @endif>
+                                    <summary class="aide cursor-pointer mb-3">Réglage avancé : {{ $cle === 'taskflow' ? 'TaskFlow' : app(\Modules\Integrations\Services\CatalogueSuite::class)->toutes()[$cle]['titre'] }} est sur un autre serveur</summary>
                             @endif
                             <form method="POST"
                                   action="{{ route('admin.connexions.update', $cle) }}"
@@ -202,7 +203,7 @@
                                     <input type="hidden" name="_sous" value="{{ $cle }}">
                                 </form>
                             @endif
-                            @if($cle === 'taskflow')
+                            @if($parDossier)
                                 </details>
                             @endif
                         @endif

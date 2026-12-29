@@ -12,6 +12,7 @@ use Modules\Core\Support\Veilles;
 use Modules\Integrations\Console\ControlerTaskFlow;
 use Modules\Integrations\Console\EchangerTaches;
 use Modules\Integrations\Console\ReleverEquipe;
+use Modules\Integrations\Console\RelierApplication;
 use Modules\Integrations\Contracts\Remplisseur;
 use Modules\Integrations\Contracts\TaskFlow;
 use Modules\Integrations\Models\RapportEquipe;
@@ -50,6 +51,7 @@ class IntegrationsServiceProvider extends ModuleServiceProvider
     protected array $commands = [
         ReleverEquipe::class,
         ControlerTaskFlow::class,
+        RelierApplication::class,
         EchangerTaches::class,
     ];
 
@@ -88,6 +90,7 @@ class IntegrationsServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         $this->app->make(Navigation::class)->ajouter('connexions', 'État des services', 'integrations.connexions', 'applications', 25, groupe: 'plateforme', autorisation: 'administrer', espace: Navigation::ESPACE_ADMINISTRATION);
+        $this->app->make(Navigation::class)->ajouter('applications-reliees', 'Applications reliées', 'admin.applications', 'applications', 26, groupe: 'plateforme', autorisation: 'administrer', espace: Navigation::ESPACE_ADMINISTRATION);
         $this->app->make(Navigation::class)->ajouter('whatsapp', 'WhatsApp', 'integrations.whatsapp.index', 'telephone', 20, groupe: 'pilotage', autorisation: 'lire-courriels');
         $this->app->make(Navigation::class)->ajouter('equipe', 'Équipe', 'integrations.equipe', 'utilisateurs', 19, groupe: 'pilotage', autorisation: 'suivre');
         Tache::created(fn (Tache $t) => $this->app->make(TachesDesDeuxCotes::class)->noterCreation($t));

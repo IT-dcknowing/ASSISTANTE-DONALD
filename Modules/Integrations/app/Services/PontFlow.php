@@ -14,7 +14,8 @@ use Throwable;
 /**
  * Accès à une application Flow installée sur le même serveur, réglé dans config
  * « integrations.ponts ». Un processus PHP à part démarre l'application depuis son
- * dossier et exécute la demande avec son propre code : voir taskflow/pont.php.
+ * dossier et exécute la demande avec son propre code : voir taskflow/pont.php pour
+ * TASKFLOW et suite/pont.php pour les autres.
  * Réglé seulement par .env : personne ne choisit un dossier depuis l'interface.
  */
 class PontFlow
@@ -43,12 +44,14 @@ class PontFlow
 
         $marque = '<<<'.bin2hex(random_bytes(16)).'>>>';
         $processus = new Process(
-            [$this->php($reglages), base_path("Modules/Integrations/{$application}/pont.php")],
+            [$this->php($reglages), base_path('Modules/Integrations/'.($application === 'taskflow' ? 'taskflow' : 'suite').'/pont.php')],
             sys_get_temp_dir(),
             $this->environnement(),
             (string) json_encode([
                 'marque' => $marque,
+                'application' => $application,
                 'dossier' => $reglages['dossier'],
+                'entreprise' => (int) ($reglages['entreprise'] ?? 0),
                 'compte' => (int) $reglages['compte'],
                 'droits' => array_values(array_filter(array_map(trim(...), explode(',', (string) $reglages['droits'])))),
                 'methode' => $methode,
@@ -80,6 +83,21 @@ class PontFlow
         }
 
         return new Response(new ReponsePsr($reponse['code'], ['Content-Type' => 'application/json'], (string) json_encode($reponse['corps'])));
+    }
+
+    /**
+     * Comptes de l'application parmi lesquels choisir au moment de la relier. Ne passe
+     * que par la commande donalde:relier, avant tout réglage.
+     *
+     * @param  list<string>  $mots  Nom du propriétaire
+     * @return list<array{id: int, name: string, role: string, company: ?string}>
+     */
+    public function comptes(string $application, array $mots): array
+    {
+        $reponse = $this->executer($application, 'COMPTES', '', ['mots' => $mots]);
+        $reponse->throw();
+
+        return array_values(array_filter((array) $reponse->json('data'), fn (mixed $c): bool => is_array($c) && (int) ($c['id'] ?? 0) > 0));
     }
 
     /**

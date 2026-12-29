@@ -2,9 +2,11 @@
 
 namespace Modules\Integrations\Services;
 
+use Closure;
+
 /**
- * Trouve le dossier de TASKFLOW sur le serveur de Donalde. Ne lit chez lui que la
- * ligne APP_URL de son .env, pour comparer son adresse.
+ * Trouve le dossier de TASKFLOW, ou d'une autre application du cabinet, sur le serveur
+ * de Donalde. Ne lit chez elle que la ligne APP_URL de son .env, pour comparer son adresse.
  */
 class DossierTaskFlow
 {
@@ -16,10 +18,12 @@ class DossierTaskFlow
 
     /**
      * @param  ?list<string>  $racines  Par défaut : autour de Donalde et dans le dossier du compte
+     * @param  ?Closure(string): bool  $reconnait  Par défaut : TASKFLOW
      * @return list<array{dossier: string, adresse: ?string}>
      */
-    public function chercher(?array $racines = null): array
+    public function chercher(?array $racines = null, ?Closure $reconnait = null): array
     {
+        $reconnait ??= self::estTaskFlow(...);
         $trouves = [];
         $vus = [];
         $file = array_map(fn (string $r): array => [$r, 0], $racines ?? $this->racines());
@@ -32,7 +36,7 @@ class DossierTaskFlow
             }
             $vus[$reel] = true;
 
-            if (self::estTaskFlow($reel)) {
+            if ($reconnait($reel)) {
                 $trouves[] = ['dossier' => $reel, 'adresse' => $this->adresse($reel)];
 
                 continue;
@@ -84,7 +88,7 @@ class DossierTaskFlow
         return array_values(array_unique(array_filter($racines, fn (string $r): bool => substr_count($r, '/') >= 2)));
     }
 
-    private function adresse(string $dossier): ?string
+    public function adresse(string $dossier): ?string
     {
         foreach (@file("{$dossier}/.env", FILE_IGNORE_NEW_LINES) ?: [] as $ligne) {
             if (preg_match('/^\s*APP_URL\s*=\s*["\']?(https?:\/\/[^"\'\s#]+)/', $ligne, $trouve) === 1) {
