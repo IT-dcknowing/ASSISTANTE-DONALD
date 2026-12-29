@@ -24,7 +24,7 @@ class Reponses
      */
     public function rapprocher(): int
     {
-        $ouverts = Courriel::query()->aTraiter()->whereNull('repondu_le')->where('recu_le', '>=', now()->subDays(60))->with('propositions')->get();
+        $ouverts = Courriel::query()->aTraiter()->whereNull('repondu_le')->where('recu_le', '>=', now()->subDays(75))->with('propositions')->get();
         if ($ouverts->isEmpty()) {
             return 0;
         }

@@ -8,8 +8,10 @@ use Modules\Core\Services\Suivi;
 use Modules\Courriels\Contracts\BoiteMail;
 use Modules\Courriels\Models\BoiteMailConfig;
 use Modules\Courriels\Models\CourrielEnvoye;
+use Modules\Courriels\Services\Classement;
 use Modules\Courriels\Services\Releve;
 use Modules\Courriels\Services\Reponses;
+use Modules\Courriels\Services\Reprise;
 use Modules\Courriels\Services\Tri;
 use Throwable;
 
@@ -24,7 +26,7 @@ class ReleverCourriels extends Command
 
     protected $description = 'Relève les nouveaux courriels du propriétaire et les fait classer et résumer par Donalde';
 
-    public function handle(BoiteMail $boite, Releve $releve, Tri $tri, Reponses $reponses, Suivi $suivi): int
+    public function handle(BoiteMail $boite, Releve $releve, Tri $tri, Reponses $reponses, Suivi $suivi, Reprise $reprise, Classement $classement): int
     {
         if (! $boite->estConfiguree() && ! BoiteMailConfig::query()->where('actif', true)->exists()) {
             $this->warn('Boîte mail non configurée : renseignez « Boîte mail » dans la console d’administration ou dans Mail > Boîtes.');
@@ -46,8 +48,16 @@ class ReleverCourriels extends Command
 
         $this->info("{$nouveaux} nouveau(x) courriel(s).");
 
+        // Les nouveaux d'abord ; le passé ensuite, avec le temps qui reste à ce passage.
+        $analyses = $this->option('sans-resume') ? 0 : $tri->trierEnAttente();
+        $repris = $reprise->avancer((int) config('courriels.reprise.secondes', 150));
+        if ($repris > 0) {
+            $this->info("{$repris} ancien(s) courriel(s) repris.");
+        }
+        $classement->mettreAJour();
         if (! $this->option('sans-resume')) {
-            $this->info($tri->trierEnAttente().' courriel(s) analysé(s).');
+            // Ce qui a déjà reçu une réponse est noté avant d'expliquer la suite.
+            $this->info($analyses + $tri->trierAnciens(max(0, Tri::PAR_PASSAGE - $analyses)).' courriel(s) analysé(s).');
         }
 
         $reponses->rapprocher();

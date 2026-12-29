@@ -42,6 +42,7 @@ final class Gestes
         'points_a_suivre' => 'Je passe en revue ce qui attend',
         'traiter_point_a_suivre' => 'Je traite ce point',
         'gerer_reglages' => 'Je regarde les réglages',
+        'bilan_du_mois' => 'Je regarde le bilan du mois',
         'lire_rapports' => 'Je relis les points précédents',
         'supprimer_rapport' => 'Je m’occupe du rapport à retirer',
 

@@ -230,10 +230,10 @@ class EnvoisTest extends TestCase
         $envoi = Envoi::factory()->create();
         $this->actingAs($this->proprietaire());
 
-        $this->get(route('messages.index'))->assertSee('Configurer l’e-mail dans la console');
+        $this->get(route('messages.index'))->assertSee('Configuration pas terminée');
 
         $this->post(route('messages.valider', $envoi), ['destinataire_adresse' => $envoi->destinataire_adresse, 'objet' => $envoi->objet, 'corps' => 'Texte'])
-            ->assertSessionHas('alerte', fn (string $message): bool => str_contains($message, 'Configurer l’e-mail dans la console'));
+            ->assertSessionHas('alerte', fn (string $message): bool => str_contains($message, 'Configuration pas terminée'));
 
         $this->assertSame(StatutEnvoi::Valide, $envoi->fresh()->statut);
         Mail::assertNothingSent();

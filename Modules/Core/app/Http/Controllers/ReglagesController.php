@@ -5,9 +5,11 @@ namespace Modules\Core\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Modules\Core\Models\AuditLog;
 use Modules\Core\Models\Setting;
+use Modules\Core\Support\Panneaux;
 
 class ReglagesController extends Controller
 {
@@ -56,6 +58,7 @@ class ReglagesController extends Controller
             'equipe.rapport_heure' => ['libelle' => 'Heure du rapport de l’équipe', 'defaut' => (string) config('integrations.equipe.envoi_heure', '18:30'), 'type' => 'time', 'rdv' => 'equipe', 'champ' => 'Heure'],
             'suivi.delai_reponse' => ['libelle' => 'Rappeler un message sans réponse après (heures)', 'defaut' => '48', 'type' => 'number'],
             'suivi.delai_relance' => ['libelle' => 'Proposer de relancer un destinataire muet après (jours)', 'defaut' => '4', 'type' => 'number'],
+            'courriels.reprise_par_jour' => ['libelle' => 'Anciens mails expliqués par jour (0 pour aucun)', 'defaut' => '150', 'type' => 'number'],
             'agenda.rappel_minutes' => ['libelle' => 'Prévenir avant un rendez-vous (minutes)', 'defaut' => '30', 'type' => 'number'],
             'plan.taches_max' => ['libelle' => 'Tâches que Donalde place dans votre journée (0 pour aucune)', 'defaut' => '3', 'type' => 'number'],
             'alertes.silence_debut' => ['libelle' => 'Alertes sans son à partir de', 'defaut' => '22:00', 'type' => 'time'],
@@ -85,7 +88,7 @@ class ReglagesController extends Controller
         };
     }
 
-    public function index(): View
+    public function index(Panneaux $panneaux): View
     {
         $reglages = [];
         foreach (self::definitions() as $cle => $definition) {
@@ -95,6 +98,8 @@ class ReglagesController extends Controller
         return view('core::pages.reglages', [
             'reglages' => $reglages,
             'rendezVous' => self::RENDEZ_VOUS,
+            // Réglages propres à un module (adresse du bilan…), réservés au propriétaire.
+            'panneaux' => Gate::allows('suivre') ? $panneaux->rendre('reglages') : [],
             'journal' => AuditLog::query()->depuisRemiseANeuf()->with('utilisateur:id,name')->latest()->limit(15)->get(),
         ]);
     }

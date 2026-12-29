@@ -4,14 +4,18 @@ namespace Modules\Messages\Outils;
 
 use Illuminate\Support\Facades\Gate;
 use Modules\Core\Contracts\OutilDonalde;
+use Modules\Core\Support\Configuration;
 use Modules\Messages\Enums\StatutEnvoi;
 use Modules\Messages\Models\Envoi;
+use Modules\Messages\Services\Expedition;
 
 /**
  * Historique des e-mails préparés et envoyés par Donalde (lecture seule).
  */
 class ListerEnvois implements OutilDonalde
 {
+    public function __construct(private Expedition $expedition) {}
+
     public function nom(): string
     {
         return 'lister_envois';
@@ -60,7 +64,7 @@ class ListerEnvois implements OutilDonalde
                 'canal' => $e->canal,
                 'destinataire' => $e->destinataire(),
                 'objet' => $e->objet,
-                'statut' => $e->statut->libelle(),
+                'statut' => $e->estModifiable() && ! $this->expedition->estConfiguree($e->canal) ? Configuration::PAS_TERMINEE.' : gardé, pas parti' : $e->statut->libelle(),
                 'prepare_le' => $e->created_at->format('d/m/Y H:i'),
                 'envoye_le' => $e->envoye_le?->format('d/m/Y H:i'),
             ])->all(),

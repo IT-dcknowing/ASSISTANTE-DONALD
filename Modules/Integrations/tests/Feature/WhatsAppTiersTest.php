@@ -13,6 +13,7 @@ use Modules\Assistant\Support\Reponse;
 use Modules\Contacts\Models\Contact;
 use Modules\Core\Enums\Role;
 use Modules\Core\Support\ContexteOutils;
+use Modules\Core\Support\Veilles;
 use Modules\Integrations\Jobs\TraiterMessageWhatsApp;
 use Modules\Integrations\Outils\EnvoyerWhatsAppTiers;
 use Modules\Integrations\Outils\LireWhatsApp;
@@ -54,6 +55,46 @@ class WhatsAppTiersTest extends TestCase
         $this->proprietaire = User::factory()->create(['role' => Role::Proprietaire, 'actif' => true]);
         $this->actingAs($this->proprietaire);
         Contact::factory()->create(['nom' => 'Koné Awa', 'telephone' => '07 00 00 00 00', 'whatsapp' => null]);
+    }
+
+    public function test_un_canal_pas_encore_relie_garde_le_message_et_le_dit(): void
+    {
+        config(['integrations.whatsapp.jeton' => null]);
+
+        $action = $this->dire('Envoie un WhatsApp à Koné : Je serai en retard de 10 minutes.', 'envoyer_whatsapp_tiers', ['message' => 'Je serai en retard de 10 minutes.']);
+
+        $this->assertFalse($action['ok']);
+        $this->assertStringContainsString('Configuration pas terminée', $action['resume']);
+        $this->assertStringContainsString('il n’est pas parti', $action['resume']);
+        Http::assertNothingSent();
+        $envoi = Envoi::query()->sole();
+        $this->assertSame(['whatsapp', self::KONE, 'Je serai en retard de 10 minutes.', StatutEnvoi::AValider], [$envoi->canal, $envoi->destinataire_adresse, $envoi->corps, $envoi->statut]);
+
+        $point = app(Veilles::class)->points('envois')[0];
+        $this->assertSame('WhatsApp à Koné Awa : gardé, pas parti', $point->titre);
+        $this->assertNull($point->rappelDes);
+        $this->get(route('messages.index'))->assertOk()->assertSee('Gardé, pas parti')->assertSee('Configuration pas terminée');
+
+        // Le jour où c'est relié, il revient à relire ; il ne part pas tout seul.
+        config(['integrations.whatsapp.jeton' => 'jeton-test']);
+        $point = app(Veilles::class)->points('envois')[0];
+        $this->assertSame('WhatsApp à Koné Awa : à relire et envoyer', $point->titre);
+        $this->assertNotNull($point->rappelDes);
+        Http::assertNothingSent();
+        $this->post(route('messages.valider', $envoi), ['destinataire_adresse' => self::KONE, 'corps' => $envoi->corps])->assertSessionHas('succes');
+        Http::assertSentCount(1);
+    }
+
+    public function test_les_pages_gardent_aussi_ce_qui_ne_peut_pas_encore_partir(): void
+    {
+        config(['integrations.whatsapp.jeton' => null, 'services.infobip.cle_api' => null]);
+
+        $this->get(route('integrations.whatsapp.index'))->assertOk()->assertSee('Configuration pas terminée.');
+        $this->post(route('integrations.whatsapp.envoyer'), ['numero' => self::KONE, 'mode' => 'libre', 'texte' => 'Bonjour'])->assertSessionHas('alerte');
+        $this->post(route('integrations.sms.envoyer'), ['destinataire' => '07 00 00 00 00', 'message' => 'Bonsoir'])->assertSessionHas('alerte');
+
+        $this->assertSame([['whatsapp', self::KONE], ['sms', self::KONE]], Envoi::query()->orderBy('id')->get()->map(fn (Envoi $e): array => [$e->canal, $e->destinataire_adresse])->all());
+        Http::assertNothingSent();
     }
 
     public function test_un_ordre_dicte_part_directement(): void

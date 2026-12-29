@@ -8,14 +8,23 @@ use Modules\Core\Http\Controllers\ReglagesController;
 use Modules\Core\Models\Setting;
 use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
+use Modules\Core\Support\Panneaux;
 use Modules\Core\Support\Previsions;
 use Modules\Core\Support\Prevu;
 use Modules\Core\Support\Rubriques;
+use Modules\Core\Support\Veilles;
+use Modules\Messages\Services\Expedition;
+use Modules\Rituels\Console\FaireBilan;
 use Modules\Rituels\Console\LancerRituel;
+use Modules\Rituels\Contracts\RedacteurBilan;
 use Modules\Rituels\Models\Rapport;
 use Modules\Rituels\Outils\LireRapports;
+use Modules\Rituels\Outils\OutilBilanDuMois;
 use Modules\Rituels\Outils\SupprimerRapport;
 use Modules\Rituels\Services\BilanDuJour;
+use Modules\Rituels\Services\EnvoiBilan;
+use Modules\Rituels\Services\RedacteurBilanClaude;
+use Modules\Rituels\Veille\BilansASuivre;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class RituelsServiceProvider extends ModuleServiceProvider
@@ -27,6 +36,7 @@ class RituelsServiceProvider extends ModuleServiceProvider
     /** @var string[] */
     protected array $commands = [
         LancerRituel::class,
+        FaireBilan::class,
     ];
 
     /** @var string[] */
@@ -35,12 +45,30 @@ class RituelsServiceProvider extends ModuleServiceProvider
         RouteServiceProvider::class,
     ];
 
+    public function register(): void
+    {
+        parent::register();
+
+        // Résolution tardive : la console d'administration surcharge la configuration au démarrage.
+        $this->app->bind(RedacteurBilan::class, fn (): RedacteurBilan => new RedacteurBilanClaude([
+            'cle_api' => config('assistant.claude.cle_api'),
+            'modele' => (string) config('assistant.claude.modele', 'claude-opus-5-5'),
+        ]));
+    }
+
     public function boot(): void
     {
         parent::boot();
 
         $this->app->make(Navigation::class)->ajouter('rapports', 'Rapports & rappels', 'rituels.index', 'rapports', 18, groupe: 'pilotage');
-        $this->app->make(Outils::class)->enregistrer(LireRapports::class, SupprimerRapport::class);
+        $this->app->make(Navigation::class)->ajouter('bilans', 'Bilan du mois', 'bilans.index', 'journal', 20, groupe: 'pilotage', autorisation: 'lire-courriels');
+        $this->app->make(Veilles::class)->ajouter('bilans', 'Bilan du mois', BilansASuivre::class, 18);
+        $this->app->make(Panneaux::class)->ajouter('bilans.adresse', 'rituels::bilan.reglage', fn (): array => [
+            'adresses' => $this->app->make(EnvoiBilan::class)->adresses(),
+            'adresse' => $this->app->make(EnvoiBilan::class)->adresse(),
+            'envoiPret' => $this->app->make(Expedition::class)->estConfiguree(),
+        ], colonne: 'reglages');
+        $this->app->make(Outils::class)->enregistrer(LireRapports::class, SupprimerRapport::class, OutilBilanDuMois::class);
         $this->app->make(Previsions::class)->ajouter('rituels', 'Donalde', 'soleil', $this->prochainsPassages(...));
 
         $rubriques = $this->app->make(Rubriques::class);
@@ -88,6 +116,15 @@ class RituelsServiceProvider extends ModuleServiceProvider
     {
         $fuseau = config('app.timezone');
         Setting::relire();
+
+        // La commande décide elle-même s'il y a un bilan à faire : un 1er du mois manqué se rattrape.
+        $schedule->command(FaireBilan::class)
+            ->everyThirtyMinutes()
+            ->between('6:00', '21:00')
+            ->timezone($fuseau)
+            ->withoutOverlapping()
+            ->runInBackground()
+            ->name('donalde-bilan');
 
         foreach (self::horaires() as $type => $heures) {
             foreach ($heures as $heure) {

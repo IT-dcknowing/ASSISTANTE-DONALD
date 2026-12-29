@@ -3,10 +3,10 @@
 namespace Modules\Courriels\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -16,69 +16,128 @@ use Modules\Courriels\Enums\CategorieCourriel;
 use Modules\Courriels\Models\BoiteMailConfig;
 use Modules\Courriels\Models\Courriel;
 use Modules\Courriels\Models\PropositionCourriel;
+use Modules\Courriels\Services\Classement;
 use Modules\Courriels\Services\Decisions;
 use Modules\Courriels\Services\Releve;
 use Modules\Courriels\Services\Reponses;
+use Modules\Courriels\Services\Reprise;
 use Modules\Courriels\Services\Tri;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 /**
- * Courriels du propriétaire, regroupés par expéditeur, avec les résumés de Donalde.
+ * Courriels du propriétaire, avec les explications de Donalde.
  */
 class CourrielsController extends Controller
 {
-    public function index(Request $request, BoiteMail $boite, Resumeur $resumeur): View
+    private const PAR_PAGE = 40;
+
+    public function index(Request $request, BoiteMail $boite, Resumeur $resumeur, Reprise $reprise): View
     {
-        $periode = $request->query('periode') === 'toutes' ? 'toutes' : $this->periode($request);
-        $boiteActive = $request->filled('boite') ? (int) $request->query('boite') : null;
-        $dateDebut = trim((string) $request->query('date_debut', ''));
-        $dateFin = trim((string) $request->query('date_fin', ''));
-        $categorie = CategorieCourriel::tryFrom((string) $request->query('categorie', ''));
-        $aTraiter = $request->boolean('a_traiter');
+        $filtres = $this->filtres($request);
+        $aTraiter = $filtres['a_traiter'] !== null;
+        $categorie = CategorieCourriel::tryFrom((string) $filtres['categorie']);
 
-        $requete = Courriel::query()
-            ->when($boiteActive !== null, fn ($q) => $q->where('boite_mail_id', $boiteActive));
+        // Chaque nombre affiché est celui de la liste qu'il ouvre : mêmes boîte, recherche et période.
+        $base = Courriel::query()
+            ->when($filtres['boite'], fn (Builder $q, int $id) => $q->where('boite_mail_id', $id))
+            ->when($filtres['expediteur'], fn (Builder $q, string $adresse) => $q->where('expediteur_email', $adresse))
+            ->when($filtres['q'], function (Builder $q, string $cherche): void {
+                $motif = '%'.addcslashes($cherche, '%_\\').'%';
+                $q->where(fn (Builder $q) => $q->where('sujet', 'like', $motif)->orWhere('resume', 'like', $motif)
+                    ->orWhere('expediteur_nom', 'like', $motif)->orWhere('expediteur_email', 'like', $motif)->orWhere('extrait', 'like', $motif));
+            });
+        $surLaPeriode = $this->surLaPeriode(clone $base, $filtres);
 
-        if ($aTraiter) {
-            $requete->aTraiter();
-        } elseif ($dateDebut !== '' || $dateFin !== '') {
-            if ($dateDebut !== '') {
-                $requete->where('recu_le', '>=', Carbon::parse($dateDebut)->startOfDay());
-            }
-            if ($dateFin !== '') {
-                $requete->where('recu_le', '<=', Carbon::parse($dateFin)->endOfDay());
-            }
-        } elseif ($periode !== 'toutes') {
-            $requete->recusDepuis(Courriel::PERIODES[$periode]);
-        }
+        $parCategorie = (clone $surLaPeriode)->toBase()->selectRaw('categorie, count(*) as nombre')->groupBy('categorie')->pluck('nombre', 'categorie');
+        $secondaires = CategorieCourriel::secondaires();
 
-        $parCategorie = (clone $requete)->whereNotNull('categorie')->toBase()->selectRaw('categorie, count(*) as nombre')->groupBy('categorie')->pluck('nombre', 'categorie');
+        $requete = $aTraiter ? (clone $base)->aTraiter()->parEcheance() : $surLaPeriode->latest('recu_le')->latest('id');
+        $requete->when($categorie, fn (Builder $q) => $q->where('categorie', $categorie->value))
+            // Vue de départ : ce que des personnes ont écrit. Le reste est compté juste à côté.
+            ->when(! $aTraiter && $categorie === null && $filtres['tous'] === null && $filtres['expediteur'] === null && $filtres['q'] === null,
+                fn (Builder $q) => $q->where(fn (Builder $q) => $q->whereNull('categorie')->orWhereNotIn('categorie', $secondaires)));
 
-        /** @var Collection<string, Collection<int, Courriel>> $expediteurs  par tranche d'échéance pour « À traiter », sinon par expéditeur */
-        $expediteurs = $requete
-            ->when($categorie, fn ($q) => $q->where('categorie', $categorie->value))
-            ->when($aTraiter, fn ($q) => $q->parEcheance(), fn ($q) => $q->latest('recu_le'))
-            ->limit(300)
-            ->get()
-            ->groupBy(fn (Courriel $c): string => $aTraiter ? $c->trancheEcheance() : $c->expediteur_email);
+        $courriels = $requete->paginate(self::PAR_PAGE)->withQueryString();
+        $clients = (clone $surLaPeriode)->where('categorie', CategorieCourriel::Client->value)->toBase()->distinct()->pluck('expediteur_email');
 
         return view('courriels::pages.index', [
-            'periode' => $periode,
-            'boiteActive' => $boiteActive,
-            'dateDebut' => $dateDebut,
-            'dateFin' => $dateFin,
-            'boites' => BoiteMailConfig::query()->orderBy('fournisseur')->orderBy('id')->get(),
-            'expediteurs' => $expediteurs,
-            'total' => $expediteurs->sum(fn (Collection $messages): int => $messages->count()),
+            'filtres' => $filtres,
+            'categorie' => $categorie,
+            'aTraiter' => $aTraiter,
+            'courriels' => $courriels,
+            'groupes' => $courriels->getCollection()->groupBy(fn (Courriel $c): string => $aTraiter ? $c->trancheEcheance() : $c->jourEnClair()),
+            'parCategorie' => $parCategorie,
+            'nombreClients' => Classement::compter($clients),
+            'nombreATraiter' => (clone $base)->aTraiter()->count(),
+            'nombreTotal' => $parCategorie->sum(),
+            'nombrePrincipal' => $parCategorie->except($secondaires)->sum(),
+            'boites' => BoiteMailConfig::query()->orderBy('identifiant')->get(),
+            'mois' => $this->moisPresents(),
             'configuree' => $boite->estConfiguree() || BoiteMailConfig::query()->where('actif', true)->exists(),
             'moteur' => $resumeur->estDisponible(),
-            'derniere' => Courriel::query()->max('created_at'),
-            'categorie' => $categorie,
-            'parCategorie' => $parCategorie,
-            'aTraiter' => $aTraiter,
-            'nombreATraiter' => Courriel::query()->aTraiter()->count(),
+            'derniere' => BoiteMailConfig::query()->max('derniere_releve_at') ?? Courriel::query()->max('created_at'),
+            'reprise' => $reprise->etat(),
+            'expediteur' => $filtres['expediteur'] === null ? null : (clone $base)->latest('recu_le')->first(),
         ]);
+    }
+
+    /**
+     * @return array{boite: ?int, q: ?string, periode: string, date_debut: ?string, date_fin: ?string, categorie: ?string, a_traiter: ?int, tous: ?int, expediteur: ?string}
+     */
+    private function filtres(Request $request): array
+    {
+        $texte = fn (string $cle, int $maximum = 120): ?string => is_string($v = $request->query($cle)) && trim($v) !== '' ? mb_substr(trim($v), 0, $maximum) : null;
+        $date = fn (string $cle): ?string => Carbon::canBeCreatedFromFormat((string) $texte($cle), 'Y-m-d') ? $texte($cle) : null;
+        $periode = (string) $texte('periode');
+        $connue = in_array($periode, ['toutes', 'dates', ...array_keys(Courriel::PERIODES)], true) || Carbon::canBeCreatedFromFormat($periode, 'Y-m');
+
+        return [
+            'boite' => $request->integer('boite') ?: null,
+            'q' => $texte('q'),
+            'periode' => $date('date_debut') || $date('date_fin') ? 'dates' : ($connue && $periode !== 'dates' ? $periode : 'mois'),
+            'date_debut' => $date('date_debut'),
+            'date_fin' => $date('date_fin'),
+            'categorie' => CategorieCourriel::tryFrom((string) $texte('categorie'))?->value,
+            'a_traiter' => $request->boolean('a_traiter') ? 1 : null,
+            'tous' => $request->boolean('tous') ? 1 : null,
+            'expediteur' => $texte('expediteur', 255),
+        ];
+    }
+
+    /**
+     * @param  Builder<Courriel>  $requete
+     * @param  array<string, mixed>  $filtres
+     * @return Builder<Courriel>
+     */
+    private function surLaPeriode(Builder $requete, array $filtres): Builder
+    {
+        $periode = $filtres['periode'];
+
+        return match (true) {
+            $periode === 'toutes' => $requete,
+            $periode === 'dates' => $requete
+                ->when($filtres['date_debut'], fn (Builder $q, string $d) => $q->where('recu_le', '>=', Carbon::parse($d)->startOfDay()))
+                ->when($filtres['date_fin'], fn (Builder $q, string $d) => $q->where('recu_le', '<=', Carbon::parse($d)->endOfDay())),
+            isset(Courriel::PERIODES[$periode]) => $requete->recusDepuis(Courriel::PERIODES[$periode]),
+            default => $requete->whereBetween('recu_le', [($debut = Carbon::createFromFormat('!Y-m', $periode)), $debut->copy()->endOfMonth()]),
+        };
+    }
+
+    /**
+     * Mois où il y a des messages, du plus récent au plus ancien.
+     *
+     * @return array<string, string>
+     */
+    private function moisPresents(): array
+    {
+        $premier = Courriel::query()->min('recu_le');
+        $mois = [];
+        for ($m = today()->startOfMonth(); $premier !== null && count($mois) < 6 && $m->copy()->endOfMonth()->gte($premier); $m->subMonth()) {
+            $mois[$m->format('Y-m')] = ucfirst($m->translatedFormat('F Y'));
+        }
+
+        return $mois;
     }
 
     public function show(Courriel $courriel): View
@@ -86,6 +145,7 @@ class CourrielsController extends Controller
         return view('courriels::pages.show', [
             'courriel' => $courriel->load('propositions'),
             'categories' => CategorieCourriel::options(),
+            'domaine' => Classement::domainePropre($courriel->expediteur_email),
         ]);
     }
 
@@ -96,19 +156,21 @@ class CourrielsController extends Controller
     {
         $donnees = $request->validate([
             'action' => ['required', Rule::in(['traite', 'rouvrir', 'classer'])],
-            'categorie' => ['required_if:action,classer', Rule::enum(CategorieCourriel::class)],
+            'categorie' => ['required_if:action,classer', Rule::in(array_keys(CategorieCourriel::options()))],
+            'domaine' => ['nullable', 'boolean'],
         ]);
 
+        $nombre = 0;
         match ($donnees['action']) {
             'traite' => $decisions->marquerTraite($courriel),
             'rouvrir' => $decisions->rouvrir($courriel),
-            'classer' => $decisions->reclasser($courriel, CategorieCourriel::from($donnees['categorie'])),
+            'classer' => $nombre = $decisions->reclasser($courriel, CategorieCourriel::from($donnees['categorie']), $request->has('domaine') ? $request->boolean('domaine') : null),
         };
 
         return back()->with('succes', match ($donnees['action']) {
             'traite' => 'Courriel marqué comme traité.',
             'rouvrir' => 'Courriel remis à traiter.',
-            'classer' => 'Classement corrigé : j’en tiendrai compte pour les prochains messages de cet expéditeur.',
+            'classer' => ($nombre > 1 ? "{$nombre} messages reclassés" : 'Message reclassé').'. Les prochains de cet expéditeur le seront aussi.',
         });
     }
 
@@ -168,6 +230,16 @@ class CourrielsController extends Controller
         return back()->with('succes', $nouveaux === 0 ? 'Aucun nouveau courriel.' : "{$nouveaux} nouveau(x) courriel(s).");
     }
 
+    /**
+     * Relit les boîtes plus loin en arrière, deux mois au plus ; le planificateur fait le travail par petits lots.
+     */
+    public function remonter(Reprise $reprise): RedirectResponse
+    {
+        $depuis = $reprise->remonterJusqua(Reprise::debutMaximal());
+
+        return back()->with('succes', "Je relis vos mails depuis le {$depuis->translatedFormat('j F')}, par petits lots.");
+    }
+
     public function synthetiser(Request $request, Resumeur $resumeur): RedirectResponse
     {
         $donnees = $request->validate([
@@ -197,14 +269,7 @@ class CourrielsController extends Controller
             return back()->with('alerte', 'Donalde ne peut pas rédiger la synthèse : le cerveau Claude n’est pas branché ou ne répond pas.');
         }
 
-        return redirect()->route('courriels.index', ['periode' => $periode])
+        return redirect()->route('courriels.index', ['expediteur' => $donnees['expediteur'], 'periode' => $periode])
             ->with('synthese', ['expediteur' => $donnees['expediteur'], 'texte' => $synthese]);
-    }
-
-    private function periode(Request $request): string
-    {
-        $periode = (string) $request->query('periode', 'semaine');
-
-        return array_key_exists($periode, Courriel::PERIODES) ? $periode : 'semaine';
     }
 }

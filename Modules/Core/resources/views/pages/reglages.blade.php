@@ -1,6 +1,7 @@
 <x-core::layouts.app titre="Réglages">
     <x-core::titre surtitre="Réglages" titre="Vos rendez-vous avec Donalde" sous="Choisissez l’heure de chaque rendez-vous automatique, ou coupez-le. Vous pouvez aussi le dire à Donalde : « mets le briefing à 4 h du matin »." />
     <div class="grid lg:grid-cols-[1fr_360px] gap-6 items-start">
+        <div class="min-w-0">
         <form method="POST" action="{{ route('core.reglages.update') }}" class="grid gap-6">
             @csrf @method('PUT')
             <section class="carte overflow-hidden" aria-label="Rendez-vous automatiques">
@@ -35,6 +36,10 @@
             </section>
             <div class="flex flex-wrap items-center justify-between gap-3">@can('suivre')<a href="{{ route('core.alertes') }}" class="btn btn-blanc"><x-core::icone nom="cloche" /> Alertes sur mes appareils</a>@endcan <button class="btn btn-noir"><x-core::icone nom="check" /> Enregistrer</button></div>
         </form>
+        @can('suivre')
+            @foreach($panneaux as $panneau)@include($panneau['vue'], $panneau['donnees'])@endforeach
+        @endcan
+        </div>
         <section class="carte">
             <div class="p-5 border-b border-trait"><p class="micro">Journal d'audit</p><h2 class="text-lg mt-1">Dernières actions</h2></div>
             @forelse($journal as $entree)
