@@ -191,11 +191,11 @@
     .reflexion-bouton { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; font-size: 13px; color: #525252; cursor: pointer; text-align: left; }
     .reflexion-bouton:hover { color: #000000; }
     .reflexion-chevron { display: inline-flex; transition: transform .2s; } .reflexion-chevron.ouvert { transform: rotate(180deg); }
-    .reflexion-fil { list-style: none; margin: 8px 0 4px 6px; padding: 2px 0 2px 16px; border-left: 2px solid #D4AF37; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.55; color: #525252; }
+    .reflexion-fil { list-style: none; margin: 8px 0 4px; padding: 2px 0 2px 24px; background: linear-gradient(#D4AF37, #D4AF37) 6px 0 / 2px 100% no-repeat; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.55; color: #525252; }
     .reflexion-vive { max-height: min(42dvh, 340px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
     .reflexion-pensee { white-space: pre-line; overflow-wrap: anywhere; }
     .reflexion-geste { position: relative; color: #000000; font-weight: 600; font-size: 13px; }
-    .reflexion-geste::before { content: ""; position: absolute; left: -21px; top: .5em; width: 8px; height: 8px; border-radius: 50%; background: #FFD700; border: 1px solid #5C4300; }
+    .reflexion-geste::before { content: ""; position: absolute; left: -22px; top: .45em; width: 10px; height: 10px; border-radius: 50%; background: #FFD700; border: 1px solid #5C4300; }
 
     /* Fichiers de la discussion */
     .fichiers-grille { display: flex; flex-wrap: wrap; gap: 8px; max-width: 100%; }

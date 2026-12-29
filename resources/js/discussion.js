@@ -72,7 +72,7 @@ export default ({ urlEnvoyer, urlSuite, urlVoix, conversation = null, messages =
         init() {
             ecriture = ecritureContinue((lignes) => {
                 this.fil = lignes;
-                this.$nextTick(() => {
+                requestAnimationFrame(() => {
                     const cadre = this.$refs.reflexion;
                     if (cadre && enBasDuFil) cadre.scrollTop = cadre.scrollHeight;
                 });
