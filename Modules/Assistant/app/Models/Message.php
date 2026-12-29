@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $id
  * @property string $role
  * @property string $contenu
- * @property ?list<array{nom: string, chemin: string, mime: string}> $pieces
+ * @property ?list<array{nom: string, chemin: string, mime: string, taille?: int, lecture?: string, extrait?: string, probleme?: string, distant?: string, distant_fin?: int}> $pieces Fichiers envoyés (user) ou remis (assistant)
  * @property ?array<int, array<string, mixed>> $actions
  */
 class Message extends Model

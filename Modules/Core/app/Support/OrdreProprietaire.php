@@ -37,6 +37,18 @@ final class OrdreProprietaire
     }
 
     /**
+     * Le message demande lui-même une suppression (« supprime la tâche de demain »), ou accepte celle qui vient d'être montrée.
+     */
+    public function demandeSuppression(): bool
+    {
+        $texte = self::normaliser($this->texte);
+        $verbe = '(?:supprim|efface|effacer|enleve|enlever|retire|retirer|annule|annuler)[a-z]*';
+
+        return $this->confirmeSuppression()
+            || (preg_match('/\b'.$verbe.'\b/', $texte) === 1 && preg_match('/\b(?:ne|n|sans|jamais)(?: [a-z]+){0,2} '.$verbe.'\b/', $texte) !== 1);
+    }
+
+    /**
      * Ordre complet dans une seule phrase : « Envoie un SMS à Koné : je serai en retard. »
      * Le canal et le destinataire sont dans la consigne, le texte est dicté mot pour mot.
      *

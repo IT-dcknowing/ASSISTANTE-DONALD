@@ -167,8 +167,41 @@
 
     /* Bulles de discussion */
     .bulle { max-width: min(640px, 88%); padding: 12px 16px; border-radius: 20px; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .bulle-moi { margin-left: auto; background: #000000; color: #FFFFFF; border-bottom-right-radius: 6px; }
+    .bulle-moi { margin-left: auto; background: #F3F1EA; color: #000000; border-bottom-right-radius: 6px; }
     .bulle-donalde { background: #FFFFFF; border: 1px solid #E0E0E0; border-bottom-left-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,.04); }
+
+    /* Réponse de Donald : pleine largeur, sans cadre, texte mis en forme */
+    .reponse { width: 100%; font-size: 15.5px; line-height: 1.65; overflow-wrap: anywhere; }
+    .reponse > :first-child { margin-top: 0; } .reponse > :last-child { margin-bottom: 0; }
+    .reponse p, .reponse ul, .reponse ol, .reponse table, .reponse blockquote, .reponse pre { margin: 0 0 .75em; }
+    .reponse h1, .reponse h2, .reponse h3, .reponse h4 { font: 700 1.08em/1.35 var(--font-sans); margin: 1.1em 0 .4em; }
+    .reponse ul { list-style: disc; padding-left: 1.3em; } .reponse ol { list-style: decimal; padding-left: 1.5em; }
+    .reponse li { margin-bottom: .25em; } .reponse li > p { margin: 0; }
+    .reponse a { text-decoration: underline; text-decoration-color: #D4AF37; text-underline-offset: 2px; }
+    .reponse blockquote { border-left: 3px solid #D4AF37; padding-left: 12px; color: #525252; }
+    .reponse code, .reponse pre { font-family: var(--font-mono, monospace); font-size: .9em; background: #F5F5F5; border-radius: 6px; } .reponse code { padding: 1px 5px; } .reponse pre { padding: 10px 12px; overflow-x: auto; }
+    .reponse hr { border: 0; border-top: 1px solid #E0E0E0; margin: 1em 0; }
+    /* Un tableau large défile dans son cadre, jamais la page. */
+    .reponse table { display: block; max-width: 100%; width: max-content; overflow-x: auto; border-collapse: collapse; font-size: 14px; line-height: 1.4; overflow-wrap: normal; }
+    .reponse th, .reponse td { padding: 7px 12px; border-bottom: 1px solid #E0E0E0; text-align: left; vertical-align: top; } .reponse th { font-weight: 700; background: #FAF8F1; white-space: nowrap; }
+    .reponse th[align=right], .reponse td[align=right] { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } .reponse th[align=center], .reponse td[align=center] { text-align: center; }
+
+    /* Fichiers de la discussion */
+    .fichiers-grille { display: flex; flex-wrap: wrap; gap: 8px; max-width: 100%; }
+    .fichier { display: flex; align-items: center; gap: 10px; width: 250px; max-width: 100%; padding: 8px 12px 8px 8px; background: #FFFFFF; border: 1px solid #E0E0E0; border-radius: 14px; color: #000000; text-decoration: none; text-align: left; transition: border-color .15s, box-shadow .15s; }
+    a.fichier:hover, a.fichier:focus-visible { border-color: #D4AF37; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    .fichier-icone { position: relative; flex: none; width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center; color: #FFFFFF; background: #6B6B6B; }
+    .fichier-icone .ic { width: 24px; height: 24px; }
+    .fichier-icone img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; }
+    .fichier-pdf { background: #C62828; } .fichier-tableur { background: #1B7A43; } .fichier-document { background: #1F5FBF; } .fichier-presentation { background: #C4501B; }
+    .fichier-image { background: #6A4FB3; } .fichier-audio, .fichier-video { background: #0E7490; } .fichier-archive { background: #7A5C00; } .fichier-courriel { background: #475569; }
+    .fichier-nom { font-size: 13.5px; font-weight: 600; line-height: 1.3; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .fichier-details { display: block; font-size: 12px; color: #6B6B6B; }
+    .fichier-visuel { display: block; max-width: min(520px, 100%); border: 1px solid #E0E0E0; border-radius: 14px; overflow: hidden; background: #FFFFFF; color: #000000; text-decoration: none; }
+    .fichier-visuel img { display: block; max-width: 100%; max-height: 420px; margin: 0 auto; }
+    .fichier-visuel > span { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid #E0E0E0; }
+    .fichier-retirer { position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: #000000; color: #FFFFFF; cursor: pointer; }
+    .zone-depot { position: absolute; inset: 8px; z-index: 30; display: flex; align-items: center; justify-content: center; gap: 12px; border: 2px dashed #D4AF37; border-radius: 20px; background: rgba(254,249,231,.95); font-weight: 700; pointer-events: none; }
 
     /* Micro mains libres */
     .micro-btn { width: 64px; height: 64px; border-radius: 50%; background: #FFD700; border: 2px solid #000000; display: grid; place-items: center; cursor: pointer; transition: transform .2s, box-shadow .2s; }

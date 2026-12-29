@@ -1,6 +1,6 @@
 <x-core::layouts.app titre="Donald" plein-ecran>
     <div class="flex-1 min-h-0 h-full flex"
-         x-data="donaldeDiscussion({ urlEnvoyer: @js(route('assistant.envoyer')), urlVoix: @js(route('assistant.voix')), conversation: @js($conversation?->id), messages: @js($messages) })">
+         x-data="donaldeDiscussion({ urlEnvoyer: @js(route('assistant.envoyer')), urlSuite: @js(route('assistant.suite', ['message' => '__ID__'])), urlVoix: @js(route('assistant.voix')), conversation: @js($conversation?->id), messages: @js($messages), attente: @js($attente), limites: @js($limites) })">
 
         {{-- Historique des discussions (à gauche, comme dans Claude) --}}
         <div x-cloak x-show="listeOuverte" class="fixed inset-0 z-40 bg-black/40 lg:hidden" @click="listeOuverte = false"></div>
@@ -53,7 +53,9 @@
         </aside>
 
         {{-- Discussion --}}
-        <section class="flex-1 min-w-0 min-h-0 h-full flex flex-col">
+        <section class="flex-1 min-w-0 min-h-0 h-full flex flex-col relative bg-white"
+                 @dragenter="survoler($event, 1)" @dragover="$event.dataTransfer?.types?.includes('Files') && $event.preventDefault()" @dragleave="survoler($event, -1)" @drop.prevent="deposer($event)">
+            <div x-cloak x-show="depot" class="zone-depot"><x-core::icone nom="trombone" taille="28" /> Déposez vos fichiers ici</div>
             <header class="flex items-center gap-2 px-3 md:px-5 py-2 border-b border-trait bg-white/70">
                 <button type="button" class="btn btn-texte btn-icone lg:hidden" @click="listeOuverte = true" aria-label="Voir les discussions"><x-core::icone nom="menu" /></button>
                 @php($photoDonald = \Modules\Core\Models\Setting::lire('donald.avatar_chemin'))
@@ -65,8 +67,8 @@
                 <div class="flex-1 min-w-0">
                     <p class="font-display font-extrabold leading-tight truncate m-0">{{ $conversation?->titre ?? 'Donald' }}</p>
                     <p class="aide flex items-center gap-1.5 m-0">
-                        <span class="feu {{ $moteurPret ? 'feu-vert' : 'feu-orange' }}"></span>
-                        {{ $moteurPret ? 'Prête' : 'Moteur à brancher (clé API)' }} · {{ $voixClonee ? 'voix clonée' : 'voix du navigateur' }}
+                        <span class="feu flex-none {{ $moteurPret ? 'feu-vert' : 'feu-orange' }}"></span>
+                        <span class="truncate">{{ $moteurPret ? 'Prête' : 'Moteur à brancher (clé API)' }} · {{ $voixClonee ? 'voix clonée' : 'voix du navigateur' }}</span>
                     </p>
                 </div>
                 <button type="button" class="btn btn-texte btn-icone" @click="basculerVoix()" :aria-label="voixActive ? 'Couper la voix de Donald' : 'Activer la voix de Donald'" :title="voixActive ? 'Donald lit ses réponses à voix haute' : 'Donald ne parle pas'">
@@ -91,10 +93,28 @@
                     </template>
 
                     <template x-for="(message, index) in messages" :key="index">
-                        <div class="flex flex-col gap-2" :class="message.role === 'user' ? 'items-end' : 'items-start'">
-                            <div class="bulle" :class="message.role === 'user' ? 'bulle-moi' : 'bulle-donalde'" x-text="message.contenu"></div>
+                        <div class="flex flex-col gap-2.5" :class="message.role === 'user' ? 'items-end' : 'items-start'">
+                            <template x-if="message.role === 'user' && message.fichiers?.length">
+                                <div class="fichiers-grille justify-end">
+                                    <template x-for="(fichier, i) in message.fichiers" :key="i">@include('assistant::partials.fichier')</template>
+                                </div>
+                            </template>
+                            <template x-if="message.role === 'user' && message.contenu">
+                                <div class="bulle bulle-moi" x-text="message.contenu"></div>
+                            </template>
+                            <template x-if="message.role === 'assistant' && message.html">
+                                <div class="reponse" x-html="message.html"></div>
+                            </template>
+                            <template x-if="message.role === 'assistant' && !message.html">
+                                <div class="reponse whitespace-pre-wrap" x-text="message.contenu"></div>
+                            </template>
+                            <template x-if="message.role === 'assistant' && message.fichiers?.length">
+                                <div class="fichiers-grille">
+                                    <template x-for="(fichier, i) in message.fichiers" :key="i">@include('assistant::partials.fichier', ['remis' => true])</template>
+                                </div>
+                            </template>
                             <template x-if="message.actions && message.actions.length">
-                                <div class="flex flex-col gap-1.5 max-w-[88%]">
+                                <div class="flex flex-col gap-1.5 max-w-full">
                                     <template x-for="action in message.actions">
                                         <div class="flex flex-wrap items-center gap-2 text-xs">
                                             <span class="badge whitespace-normal rounded-xl" :class="action.ok ? 'b-ok' : 'b-attention'">
@@ -107,27 +127,34 @@
                                 </div>
                             </template>
                             <template x-if="message.role === 'assistant'">
-                                <button type="button" class="aide inline-flex items-center gap-1 hover:text-black" @click="relire(message.contenu)"><x-core::icone nom="son" taille="13" /> Écouter</button>
+                                <div class="flex items-center gap-4">
+                                    <button type="button" class="aide inline-flex items-center gap-1 hover:text-black" @click="copier(message, index)"><x-core::icone nom="copier" taille="13" /> <span x-text="copie === index ? 'Copié' : 'Copier'"></span></button>
+                                    <button type="button" class="aide inline-flex items-center gap-1 hover:text-black" @click="relire(message.contenu)"><x-core::icone nom="son" taille="13" /> Écouter</button>
+                                </div>
                             </template>
                         </div>
                     </template>
 
-                    <div x-show="envoiEnCours" class="bulle bulle-donalde inline-flex items-center gap-2 self-start"><span class="onde text-or-brun"><i></i><i></i><i></i><i></i></span> Donald réfléchit…</div>
+                    <div x-cloak x-show="envoiEnCours" class="inline-flex items-center gap-2.5 self-start text-sm" role="status">
+                        <span class="onde text-or-brun"><i></i><i></i><i></i><i></i></span>
+                        <span x-text="etape"></span><span class="aide" x-text="duree()"></span>
+                    </div>
                 </div>
             </div>
 
             {{-- Zone de saisie, en bas, comme dans Claude --}}
             <div class="px-3 md:px-6 pb-6 md:pb-5 pt-1 [.clavier-ouvert_&]:pb-2">
                 <div class="max-w-3xl mx-auto">
+                    <p x-cloak x-show="erreurEnvoi" x-text="erreurEnvoi" class="text-sm text-alerte mb-2 px-1" role="alert"></p>
                     <p x-cloak x-show="erreurMicro" x-text="erreurMicro" class="text-sm text-alerte mb-2 px-1" role="alert"></p>
                     <form class="composeur" :class="ecoute && 'ecoute'" @submit.prevent="envoyer()">
                         <input type="file" multiple accept="*/*" class="hidden" x-ref="fichiers" @change="ajouterFichiers($event)">
-                        <div x-show="fichiers.length > 0" x-cloak class="flex flex-wrap gap-1.5 pb-1">
-                            <template x-for="(fichier, index) in fichiers" :key="index">
-                                <span class="badge b-neutre inline-flex items-center gap-1.5 py-1 px-2.5">
-                                    <span class="truncate max-w-[180px]" x-text="fichier.name"></span>
-                                    <button type="button" class="hover:text-black font-bold" @click="retirerFichier(index)" aria-label="Retirer ce fichier">×</button>
-                                </span>
+                        <div x-show="fichiers.length > 0" x-cloak class="fichiers-grille pb-1">
+                            <template x-for="(fichier, index) in fichiers" :key="fichier.nom + index">
+                                <div class="relative">
+                                    @include('assistant::partials.fichier')
+                                    <button type="button" class="fichier-retirer" @click="retirerFichier(index)" :aria-label="'Retirer ' + fichier.nom"><x-core::icone nom="fermer" taille="12" /></button>
+                                </div>
                             </template>
                         </div>
                         <label for="saisie-donald" class="sr-only">Message à Donald</label>
@@ -137,8 +164,8 @@
                                   @paste="coller($event)"
                                   @keydown.enter="toucheEntree($event)"></textarea>
                         <div class="flex items-center gap-2">
-                            <button type="button" class="btn btn-blanc btn-icone !w-11 !h-11 flex-none" @click="$refs.fichiers.click()" aria-label="Joindre des fichiers" title="Joindre des fichiers (images, vidéos, audio, PDF, Excel, *.*)">
-                                <x-core::icone nom="plus" />
+                            <button type="button" class="btn btn-blanc btn-icone !w-11 !h-11 flex-none" @click="$refs.fichiers.click()" aria-label="Joindre des fichiers" title="Joindre des fichiers : PDF, Word, Excel, PowerPoint, images, audio, zip…">
+                                <x-core::icone nom="trombone" />
                             </button>
                             <template x-if="micro">
                                 <button type="button" class="micro-btn !w-11 !h-11 flex-none" :class="ecoute && !mainsLibres && 'ecoute'" @click="dicter()"
@@ -148,11 +175,6 @@
                                     <span x-cloak x-show="ecoute && !mainsLibres"><x-core::icone nom="stop" /></span>
                                 </button>
                             </template>
-                            <button class="btn btn-or btn-icone !w-11 !h-11 ml-auto flex-none" :disabled="envoiEnCours || (!saisie.trim() && fichiers.length === 0)" aria-label="Envoyer"><x-core::icone nom="envoyer" /></button>
-                        </div>
-                    </form>
-                    <div class="flex flex-wrap items-center justify-between gap-2 px-2 mt-2">
-                        <div class="flex flex-wrap items-center gap-2">
                             <template x-if="micro">
                                 <button type="button" class="seg !min-h-[32px] text-xs" :class="mainsLibres && 'actif'" @click="basculerMainsLibres()" :aria-pressed="mainsLibres"
                                         title="Mode conversation : chaque phrase s’écrit dans le champ et part automatiquement après 2 secondes de silence.">
@@ -161,14 +183,9 @@
                                     <span class="sm:hidden" x-text="mainsLibres ? 'Arrêter' : 'Mains libres'"></span>
                                 </button>
                             </template>
-                            <button type="button" class="seg !min-h-[32px] text-xs" :class="voixActive && 'actif'" @click="basculerVoix()" :aria-pressed="voixActive"
-                                    title="Activer ou couper la lecture vocale des réponses de Donald">
-                                <x-core::icone nom="son" taille="14" />
-                                <span x-text="voixActive ? 'Voix activée' : 'Voix muette'"></span>
-                            </button>
+                            <button class="btn btn-or btn-icone !w-11 !h-11 ml-auto flex-none" :disabled="envoiEnCours || (!saisie.trim() && fichiers.length === 0)" aria-label="Envoyer"><x-core::icone nom="envoyer" /></button>
                         </div>
-                        <span class="aide hidden sm:inline">Elle propose, vous validez.</span>
-                    </div>
+                    </form>
                 </div>
             </div>
         </section>

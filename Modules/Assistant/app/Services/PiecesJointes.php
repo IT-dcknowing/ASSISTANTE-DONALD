@@ -4,13 +4,20 @@ namespace Modules\Assistant\Services;
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Modules\Assistant\Contracts\Transcription;
 use Modules\Assistant\Models\Message;
+use Modules\Assistant\Support\TypeFichier;
+use Throwable;
 
 /**
- * PDF et images joints à la discussion : rangés à l'envoi (les grandes photos
- * sont réduites), puis relus pour être transmis à Claude avec le message.
+ * Fichiers de la discussion : rangés tels quels sur le disque privé à l'envoi,
+ * puis présentés à Claude avec le message (document ou image, texte extrait,
+ * transcription, et dépôt dans l'espace d'analyse quand il est actif).
+ *
+ * @phpstan-type Piece array{nom: string, chemin: string, mime: string, taille?: int, lecture?: string, extrait?: string, probleme?: string, distant?: string, distant_fin?: int}
  */
 class PiecesJointes
 {
@@ -27,94 +34,251 @@ class PiecesJointes
 
     private const IMAGES_MAX = 20;
 
+    /** Caractères de texte transmis par fichier, et par tableau quand l'espace d'analyse peut ouvrir le fichier entier. */
+    private const CARACTERES_MAX = 60_000;
+
+    private const CARACTERES_TABLEAU = 12_000;
+
+    /** Caractères transmis pour l'ensemble de la discussion. */
+    private const CARACTERES_TOTAL = 240_000;
+
+    private const OCTETS_SON_MAX = 26_000_000;
+
+    public function __construct(private ExtraitFichier $extraits, private Transcription $transcription) {}
+
     /**
-     * Range le fichier ; « piece » vaut null si Claude ne peut pas le lire.
+     * Range le fichier d'origine et prépare ce qui servira à le lire.
      *
-     * @return array{piece: ?array{nom: string, chemin: string, mime: string}, probleme: ?string}
+     * @return Piece
      */
     public function ranger(UploadedFile $fichier): array
     {
-        $chemin = (string) $fichier->store(self::DOSSIER, 'local');
+        $nom = TypeFichier::nomSur($fichier->getClientOriginalName());
         $mime = (string) $fichier->getMimeType();
-        $nom = $fichier->getClientOriginalName();
+        $chemin = (string) $fichier->storeAs(self::DOSSIER, Str::random(40).TypeFichier::extensionSure($nom), 'local');
+        $piece = ['nom' => $nom, 'chemin' => $chemin, 'mime' => $mime, 'taille' => (int) $fichier->getSize()];
 
-        if ($mime === 'application/pdf') {
-            return $fichier->getSize() > self::OCTETS_MAX
-                ? ['piece' => null, 'probleme' => 'PDF trop lourd pour être lu (20 Mo maximum)']
-                : ['piece' => ['nom' => $nom, 'chemin' => $chemin, 'mime' => $mime], 'probleme' => null];
+        if (str_starts_with($mime, 'image/') && $mime !== 'image/svg+xml') {
+            return [...$piece, ...$this->preparerImage($chemin, $mime)];
         }
 
-        if (in_array($mime, self::IMAGES, true)) {
-            return $this->rangerImage($chemin, $mime, $nom);
-        }
+        $texte = $mime === 'application/pdf' ? null : $this->extraits->lire(Storage::disk('local')->path($chemin), $nom);
 
-        return str_starts_with($mime, 'image/')
-            ? ['piece' => null, 'probleme' => 'format d’image non lisible : renvoyer en JPEG ou PNG']
-            : ['piece' => null, 'probleme' => null];
+        return $texte === null ? $piece : [...$piece, 'extrait' => $this->garderTexte($texte)];
     }
 
     /**
      * Blocs à placer avant le texte de chaque message, les plus récents d'abord
-     * servis dans la limite de taille.
+     * servis dans les limites de taille.
      *
      * @param  Collection<int, Message>  $messages  Du plus ancien au plus récent
+     * @param  bool  $visibles  Joindre les PDF et les images eux-mêmes
+     * @param  bool  $espace  L'espace d'analyse est actif : les fichiers déposés y sont ouverts
      * @return array<int, list<array<string, mixed>>> Blocs par identifiant de message
      */
-    public function blocs(Collection $messages): array
+    public function blocs(Collection $messages, bool $visibles = true, bool $espace = false): array
     {
-        $disque = Storage::disk('local');
-        $reste = self::OCTETS_MAX;
-        $images = 0;
+        $octets = self::OCTETS_MAX;
+        $caracteres = self::CARACTERES_TOTAL;
+        $images = self::IMAGES_MAX;
         $blocs = [];
 
         foreach ($messages->reverse() as $message) {
-            foreach ($message->pieces ?? [] as $piece) {
-                $estImage = $piece['mime'] !== 'application/pdf';
-                $octets = $disque->exists($piece['chemin']) ? $disque->size($piece['chemin']) : 0;
+            if ($message->role !== 'user' || ! $message->pieces) {
+                continue;
+            }
 
-                if ($octets === 0 || $octets > $reste || ($estImage && $images >= self::IMAGES_MAX)) {
-                    $blocs[$message->id][] = ['type' => 'text', 'text' => "[Le fichier « {$piece['nom']} » n’est plus transmis ici : si tu en as besoin, demande de le joindre à nouveau.]"];
+            $this->transcrireSons($message);
+            $vus = $depots = $textes = [];
+            foreach ($message->pieces as $piece) {
+                $famille = TypeFichier::famille($piece['nom'], $piece['mime']);
+                $bloc = $visibles ? $this->blocVisible($piece, $octets, $images) : null;
+                $depose = $espace && isset($piece['distant']);
 
-                    continue;
+                if ($bloc !== null) {
+                    $vus[] = $bloc;
+                }
+                if ($depose) {
+                    $depots[] = ['type' => 'container_upload', 'fileID' => $piece['distant']];
                 }
 
-                $reste -= $octets;
-                $images += $estImage ? 1 : 0;
-                $source = ['type' => 'base64', 'mediaType' => $piece['mime'], 'data' => base64_encode((string) $disque->get($piece['chemin']))];
-                $blocs[$message->id][] = $estImage
-                    ? ['type' => 'image', 'source' => $source]
-                    : ['type' => 'document', 'source' => $source, 'title' => Str::limit($piece['nom'], 200)];
+                $limite = $depose && $famille === 'tableur' ? self::CARACTERES_TABLEAU : self::CARACTERES_MAX;
+                $texte = $this->texte($piece, min($limite, $caracteres), $depose);
+                $caracteres -= mb_strlen($texte ?? '');
+                $textes[] = ['type' => 'text', 'text' => $this->legende($piece, $famille, $bloc !== null, $depose, $texte)];
             }
+
+            $blocs[$message->id] = [...$vus, ...$depots, ...$textes];
         }
 
         return $blocs;
     }
 
     /**
-     * @return array{piece: ?array{nom: string, chemin: string, mime: string}, probleme: ?string}
+     * Range un fichier produit par Donald.
+     *
+     * @return Piece
      */
-    private function rangerImage(string $chemin, string $mime, string $nom): array
+    public function rangerProduit(string $contenu, string $nom, string $mime): array
+    {
+        $nom = TypeFichier::nomSur($nom);
+        $chemin = self::DOSSIER.'/'.Str::random(40).TypeFichier::extensionSure($nom);
+        Storage::disk('local')->put($chemin, $contenu);
+
+        return ['nom' => $nom, 'chemin' => $chemin, 'mime' => $mime, 'taille' => strlen($contenu)];
+    }
+
+    /**
+     * Efface du disque tous les fichiers de ces messages.
+     *
+     * @param  Collection<int, Message>  $messages
+     */
+    public function effacer(Collection $messages): void
+    {
+        $chemins = $messages->flatMap(fn (Message $message): array => $message->pieces ?? [])
+            ->flatMap(fn (array $piece): array => [$piece['chemin'], $piece['lecture'] ?? null, $piece['extrait'] ?? null])
+            ->filter()->unique()->values()->all();
+
+        Storage::disk('local')->delete($chemins);
+    }
+
+    /**
+     * PDF ou image montré tel quel à Claude, s'il tient dans la limite restante.
+     *
+     * @param  Piece  $piece
+     * @return ?array<string, mixed>
+     */
+    private function blocVisible(array $piece, int &$octets, int &$images): ?array
+    {
+        $chemin = $piece['lecture'] ?? $piece['chemin'];
+        $mime = isset($piece['lecture']) ? 'image/jpeg' : $piece['mime'];
+        $estImage = in_array($mime, self::IMAGES, true);
+        if (isset($piece['probleme']) || (! $estImage && $mime !== 'application/pdf') || ($estImage && $images <= 0)) {
+            return null;
+        }
+
+        $disque = Storage::disk('local');
+        $taille = $disque->exists($chemin) ? $disque->size($chemin) : 0;
+        if ($taille === 0 || $taille > $octets) {
+            return null;
+        }
+
+        $octets -= $taille;
+        $images -= $estImage ? 1 : 0;
+        $source = ['type' => 'base64', 'mediaType' => $mime, 'data' => base64_encode((string) $disque->get($chemin))];
+
+        return $estImage
+            ? ['type' => 'image', 'source' => $source]
+            : ['type' => 'document', 'source' => $source, 'title' => Str::limit($piece['nom'], 200)];
+    }
+
+    /**
+     * @param  Piece  $piece
+     */
+    private function texte(array $piece, int $limite, bool $depose): ?string
+    {
+        $texte = isset($piece['extrait']) ? Storage::disk('local')->get($piece['extrait']) : null;
+        if ($texte === null || $limite <= 0) {
+            return null;
+        }
+
+        $longueur = mb_strlen($texte);
+        if ($longueur <= $limite) {
+            return $texte;
+        }
+
+        return mb_substr($texte, 0, $limite)."\n[Texte coupé ici : {$limite} caractères montrés sur {$longueur}. ".($depose ? 'Ouvre le fichier entier dans ton espace d’analyse.' : 'La suite n’a pas été lue.').']';
+    }
+
+    /**
+     * @param  Piece  $piece
+     */
+    private function legende(array $piece, string $famille, bool $visible, bool $depose, ?string $texte): string
+    {
+        $etat = match (true) {
+            $visible => 'montré ci-dessus',
+            $texte !== null && in_array($famille, ['audio', 'video'], true) => 'paroles transcrites ci-dessous (les images et les sons ne sont pas vus)',
+            $texte !== null => 'texte ci-dessous',
+            $depose => 'à ouvrir dans ton espace d’analyse',
+            default => 'contenu NON LU : '.($piece['probleme'] ?? 'il n’est pas lisible ici, demande de le joindre à nouveau ou dans un autre format'),
+        };
+        $etat .= $depose && ($visible || $texte !== null) ? ', fichier complet dans ton espace d’analyse' : '';
+        $legende = "[Fichier joint « {$piece['nom']} » ({$piece['mime']}, ".TypeFichier::tailleAffichee($piece['taille'] ?? 0).") : {$etat}.]";
+
+        return $texte === null ? $legende : "{$legende}\n<contenu_du_fichier>\n{$texte}\n</contenu_du_fichier>";
+    }
+
+    /**
+     * Enregistrements audio et vidéo : paroles transcrites une seule fois.
+     */
+    private function transcrireSons(Message $message): void
+    {
+        if (! $this->transcription->estConfiguree()) {
+            return;
+        }
+
+        $pieces = $message->pieces ?? [];
+        foreach ($pieces as $i => $piece) {
+            if (! in_array(TypeFichier::famille($piece['nom'], $piece['mime']), ['audio', 'video'], true)
+                || isset($piece['extrait']) || isset($piece['probleme'])) {
+                continue;
+            }
+
+            if (($piece['taille'] ?? 0) > self::OCTETS_SON_MAX) {
+                $pieces[$i]['probleme'] = 'enregistrement trop lourd pour être transcrit (25 Mo maximum)';
+
+                continue;
+            }
+
+            try {
+                $paroles = trim($this->transcription->transcrire(Storage::disk('local')->path($piece['chemin'])));
+                $pieces[$i] += $paroles === '' ? ['probleme' => 'aucune parole reconnue dans l’enregistrement'] : ['extrait' => $this->garderTexte($paroles)];
+            } catch (Throwable $exception) {
+                Log::warning('Donald : enregistrement joint non transcrit', ['message' => $exception->getMessage()]);
+            }
+        }
+
+        if ($pieces !== $message->pieces) {
+            $message->update(['pieces' => $pieces]);
+        }
+    }
+
+    private function garderTexte(string $texte): string
+    {
+        $chemin = self::DOSSIER.'/'.Str::random(40).'.txt';
+        Storage::disk('local')->put($chemin, $texte);
+
+        return $chemin;
+    }
+
+    /**
+     * Version lisible par Claude quand l'image est trop grande ou d'un autre format ; l'original est gardé.
+     *
+     * @return array{lecture?: string, probleme?: string}
+     */
+    private function preparerImage(string $chemin, string $mime): array
     {
         $disque = Storage::disk('local');
         $infos = @getimagesize($disque->path($chemin));
+        $lisible = in_array($mime, self::IMAGES, true);
         if ($infos === false) {
-            return ['piece' => null, 'probleme' => 'image abîmée, illisible'];
+            return ['probleme' => $lisible ? 'image abîmée' : 'format d’image non lisible, à renvoyer en JPEG ou PNG'];
         }
 
         [$largeur, $hauteur] = $infos;
-        if (max($largeur, $hauteur) <= self::COTE_MAX && $disque->size($chemin) <= self::OCTETS_IMAGE_MAX) {
-            return ['piece' => ['nom' => $nom, 'chemin' => $chemin, 'mime' => $mime], 'probleme' => null];
+        if ($lisible && max($largeur, $hauteur) <= self::COTE_MAX && $disque->size($chemin) <= self::OCTETS_IMAGE_MAX) {
+            return [];
         }
 
         $reduite = $this->reduire($disque->path($chemin), $largeur, $hauteur, $mime);
         if ($reduite === null) {
-            return ['piece' => null, 'probleme' => 'image trop grande pour être lue : renvoyer une version plus petite'];
+            return ['probleme' => $lisible ? 'image trop grande, à renvoyer en plus petit' : 'format d’image non lisible, à renvoyer en JPEG ou PNG'];
         }
 
-        $cheminReduit = self::DOSSIER.'/'.Str::random(40).'.jpg';
-        $disque->put($cheminReduit, $reduite);
+        $lecture = self::DOSSIER.'/'.Str::random(40).'.jpg';
+        $disque->put($lecture, $reduite);
 
-        return ['piece' => ['nom' => $nom, 'chemin' => $cheminReduit, 'mime' => 'image/jpeg'], 'probleme' => null];
+        return ['lecture' => $lecture];
     }
 
     private function reduire(string $fichier, int $largeur, int $hauteur, string $mime): ?string

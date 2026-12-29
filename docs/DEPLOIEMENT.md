@@ -53,7 +53,7 @@ server {
     ssl_certificate_key /etc/letsencrypt/live/donalde.example.com/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
 
-    client_max_body_size 160m;   # dépôt de l'APK ; côté PHP : upload_max_filesize = post_max_size = 160M
+    client_max_body_size 160m;   # dépôt de l'APK, fichiers de la discussion ; côté PHP : upload_max_filesize = post_max_size = 160M
     server_tokens off;
     gzip on;
     gzip_types text/css application/javascript application/json image/svg+xml;
