@@ -79,6 +79,16 @@ class SuiviCourrielsTest extends TestCase
                 return "Compte rendu ({$question})";
             }
 
+            public function lireEnsemble(array $courriels): ?array
+            {
+                return $this->analyse instanceof MoteurInjoignable ? throw $this->analyse : ($this->analyse === null ? null : array_map(fn (): array => $this->analyse, $courriels));
+            }
+
+            public function resumerEnsemble(string $periode, array $messages): ?array
+            {
+                return null;
+            }
+
             public function synthetiser(string $expediteur, array $messages): ?string
             {
                 return null;
@@ -285,7 +295,7 @@ class SuiviCourrielsTest extends TestCase
 
             public function relever(?int $dernierUid, Carbon $depuis, int $maximum): array
             {
-                return $dernierUid === null ? [['uid' => 5, 'brut' => "From: awa@exemple.test\r\nReply-To: Awa <awa.k@exemple.test>\r\nList-Unsubscribe: <mailto:x@y.test>\r\nMessage-ID: <q1@exemple.test>\r\nSubject: Question\r\nDate: Tue, 22 Dec 2026 08:00:00 +0000\r\n\r\nBonjour"]] : [];
+                return $dernierUid === 1 ? [['uid' => 5, 'brut' => "From: awa@exemple.test\r\nReply-To: Awa <awa.k@exemple.test>\r\nList-Unsubscribe: <mailto:x@y.test>\r\nMessage-ID: <q1@exemple.test>\r\nSubject: Question\r\nDate: Tue, 22 Dec 2026 08:00:00 +0000\r\n\r\nBonjour"]] : [];
             }
 
             public function releverEnvoyes(?int $dernierUid, Carbon $depuis, int $maximum): ?array
@@ -293,11 +303,12 @@ class SuiviCourrielsTest extends TestCase
                 return $dernierUid === null ? [['uid' => 9, 'entetes' => "To: awa.k@exemple.test\r\nIn-Reply-To: <q1@exemple.test>\r\nSubject: =?UTF-8?Q?Re=3A_Question?=\r\nDate: Tue, 22 Dec 2026 09:00:00 +0000\r\n\r\n"]] : throw new \RuntimeException('dossier illisible');
             }
         });
+        Courriel::factory()->create(['uid' => 1, 'analyse_le' => now()]);
         $this->lecteur($this->analyse(['attendu' => 'reponse']));
 
         $this->artisan('donald:courriels:relever')->assertSuccessful();
 
-        $courriel = Courriel::query()->sole();
+        $courriel = Courriel::query()->where('uid', 5)->sole();
         $this->assertTrue($courriel->automatique);
         $this->assertSame('awa.k@exemple.test', $courriel->repondre_a);
         $this->assertSame(SuiviCourriel::Repondu, $courriel->suivi);

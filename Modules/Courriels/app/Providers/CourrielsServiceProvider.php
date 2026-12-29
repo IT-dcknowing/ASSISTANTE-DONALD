@@ -24,6 +24,7 @@ use Modules\Courriels\Models\Courriel;
 use Modules\Courriels\Outils\ConsulterComptesRelies;
 use Modules\Courriels\Outils\LireContenuCourriel;
 use Modules\Courriels\Outils\LireCourriels;
+use Modules\Courriels\Outils\ResumeAnciensCourriels;
 use Modules\Courriels\Outils\TraiterCourriel;
 use Modules\Courriels\Outils\TraiterPropositionCourriel;
 use Modules\Courriels\Services\ClientImap;
@@ -32,6 +33,7 @@ use Modules\Courriels\Veille\ComptesAReconnecter;
 use Modules\Courriels\Veille\CourrielsASuivre;
 use Modules\Courriels\Veille\CourrielsRecus;
 use Modules\Courriels\Veille\EnvoisASuivre;
+use Modules\Courriels\Veille\ResumeDesAnciens;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class CourrielsServiceProvider extends ModuleServiceProvider
@@ -82,12 +84,13 @@ class CourrielsServiceProvider extends ModuleServiceProvider
         Gate::define('effacer-boite-mail', fn (User $utilisateur): bool => in_array($utilisateur->role, [Role::Proprietaire, Role::SuperAdmin], true) && $utilisateur->actif);
 
         $this->app->make(Navigation::class)->ajouter('courriels', 'Mail', 'courriels.index', 'mail', 19, groupe: 'pilotage', autorisation: 'lire-courriels');
-        $this->app->make(Outils::class)->enregistrer(LireCourriels::class, LireContenuCourriel::class, TraiterCourriel::class, ConsulterComptesRelies::class, TraiterPropositionCourriel::class);
+        $this->app->make(Outils::class)->enregistrer(LireCourriels::class, LireContenuCourriel::class, TraiterCourriel::class, ConsulterComptesRelies::class, TraiterPropositionCourriel::class, ResumeAnciensCourriels::class);
 
         $veilles = $this->app->make(Veilles::class);
         $veilles->ajouter('courriels', 'Courriels', CourrielsASuivre::class, 20, externe: true);
         $veilles->ajouter('courriels-recus', 'Courriels reçus, pour information', CourrielsRecus::class, 22, dansRituels: true, externe: true);
         $veilles->ajouter('connexions', 'Comptes à reconnecter', ComptesAReconnecter::class, 19);
+        $veilles->ajouter('resume-anciens', 'Résumé des anciens mails', ResumeDesAnciens::class, 23);
         $veilles->ajouter('envois', 'E-mails à envoyer', EnvoisASuivre::class, 21);
 
         $this->app->make(Rubriques::class)->ajouter('courriels', ['briefing'], function (string $rituel, Carbon $jour): ?array {

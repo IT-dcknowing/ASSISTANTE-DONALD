@@ -23,7 +23,8 @@ use Modules\Tiers\Models\Tiers;
 use Throwable;
 
 /**
- * Fait lire chaque nouveau courriel une seule fois par Claude, puis range le
+ * Fait lire chaque nouveau courriel une seule fois par Claude (les anciens, par
+ * groupes et sans explication : le propriétaire veut un seul résumé), puis range le
  * résultat après l'avoir revérifié : classement, demande, échéance, signal,
  * propositions. Rien d'autre n'est exécuté : une proposition attend la
  * décision du propriétaire.
@@ -40,6 +41,12 @@ class Tri
     private const PANNES_MAX = 2;
 
     private const PROPOSITIONS_MAX = 3;
+
+    /** Anciens messages lus en un seul appel. */
+    public const PAR_GROUPE = 30;
+
+    /** Une nouvelle lecture groupée ne commence pas au-delà de ce temps dans un passage. */
+    private const SECONDES_ANCIENS = 240;
 
     public function __construct(private Resumeur $resumeur, private Documents $documents, private Classement $classement) {}
 
@@ -59,6 +66,7 @@ class Tri
 
         return $this->analyser(Courriel::query()
             ->whereNull('analyse_le')
+            ->where('ancien', false)
             ->where('analyse_essais', '<', self::ESSAIS_MAX)
             ->recusDepuis((int) config('courriels.analyse.jours', 7))
             ->latest('recu_le')
@@ -67,25 +75,79 @@ class Tri
     }
 
     /**
-     * Fait lire les anciens messages repris en arrière, du plus récent au plus
-     * ancien. Leur plafond du jour est à part : le passé ne prend jamais la
-     * place des messages qui arrivent.
+     * Fait lire les anciens messages par groupes, sans leurs documents : assez pour
+     * les classer, retrouver ce qui attend et en tirer un seul résumé
+     * ({@see AnciensCourriels}). Chacun s'explique ensuite à la demande.
      *
-     * @return int Nombre de courriels analysés
+     * @param  bool  $tousLa  faux : la relecture des boîtes continue, on attend un groupe complet
+     * @return int Nombre de courriels lus
      */
-    public function trierAnciens(int $limite = self::PAR_PASSAGE): int
+    public function lireAnciens(bool $tousLa = true): int
     {
-        if (! $this->resumeur->estDisponible()) {
+        $verrou = Cache::lock('courriels-anciens', 900);
+        if (! $this->resumeur->estDisponible() || ! $verrou->get()) {
             return 0;
         }
 
-        foreach (Reprise::aExpliquer()->where('automatique', true)->latest('recu_le')->limit(300)->get() as $courriel) {
-            if (($categorie = $this->classement->sansLecture($courriel)) !== null) {
-                $courriel->update(['categorie' => $categorie, 'analyse_le' => now()]);
+        try {
+            foreach (Reprise::aLire()->where('automatique', true)->latest('recu_le')->limit(300)->get() as $courriel) {
+                if (($categorie = $this->classement->sansLecture($courriel)) !== null) {
+                    $courriel->update(['categorie' => $categorie, 'analyse_le' => now()]);
+                }
             }
+
+            $lus = 0;
+            $debut = microtime(true);
+            while (($reste = min(self::PAR_GROUPE, Reprise::resteALireAujourdhui())) > 0 && microtime(true) - $debut < self::SECONDES_ANCIENS) {
+                $groupe = Reprise::aLire()->latest('recu_le')->latest('id')->limit($reste)->get();
+                if ($groupe->isEmpty() || (! $tousLa && $groupe->count() < self::PAR_GROUPE)) {
+                    break;
+                }
+                $lus += $this->lireGroupe($groupe);
+            }
+
+            return $lus;
+        } catch (MoteurInjoignable) {
+            // Le passage suivant reprendra au même endroit.
+            return $lus;
+        } finally {
+            $verrou->release();
+        }
+    }
+
+    /**
+     * Un groupe sans réponse exploitable est coupé en deux : un seul message
+     * difficile ne doit pas priver les autres de lecture.
+     *
+     * @param  Collection<int, Courriel>  $groupe
+     *
+     * @throws MoteurInjoignable
+     */
+    private function lireGroupe(Collection $groupe): int
+    {
+        $parNumero = $groupe->values()->mapWithKeys(fn (Courriel $c, int $i): array => [$i + 1 => $c]);
+        $lignes = $this->resumeur->lireEnsemble($parNumero->map(fn (Courriel $c): array => [
+            ...$this->pourLecture($c),
+            'reperes' => $this->reperes($c),
+        ])->all());
+
+        if ($lignes === null && $groupe->count() > 1) {
+            return $groupe->split(2)->sum(fn (Collection $moitie): int => $this->lireGroupe($moitie));
         }
 
-        return $this->analyser(Reprise::aExpliquer()->latest('recu_le')->limit(max(0, min($limite, Reprise::resteAExpliquerAujourdhui())))->get());
+        $lus = 0;
+        foreach ($parNumero as $numero => $courriel) {
+            $ligne = $lignes[$numero] ?? null;
+            if ($ligne === null || $this->texte($ligne['resume'] ?? null, 400) === '') {
+                $courriel->increment('analyse_essais');
+
+                continue;
+            }
+            DB::transaction(fn () => $this->ranger($courriel, [...$ligne, 'resume' => $this->texte($ligne['resume'], 400), 'explication' => null, 'propositions' => []], []));
+            $lus++;
+        }
+
+        return $lus;
     }
 
     /**
@@ -150,7 +212,8 @@ class Tri
     /**
      * Relit un message déjà classé, avec ses documents, à la demande du
      * propriétaire : l'explication et l'échéance sont complétées, le suivi et
-     * les propositions restent tels quels.
+     * les propositions restent tels quels. Un ancien message, lu avec d'autres,
+     * reçoit alors ses premières propositions.
      */
     public function relireAvecDocuments(Courriel $courriel): bool
     {
@@ -165,11 +228,15 @@ class Tri
             return false;
         }
 
+        $jamaisExplique = $courriel->ancien && $courriel->explication === null;
         $courriel->update([
             ...$this->explication($analyse, $documents),
             'echeance_le' => $courriel->suivi === SuiviCourriel::ATraiter ? ($this->date($analyse['echeance'] ?? null)?->startOfDay() ?? $courriel->echeance_le) : $courriel->echeance_le,
             'suspect' => $courriel->suspect || ($analyse['suspect'] ?? false) === true,
         ]);
+        if ($jamaisExplique && $courriel->suivi === SuiviCourriel::ATraiter && $courriel->propositions()->doesntExist()) {
+            $this->proposerTout($courriel, $analyse);
+        }
 
         return true;
     }
@@ -183,8 +250,8 @@ class Tri
     private function documentsDuJour(Courriel $courriel): array
     {
         $documents = $this->documents->pour($courriel);
-        $reste = (int) ($courriel->ancien ? config('courriels.reprise.documents_par_jour', 30) : config('courriels.documents.maximum_par_jour', 60))
-            - ($documents === [] ? 0 : (int) Courriel::query()->where('analyse_le', '>=', today())->where('ancien', $courriel->ancien)->sum('documents_lus'));
+        $reste = (int) config('courriels.documents.maximum_par_jour', 60)
+            - ($documents === [] ? 0 : (int) Courriel::query()->where('analyse_le', '>=', today())->where('ancien', false)->sum('documents_lus'));
 
         foreach ($documents as $document) {
             if ($document->estLisible() && --$reste < 0) {
@@ -310,13 +377,19 @@ class Tri
             'analyse_le' => now(),
         ]);
 
-        if ($categorie->estSansSuite()) {
-            return;
+        if (! $categorie->estSansSuite()) {
+            $this->proposerTout($courriel, $analyse);
         }
+    }
 
+    /**
+     * @param  array<string, mixed>  $analyse
+     */
+    private function proposerTout(Courriel $courriel, array $analyse): void
+    {
         $propositions = array_slice(array_filter((array) ($analyse['propositions'] ?? []), is_array(...)), 0, self::PROPOSITIONS_MAX);
         foreach ($propositions as $proposition) {
-            $this->proposer($courriel, $proposition, $suspect);
+            $this->proposer($courriel, $proposition, $courriel->suspect);
         }
     }
 

@@ -58,7 +58,6 @@ class ReglagesController extends Controller
             'equipe.rapport_heure' => ['libelle' => 'Heure du rapport de l’équipe', 'defaut' => (string) config('integrations.equipe.envoi_heure', '18:30'), 'type' => 'time', 'rdv' => 'equipe', 'champ' => 'Heure'],
             'suivi.delai_reponse' => ['libelle' => 'Rappeler un message sans réponse après (heures)', 'defaut' => '48', 'type' => 'number'],
             'suivi.delai_relance' => ['libelle' => 'Proposer de relancer un destinataire muet après (jours)', 'defaut' => '4', 'type' => 'number'],
-            'courriels.reprise_par_jour' => ['libelle' => 'Anciens mails expliqués par jour (0 pour aucun)', 'defaut' => '150', 'type' => 'number'],
             'agenda.rappel_minutes' => ['libelle' => 'Prévenir avant un rendez-vous (minutes)', 'defaut' => '30', 'type' => 'number'],
             'plan.taches_max' => ['libelle' => 'Tâches que Donalde place dans votre journée (0 pour aucune)', 'defaut' => '3', 'type' => 'number'],
             'alertes.silence_debut' => ['libelle' => 'Alertes sans son à partir de', 'defaut' => '22:00', 'type' => 'time'],

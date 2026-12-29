@@ -23,6 +23,7 @@ use Modules\Courriels\Models\Courriel;
 use Modules\Courriels\Models\CourrielEnvoye;
 use Modules\Courriels\Models\PropositionCourriel;
 use Modules\Courriels\Models\RepriseCourriels;
+use Modules\Courriels\Models\ResumeAnciens;
 use Modules\Courriels\Support\Fournisseur;
 use Modules\Messages\Enums\StatutEnvoi;
 use Modules\Messages\Models\Envoi;
@@ -164,6 +165,10 @@ class EffacerCompte
     private function effacerCourriels(Collection $ids): array
     {
         $dossiers = [];
+        // Le résumé des anciens messages cite peut-être ceux-ci : il se refera avec les autres.
+        if ($ids->isNotEmpty()) {
+            ResumeAnciens::query()->delete();
+        }
         foreach ($ids->chunk(200) as $lot) {
             $courriels = Courriel::query()->whereKey($lot->all())->get();
             $this->effacerAlertes($courriels);

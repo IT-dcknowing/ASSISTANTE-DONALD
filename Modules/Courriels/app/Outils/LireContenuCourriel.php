@@ -7,6 +7,7 @@ use Modules\Core\Contracts\OutilDonalde;
 use Modules\Courriels\Contracts\Resumeur;
 use Modules\Courriels\Models\Courriel;
 use Modules\Courriels\Services\Documents;
+use Modules\Courriels\Services\Tri;
 use Modules\Courriels\Support\DocumentJoint;
 
 /**
@@ -15,7 +16,7 @@ use Modules\Courriels\Support\DocumentJoint;
  */
 class LireContenuCourriel implements OutilDonalde
 {
-    public function __construct(private Resumeur $resumeur, private Documents $documents) {}
+    public function __construct(private Resumeur $resumeur, private Documents $documents, private Tri $tri) {}
 
     public function nom(): string
     {
@@ -51,6 +52,11 @@ class LireContenuCourriel implements OutilDonalde
         }
 
         $question = mb_substr(trim((string) ($parametres['question'] ?? '')), 0, 500);
+
+        // Un ancien message n'a été que résumé avec les autres : son explication, demandée ici, est gardée pour la prochaine fois.
+        if ($question === '' && $courriel->ancien && $courriel->analyse_le !== null && $courriel->explication === null) {
+            $this->tri->relireAvecDocuments($courriel);
+        }
 
         // L'explication faite à la réception suffit, sauf question précise ou documents restés non lus.
         $documents = [];

@@ -6,8 +6,10 @@ use App\Models\User;
 use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Modules\Core\Enums\Role;
-use Modules\Core\Models\Setting;
+use Modules\Core\Support\Outils;
+use Modules\Core\Support\Veilles;
 use Modules\Courriels\Contracts\BoiteAvecHistorique;
 use Modules\Courriels\Contracts\BoiteMail;
 use Modules\Courriels\Contracts\Resumeur;
@@ -17,6 +19,8 @@ use Modules\Courriels\Models\Courriel;
 use Modules\Courriels\Models\CourrielEnvoye;
 use Modules\Courriels\Models\RegleCourriel;
 use Modules\Courriels\Models\RepriseCourriels;
+use Modules\Courriels\Models\ResumeAnciens;
+use Modules\Courriels\Services\AnciensCourriels;
 use Modules\Courriels\Services\Classement;
 use Modules\Courriels\Services\Releve;
 use Modules\Courriels\Services\Reprise;
@@ -35,8 +39,17 @@ class RepriseEtClassementTest extends TestCase
     /** @var list<int> messages téléchargés par la reprise */
     public array $telecharges = [];
 
-    /** @var list<string> sujets confiés à la lecture */
+    /** @var list<string> sujets confiés à la lecture, un par un */
     public array $expliques = [];
+
+    /** @var list<list<string>> sujets lus ensemble, un groupe par appel */
+    public array $groupes = [];
+
+    /** @var list<list<array<string, string>>> messages confiés au résumé unique */
+    public array $resumes = [];
+
+    /** Sujet qui rend illisible la réponse du groupe où il se trouve. */
+    public ?string $difficile = null;
 
     public ?int $bloque = null;
 
@@ -120,12 +133,29 @@ class RepriseEtClassementTest extends TestCase
             {
                 $this->test->expliques[] = $courriel['sujet'];
 
-                return ['resume' => 'Résumé de '.$courriel['sujet'], 'categorie' => 'client', 'attendu' => 'reponse', 'action' => 'Répondre'];
+                return ['resume' => 'Résumé de '.$courriel['sujet'], 'explication' => 'Tout ce qu’il faut savoir.', 'categorie' => 'client', 'attendu' => 'reponse', 'action' => 'Répondre', 'propositions' => [['type' => 'tache', 'titre' => 'Rappeler Awa', 'pole' => 'cabinet']]];
             }
 
             public function detailler(string $expediteur, string $sujet, string $corps, ?string $question = null, array $documents = []): ?string
             {
                 return null;
+            }
+
+            public function lireEnsemble(array $courriels): ?array
+            {
+                $this->test->groupes[] = array_column($courriels, 'sujet');
+                if (in_array($this->test->difficile, array_column($courriels, 'sujet'), true)) {
+                    return null;
+                }
+
+                return array_map(fn (array $c): array => ['resume' => 'En bref : '.$c['sujet'], 'categorie' => 'client', 'urgence' => 'normale', 'attendu' => 'reponse', 'action' => 'Répondre à Awa', 'echeance' => '2027-01-15', 'signal' => null, 'signal_extrait' => null, 'suspect' => false], $courriels);
+            }
+
+            public function resumerEnsemble(string $periode, array $messages): ?array
+            {
+                $this->test->resumes[] = $messages;
+
+                return ['synthese' => "Un mois calme, {$periode}.", 'fait' => ['Le relevé a été envoyé à Awa.']];
             }
 
             public function synthetiser(string $expediteur, array $messages): ?string
@@ -209,8 +239,9 @@ class RepriseEtClassementTest extends TestCase
         $this->assertSame([], $this->telecharges);
         $this->assertSame(15, Courriel::query()->count());
         $this->assertSame('2026-11-29', RepriseCourriels::query()->where('dossier', 'INBOX')->sole()->depuis->toDateString());
-        $this->assertCount(15, $this->expliques);
-        $this->assertSame($this->expliques, array_unique($this->expliques));
+        $lus = [...$this->expliques, ...array_merge(...$this->groupes)];
+        $this->assertCount(15, $lus);
+        $this->assertSame($lus, array_unique($lus));
     }
 
     public function test_un_mail_sans_identifiant_recu_par_deux_boites_n_est_explique_qu_une_fois(): void
@@ -249,27 +280,123 @@ class RepriseEtClassementTest extends TestCase
         $this->assertStringContainsString('sur 12', $this->actingAs($this->proprietaire())->get(route('courriels.index'))->assertOk()->getContent());
     }
 
-    public function test_le_plafond_du_jour_arrete_l_explication_des_anciens_mails(): void
+    public function test_les_anciens_mails_sont_lus_ensemble_et_donnent_un_seul_resume(): void
     {
-        Setting::ecrire('courriels.reprise_par_jour', '3');
+        // La boîte vient d'être reliée : même les messages de la semaine étaient déjà là.
+        $this->boite($this->decembre() + [113 => '2026-12-28 09:00'], []);
+        config(['courriels.reprise.par_passage' => 60]);
+        $this->relever(2);
+
+        $this->assertSame([], $this->expliques);
+        $this->assertSame(0, Courriel::query()->where('ancien', false)->count());
+        $this->assertSame(Courriel::query()->count(), count(array_merge(...$this->groupes)));
+        $this->assertCount(1, $this->resumes);
+        $this->assertSame(['date', 'expediteur', 'sujet', 'resume', 'suivi'], array_keys($this->resumes[0][0]));
+
+        // Ils restent classés et suivis, avec leur échéance, sans explication ni proposition.
+        $courriel = Courriel::query()->first();
+        $this->assertSame([CategorieCourriel::AConfirmer, 'a_traiter', 'Répondre à Awa', '2027-01-15', null, 0], [$courriel->categorie, $courriel->suivi->value, $courriel->action, $courriel->echeance_le->toDateString(), $courriel->explication, $courriel->propositions()->count()]);
+
+        // Rien ne se relit ni ne se repaie ensuite ; un nouveau mail, lui, est expliqué seul.
+        $groupes = count($this->groupes);
+        $this->travel(3)->hours();
+        $this->boite($this->decembre() + [113 => '2026-12-28 09:00', 114 => '2026-12-29 12:00']);
+        $this->relever(2);
+        $this->assertCount($groupes, $this->groupes);
+        $this->assertCount(1, $this->resumes);
+        $this->assertSame(['Message 114'], $this->expliques);
+    }
+
+    public function test_le_resume_s_ouvre_s_annonce_une_fois_et_se_lit_dans_la_discussion(): void
+    {
+        $this->boite($this->decembre());
+        config(['courriels.reprise.par_passage' => 60]);
+        $proprietaire = $this->proprietaire();
+        $this->actingAs($proprietaire)->get(route('courriels.anciens'))->assertOk()->assertSee('Pas encore de résumé');
+        $this->relever(2);
+
+        $point = app(Veilles::class)->points('resume-anciens')[0];
+        $this->assertSame([route('courriels.anciens'), true], [$point->lien, $point->immediat]);
+        $this->get(route('courriels.index'))->assertOk()->assertSee('Le résumé de vos anciens mails est prêt');
+        $this->get(route('courriels.anciens'))->assertOk()->assertSee('Un mois calme, du 29 novembre au 24 décembre 2026.')->assertSee('Le relevé a été envoyé à Awa.')->assertSee('Répondre à Awa')->assertSee('Avant le 15 janvier');
+        $this->assertSame([], app(Veilles::class)->points('resume-anciens'));
+        $this->get(route('courriels.index'))->assertDontSee('est prêt')->assertSee(route('courriels.anciens'));
+
+        $lu = app(Outils::class)->get('resume_anciens_courriels')->executer([]);
+        $this->assertSame([true, ['Le relevé a été envoyé à Awa.'], 12], [$lu['ok'], $lu['ce_qui_a_ete_fait'], count($lu['ce_qui_attend'])]);
+        $this->assertStringNotContainsString('calme', (string) DB::table('resumes_anciens_courriels')->value('contenu'));
+
+        $this->actingAs(User::factory()->create(['role' => Role::SuperAdmin, 'actif' => true]))->get(route('courriels.anciens'))->assertRedirect();
+    }
+
+    public function test_un_ancien_mail_s_explique_a_la_demande_une_seule_fois(): void
+    {
+        $courriel = Courriel::factory()->aTraiter()->create(['ancien' => true, 'explication' => null, 'analyse_le' => now(), 'resume' => 'En bref.']);
+        $this->actingAs($this->proprietaire())->get(route('courriels.show', $courriel))->assertOk()->assertSee('Expliquer ce mail');
+
+        $this->post(route('courriels.documents', $courriel))->assertSessionHas('succes');
+        $this->assertSame('Tout ce qu’il faut savoir.', $courriel->fresh()->explication);
+        $this->assertSame(['Rappeler Awa'], $courriel->propositions()->pluck('titre')->all());
+        $this->get(route('courriels.show', $courriel))->assertDontSee('Expliquer ce mail');
+
+        $outil = app(Outils::class)->get('lire_contenu_courriel');
+        $this->assertSame('Tout ce qu’il faut savoir.', $outil->executer(['courriel_id' => $courriel->id])['contenu']);
+        $this->assertCount(1, $this->expliques);
+    }
+
+    public function test_un_mail_difficile_ne_prive_pas_les_autres_de_lecture(): void
+    {
+        Courriel::factory()->count(7)->sequence(fn ($s): array => ['sujet' => "Mail {$s->index}"])->create(['ancien' => true, 'recu_le' => now()->subDays(9)]);
+        $this->difficile = 'Mail 3';
+
+        $this->assertSame(6, app(Tri::class)->lireAnciens());
+        $this->assertSame(['Mail 3'], Courriel::query()->whereNull('analyse_le')->pluck('sujet')->all());
+        app(Tri::class)->lireAnciens();
+        app(Tri::class)->lireAnciens();
+        $this->assertFalse(Reprise::aLire()->exists());
+    }
+
+    public function test_une_boite_bloquee_ne_retient_pas_le_resume_et_une_autre_boite_le_fait_refaire(): void
+    {
+        Courriel::factory()->create(['ancien' => true, 'recu_le' => now()->subDays(9), 'analyse_le' => now(), 'resume' => 'Le bail est signé.']);
+        $finie = RepriseCourriels::query()->create(['dossier' => 'b1:INBOX', 'depuis' => '2026-11-29', 'total' => 1, 'terminee_le' => now()]);
+        $bloquee = RepriseCourriels::query()->create(['dossier' => 'b2:INBOX', 'depuis' => '2026-11-29', 'total' => 9, 'restants' => 9]);
+        $this->assertNull(app(AnciensCourriels::class)->resumer());
+
+        $this->travel(3)->hours();
+        $premier = app(AnciensCourriels::class)->resumer();
+        $this->assertNotNull($premier);
+        $this->assertNull(app(AnciensCourriels::class)->resumer());
+
+        $this->travel(1)->hours();
+        $bloquee->update(['restants' => 0, 'terminee_le' => now()]);
+        $second = app(AnciensCourriels::class)->resumer();
+        $this->assertNotSame($premier->id, $second->id);
+        $this->assertSame(1, ResumeAnciens::query()->count());
+        $this->assertCount(2, $this->resumes);
+    }
+
+    public function test_un_garde_fou_limite_les_anciens_mails_lus_par_jour(): void
+    {
+        config(['courriels.reprise.par_jour' => 3]);
         Courriel::factory()->count(8)->create(['ancien' => true, 'recu_le' => now()->subDays(9)]);
 
-        app(Tri::class)->trierAnciens();
-        app(Tri::class)->trierAnciens();
-        $this->assertCount(3, $this->expliques);
+        app(Tri::class)->lireAnciens();
+        app(Tri::class)->lireAnciens();
+        $this->assertSame([3], array_map(count(...), $this->groupes));
 
         $this->travel(1)->days();
-        app(Tri::class)->trierAnciens();
-        $this->assertCount(6, $this->expliques);
+        app(Tri::class)->lireAnciens();
+        $this->assertSame([3, 3], array_map(count(...), $this->groupes));
     }
 
     public function test_un_ancien_envoi_en_nombre_est_range_sans_etre_lu(): void
     {
         $lettre = Courriel::factory()->create(['ancien' => true, 'automatique' => true, 'expediteur_email' => 'newsletter@boutique.test', 'recu_le' => now()->subDays(9)]);
 
-        app(Tri::class)->trierAnciens();
+        app(Tri::class)->lireAnciens();
 
-        $this->assertSame([], $this->expliques);
+        $this->assertSame([[], []], [$this->expliques, $this->groupes]);
         $this->assertSame(CategorieCourriel::Automatique, $lettre->fresh()->categorie);
     }
 

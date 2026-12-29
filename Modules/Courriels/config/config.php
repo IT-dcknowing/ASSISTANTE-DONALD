@@ -44,15 +44,15 @@ return [
     /*
     | Relecture en arrière d'une boîte (un mois, une seule fois, quand on la relie) :
     | messages reçus relus par boîte à chaque passage de dix minutes, et temps
-    | donné à l'ensemble. Le nombre de messages expliqués par jour se règle dans
-    | l'écran Réglages (courriels.reprise_par_jour).
+    | donné à l'ensemble. Ces anciens messages sont lus par groupes, pour en
+    | tirer un seul résumé ; « par_jour » est un garde-fou sur le coût.
     | Un ancien envoi en nombre, sans document, est rangé sans être lu par
     | Claude, sauf s'il vient d'un organisme de cette liste (administration, banque).
     */
     'reprise' => [
         'par_passage' => (int) env('COURRIELS_REPRISE_PAR_PASSAGE', 60),
         'secondes' => (int) env('COURRIELS_REPRISE_SECONDES', 150),
-        'documents_par_jour' => (int) env('COURRIELS_REPRISE_DOCUMENTS_JOUR', 30),
+        'par_jour' => (int) env('COURRIELS_REPRISE_PAR_JOUR', 1000),
         'toujours_lire' => ['gouv', 'impot', 'dgi', 'cnps', 'fdfp', 'cnam', 'douane', 'tresor', 'banque', 'bank', 'cga', 'oec'],
     ],
 

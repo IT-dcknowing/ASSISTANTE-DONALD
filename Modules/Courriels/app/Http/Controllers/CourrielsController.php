@@ -16,6 +16,8 @@ use Modules\Courriels\Enums\CategorieCourriel;
 use Modules\Courriels\Models\BoiteMailConfig;
 use Modules\Courriels\Models\Courriel;
 use Modules\Courriels\Models\PropositionCourriel;
+use Modules\Courriels\Models\ResumeAnciens;
+use Modules\Courriels\Services\AnciensCourriels;
 use Modules\Courriels\Services\Classement;
 use Modules\Courriels\Services\Decisions;
 use Modules\Courriels\Services\Releve;
@@ -78,6 +80,7 @@ class CourrielsController extends Controller
             'moteur' => $resumeur->estDisponible(),
             'derniere' => BoiteMailConfig::query()->max('derniere_releve_at') ?? Courriel::query()->max('created_at'),
             'reprise' => $reprise->etat(),
+            'anciens' => ResumeAnciens::dernier(),
             'expediteur' => $filtres['expediteur'] === null ? null : (clone $base)->latest('recu_le')->first(),
         ]);
     }
@@ -140,6 +143,24 @@ class CourrielsController extends Controller
         return $mois;
     }
 
+    /**
+     * Tous les messages déjà là quand les boîtes ont été reliées, en un seul résumé.
+     */
+    public function anciens(AnciensCourriels $anciens, Reprise $reprise): View
+    {
+        $resume = ResumeAnciens::dernier();
+        if ($resume !== null && $resume->vu_le === null) {
+            $resume->update(['vu_le' => now()]);
+        }
+
+        return view('courriels::pages.anciens', [
+            'resume' => $resume,
+            'attente' => $anciens->enAttente()->limit(30)->get(),
+            'nombre' => $anciens->enAttente()->count(),
+            'reprise' => $reprise->etat(),
+        ]);
+    }
+
     public function show(Courriel $courriel): View
     {
         return view('courriels::pages.show', [
@@ -175,12 +196,12 @@ class CourrielsController extends Controller
     }
 
     /**
-     * Relit un message avec ses documents, quand ils n'ont pas été lus à la réception.
+     * Explique un message à la demande, avec ses documents : ancien message, ou documents pas lus à la réception.
      */
     public function lireDocuments(Courriel $courriel, Tri $tri): RedirectResponse
     {
         return $tri->relireAvecDocuments($courriel)
-            ? back()->with('succes', 'Message et documents lus.')
+            ? back()->with('succes', empty($courriel->pieces_jointes) ? 'Mail expliqué.' : 'Mail et documents lus.')
             : back()->with('alerte', 'Lecture impossible pour le moment : le cerveau Claude n’est pas branché ou ne répond pas.');
     }
 

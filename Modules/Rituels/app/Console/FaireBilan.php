@@ -24,7 +24,7 @@ class FaireBilan extends Command
     /** Jours laissés au rattrapage du bilan de fin de mois. */
     private const RATTRAPAGE = 15;
 
-    /** Jours pendant lesquels il attend des mails du mois pas encore relus ou expliqués ; ensuite il se fait sans eux, en le disant. */
+    /** Jours pendant lesquels il attend des mails du mois pas encore relus ou lus par Donalde ; ensuite il se fait sans eux, en le disant. */
     private const ATTENTE_JOURS = 3;
 
     public function handle(BilanDuMois $bilans, EnvoiBilan $envoi, Reprise $reprise, BilanDesActions $actions): int
@@ -65,7 +65,7 @@ class FaireBilan extends Command
         }
         if (now()->day <= self::ATTENTE_JOURS) {
             $etat = $reprise->etat();
-            if (($etat['commencee'] && ! $etat['terminee']) || Reprise::aExpliquer()->whereBetween('recu_le', [$mois, $fin])->exists()) {
+            if (($etat['commencee'] && ! $etat['terminee']) || Reprise::aLire()->whereBetween('recu_le', [$mois, $fin])->exists()) {
                 return false;
             }
         }

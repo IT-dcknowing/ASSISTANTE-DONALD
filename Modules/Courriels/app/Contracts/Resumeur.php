@@ -43,4 +43,24 @@ interface Resumeur
      * @param  list<array{date: string, sujet: string, texte: string}>  $messages
      */
     public function synthetiser(string $expediteur, array $messages): ?string;
+
+    /**
+     * Lecture groupée d'anciens messages en un seul appel : de quoi les classer et
+     * retrouver ce qui attend, sans les expliquer un par un. Null si la réponse est
+     * inexploitable ; un message absent du résultat n'a pas été lu.
+     *
+     * @param  array<int, array{expediteur: string, adresse: string, repondre_a: ?string, destinataires: string, sujet: string, recu_le: string, corps: string, automatique: bool, pieces: list<string>, reperes: list<string>}>  $courriels  par numéro
+     * @return ?array<int, array<string, mixed>> par numéro
+     *
+     * @throws MoteurInjoignable
+     */
+    public function lireEnsemble(array $courriels): ?array;
+
+    /**
+     * Un seul résumé pour tous les anciens messages : ce qui s'est passé et ce qui a été fait.
+     *
+     * @param  list<array{date: string, expediteur: string, sujet: string, resume: string, suivi: string}>  $messages
+     * @return ?array{synthese: string, fait: list<string>} null si indisponible
+     */
+    public function resumerEnsemble(string $periode, array $messages): ?array;
 }
