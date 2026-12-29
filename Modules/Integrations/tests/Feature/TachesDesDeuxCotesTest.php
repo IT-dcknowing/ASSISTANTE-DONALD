@@ -65,10 +65,10 @@ class TachesDesDeuxCotesTest extends TestCase
         $this->assertStringContainsString('Retirée aussi de TaskFlow', app(SupprimerTache::class)->executer(['ids' => [$tache->id]])['resume']);
         $this->assertSame([], $this->laBas);
 
-        // Récupérée : elle revient aussi dans TASKFLOW.
+        // Récupérée : elle revient aussi dans TASKFLOW, à la même personne.
         $this->ecrit('Remets-la');
         app(RestaurerTache::class)->executer(['id' => $tache->id]);
-        $this->assertCount(1, $this->laBas);
+        $this->assertSame([[14]], array_column($this->laBas, 'assignee_ids'));
     }
 
     public function test_les_gestes_a_l_ecran_partent_dans_la_minute_une_seule_fois(): void

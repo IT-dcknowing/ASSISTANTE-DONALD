@@ -8,7 +8,8 @@ use Modules\Integrations\Http\Controllers\VerifierTaskFlowController;
 use Modules\Integrations\Http\Controllers\WhatsAppInterfaceController;
 
 Route::middleware('reserve-admin')->get('/connexions', ConnexionsController::class)->name('integrations.connexions');
-Route::middleware(['reserve-admin', 'confirmation:30', 'throttle:6,1'])->post('/connexions/taskflow/verifier', VerifierTaskFlowController::class)->name('integrations.taskflow.verifier');
+Route::middleware(['reserve-admin', 'confirmation:30', 'throttle:6,1'])
+    ->post(config('core.chemins.administration', 'console-dck').'/connexions/taskflow/verifier', VerifierTaskFlowController::class)->name('admin.connexions.taskflow');
 Route::middleware(['auth', 'can:suivre'])->prefix('equipe')->name('integrations.equipe')->group(function () {
     Route::get('/', [EquipeController::class, 'index']);
     Route::post('/relever', [EquipeController::class, 'relever'])->middleware('throttle:6,1')->name('.relever');

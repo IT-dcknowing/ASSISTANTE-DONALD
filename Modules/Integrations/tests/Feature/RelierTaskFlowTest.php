@@ -122,7 +122,7 @@ class RelierTaskFlowTest extends TestCase
         $this->get($page)->assertSee('À vérifier');
         $this->assertFileDoesNotExist("{$this->serveur}/appels");
 
-        $this->post(route('integrations.taskflow.verifier'))->assertRedirect($page)->assertSessionHas('succes', 'TaskFlow est relié à Compte 318.');
+        $this->post(route('admin.connexions.taskflow'))->assertRedirect($page)->assertSessionHas('succes', 'TaskFlow est relié à Compte 318.');
         $this->get($page)->assertSee('Relié')->assertSee('Compte 318')->assertDontSee('Configuration pas terminée');
 
         // D'autres réglages : l'ancien résultat ne vaut plus.
@@ -134,8 +134,8 @@ class RelierTaskFlowTest extends TestCase
 
     public function test_seul_l_administrateur_peut_verifier(): void
     {
-        $this->post(route('integrations.taskflow.verifier'))->assertNotFound();
-        $this->actingAs(User::factory()->create(['role' => Role::Collaborateur, 'actif' => true]))->post(route('integrations.taskflow.verifier'))->assertNotFound();
+        $this->post(route('admin.connexions.taskflow'))->assertNotFound();
+        $this->actingAs(User::factory()->create(['role' => Role::Collaborateur, 'actif' => true]))->post(route('admin.connexions.taskflow'))->assertNotFound();
         $this->assertTrue(Cache::missing('taskflow.controle.demande'));
     }
 

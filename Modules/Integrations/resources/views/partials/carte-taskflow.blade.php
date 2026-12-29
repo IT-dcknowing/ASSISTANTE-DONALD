@@ -43,7 +43,7 @@
                 @if($liaison['adresse'])
                     <a href="{{ $liaison['adresse'] }}" target="_blank" rel="noopener noreferrer" class="btn btn-blanc btn-sm">Ouvrir TaskFlow</a>
                 @endif
-                <form method="POST" action="{{ route('integrations.taskflow.verifier') }}">@csrf<button class="btn btn-noir btn-sm">Vérifier</button></form>
+                <form method="POST" action="{{ route('admin.connexions.taskflow') }}">@csrf<button class="btn btn-noir btn-sm">Vérifier</button></form>
             </div>
         </div>
     @endif

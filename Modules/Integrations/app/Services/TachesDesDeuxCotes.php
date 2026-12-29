@@ -415,7 +415,8 @@ class TachesDesDeuxCotes implements MiroirTaches
             }
         }
 
-        return $this->reconnaitre($lien->noms ?? ['moi']);
+        // Remise dans TASKFLOW : elle retrouve ceux à qui elle était confiée.
+        return $this->reconnaitre($lien->noms ?? (array_column($lien->responsables ?? [], 'nom') ?: ['moi']));
     }
 
     /**
