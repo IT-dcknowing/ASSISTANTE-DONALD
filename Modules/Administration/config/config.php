@@ -103,7 +103,7 @@ return [
         ],
         'taskflow' => [
             'libelle' => 'TASKFLOW',
-            'description' => 'Tâches et dossiers du cabinet — accès complet (lecture, création, modification, suppression, hors super admin).',
+            'description' => 'Seulement si TaskFlow est sur un autre serveur que Donalde. Le jeton est alors le mot de passe fabriqué par le code installé dans TaskFlow. Sinon, laissez vide.',
             'icone' => 'applications',
             'champs' => [
                 'integrations.applications.taskflow.url' => ['libelle' => 'Adresse (https://…)', 'secret' => false],

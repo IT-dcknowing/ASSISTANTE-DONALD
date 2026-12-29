@@ -23,7 +23,7 @@
     @endif
 
     @if(! $configure && ! $rapport)
-        <div class="carte"><x-core::vide icone="utilisateurs" texte="TASKFLOW n’est pas encore connecté. Le super administrateur renseigne son adresse et son jeton dans Connexions." /></div>
+        <div class="carte"><x-core::vide icone="utilisateurs" texte="TaskFlow : configuration pas terminée. L’équipe s’affichera ici dès que TaskFlow sera relié." /></div>
     @elseif(! $rapport)
         <div class="carte"><x-core::vide icone="utilisateurs" texte="Aucun relevé pour cette semaine. La relève passe toutes les heures entre 7h et 21h." /></div>
     @else

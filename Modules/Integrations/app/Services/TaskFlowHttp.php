@@ -29,6 +29,11 @@ class TaskFlowHttp implements TaskFlow
         return false;
     }
 
+    public function joignableIci(): bool
+    {
+        return $this->flow->joignableIci('taskflow');
+    }
+
     public function tachesOuvertes(?string $recherche = null): array
     {
         if (! $this->estConfigure()) {
@@ -75,9 +80,15 @@ class TaskFlowHttp implements TaskFlow
         return $this->fiche($this->flow->executer('taskflow', 'GET', $this->chemin($id)));
     }
 
+    public function lire(int $id): array
+    {
+        return $this->normaliserTaches([$this->tache($id)])[0] ?? throw new LiaisonFlowImpossible('TASKFLOW a rendu une tâche illisible');
+    }
+
     public function supprimerTache(int|string $id): bool
     {
-        // L'accord du propriétaire est contrôlé par SuppressionFlow, qui seul appelle cette méthode.
+        // L'accord du propriétaire est contrôlé avant : par SuppressionFlow, ou par la
+        // suppression de la tâche liée dans Donalde (TachesDesDeuxCotes).
         $this->flow->executer('taskflow', 'DELETE', $this->chemin($id), suppressionConfirmee: true);
 
         return true;

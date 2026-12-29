@@ -25,13 +25,19 @@ class PontFlow
             && (int) config("integrations.ponts.{$application}.compte") > 0;
     }
 
+    /** Certains hébergeurs interdisent proc_open au site, mais pas à la ligne de commande. */
+    public function estPossible(): bool
+    {
+        return function_exists('proc_open');
+    }
+
     /**
      * @param  array<string, mixed>  $donnees
      */
     public function executer(string $application, string $methode, string $chemin, array $donnees = []): Response
     {
         $reglages = (array) config("integrations.ponts.{$application}");
-        if (! function_exists('proc_open')) {
+        if (! $this->estPossible()) {
             throw new LiaisonFlowImpossible('ce serveur interdit à Donalde de lancer un autre programme (proc_open)');
         }
 

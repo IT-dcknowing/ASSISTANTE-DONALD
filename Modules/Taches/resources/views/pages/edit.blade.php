@@ -1,6 +1,7 @@
 <x-core::layouts.app titre="Modifier la tâche">
     <a href="{{ route('taches.index') }}" class="btn btn-texte btn-sm mb-4"><x-core::icone nom="retour" /> Tâches</a>
     <x-core::titre surtitre="Modifier" :titre="$tache->titre" />
+    @include('taches::partials.taskflow')
     <form method="POST" action="{{ route('taches.update', $tache) }}" class="carte p-6 max-w-3xl">
         @csrf @method('PUT')
         @include('taches::partials.formulaire')
