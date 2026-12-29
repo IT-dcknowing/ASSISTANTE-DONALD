@@ -61,7 +61,7 @@ async function etat() {
         const application = pont();
         if (!application) return { titre: 'Mise à jour nécessaire', aide: 'Installez la dernière version de l’application Donalde pour recevoir les alertes sur ce téléphone.' };
         if (application.alertesActives()) return { titre: 'Alertes actives sur ce téléphone', aide: 'Les rendez-vous sonnent à l’heure même sans réseau. Si le téléphone retarde les autres alertes, autorisez Donalde à fonctionner en arrière-plan : Paramètres › Applications › Donalde › Batterie › Non restreinte.', actif: true };
-        return { titre: 'Alertes inactives sur ce téléphone', aide: 'Le téléphone vous demandera d’autoriser les notifications de Donalde.', activable: true };
+        return { titre: 'Alertes inactives sur ce téléphone', aide: 'Le téléphone vous demandera d’autoriser les notifications. S’il ne demande rien, autorisez-les dans Paramètres › Applications › Donalde › Notifications.', activable: true };
     }
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
         const apple = /iPhone|iPad/.test(navigator.userAgent);
@@ -85,11 +85,15 @@ async function afficher(zone) {
     }
 }
 
+/** Le téléphone demande ensuite lui-même l'autorisation d'afficher les notifications. */
+async function activerApplication(url) {
+    const { jeton, chemin } = await envoyer(url, { nom: 'Application Android' });
+    pont().activerAlertes(jeton, chemin);
+}
+
 async function activer(zone) {
     if (pont()) {
-        const { jeton } = await envoyer(zone.dataset.urlAndroid, { nom: 'Application Android' });
-        pont().activerAlertes(jeton);
-        // La demande d'autorisation est affichée par le téléphone : l'état suit sa réponse.
+        await activerApplication(zone.dataset.urlAndroid);
         setTimeout(() => afficher(zone).catch(() => {}), 1500);
         return;
     }
@@ -122,4 +126,10 @@ export function demarrerAlertes() {
             .finally(() => (bouton.disabled = false));
     });
     preparer();
+
+    // Dans l'application Android, proposé une seule fois, à la première ouverture après la connexion.
+    const auto = document.querySelector('[data-alertes-auto]')?.dataset.alertesAuto;
+    if (auto && pont()?.alertesAProposer()) {
+        activerApplication(auto).then(preparer).catch(() => {});
+    }
 }

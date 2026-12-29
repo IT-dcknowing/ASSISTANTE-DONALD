@@ -66,7 +66,7 @@ class AlertesController extends Controller
         [$appareil, $jeton] = AppareilAlerte::emettrePourAndroid($request->user(), $nom ?: 'Application Android');
         AuditLog::noter('alertes.appareil_ajoute', $appareil, ['type' => $appareil->type, 'nom' => $appareil->nom]);
 
-        return response()->json(['jeton' => $jeton])->header('Cache-Control', 'no-store');
+        return response()->json(['jeton' => $jeton, 'chemin' => route('api.v1.alertes', absolute: false)])->header('Cache-Control', 'no-store');
     }
 
     public function essai(Request $request): RedirectResponse

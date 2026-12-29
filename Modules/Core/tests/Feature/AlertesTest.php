@@ -159,7 +159,8 @@ class AlertesTest extends TestCase
     {
         $this->travelTo(today()->setTime(9, 0));
         $proprietaire = User::factory()->create();
-        $jeton = $this->actingAs($proprietaire)->postJson(route('core.alertes.android'))->assertOk()->json('jeton');
+        $jeton = $this->actingAs($proprietaire)->postJson(route('core.alertes.android'))->assertOk()
+            ->assertJsonPath('chemin', '/passerelle/v1/alertes')->json('jeton');
         auth()->logout();
         $this->assertDatabaseMissing('appareils_alertes', ['empreinte' => $jeton]);
 

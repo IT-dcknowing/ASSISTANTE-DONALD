@@ -45,6 +45,8 @@ self.addEventListener('push', (event) => {
         icon: '/images/icone-192.png',
         badge: '/images/icone-192.png',
         tag: alerte.cle || undefined,
+        // Un second rappel du même point remplace le premier, mais prévient de nouveau.
+        renotify: Boolean(alerte.cle) && alerte.silencieux !== true,
         silent: alerte.silencieux === true,
         requireInteraction: alerte.alerte === true && alerte.silencieux !== true,
         lang: 'fr',

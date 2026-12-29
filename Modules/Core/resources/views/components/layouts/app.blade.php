@@ -136,6 +136,7 @@
     </div>
 
     {{-- Éléments globaux des modules (ex. pastille « Réunion en cours ») : ils restent en place quand on change de page. --}}
+    @can('suivre')<div hidden data-alertes-auto="{{ route('core.alertes.android') }}"></div>@endcan
     @unless($console)
         @foreach(app(\Modules\Core\Support\Panneaux::class)->rendre('global') as $panneau)
             @include($panneau['vue'], $panneau['donnees'])
