@@ -9,6 +9,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Modules\Administration\Models\DriveGoogle;
+use Modules\Administration\Services\Connexions;
 use Modules\Agenda\Models\Evenement;
 use Modules\Agenda\Services\PlacesAgenda;
 use Modules\Core\Enums\Role;
@@ -152,11 +153,13 @@ class CoupuresEtAttenteTest extends TestCase
 
         foreach ([$microsoft, $google] as $boite) {
             $this->assertSame(EtatBoite::NonReglee, $boite->etat());
-            $this->assertStringContainsString('L’équipe technique doit d’abord', $boite->etatEnClair());
+            $this->assertSame('Configuration pas terminée', $boite->etat()->libelle());
+            $this->assertStringContainsString('à créer une seule fois', $boite->etatEnClair());
             $this->get(route('core.mes-connexions.reconnecter', ['compte', $boite->id]))->assertRedirect(route('core.mes-connexions'))->assertSessionHas('alerte');
         }
-        $this->get(route('core.mes-connexions'))->assertOk()->assertSee('Rien à faire de votre côté')->assertSee('l’accès Microsoft de Donalde')
-            ->assertDontSee('Prête')->assertDontSee('Connecter avec')->assertDontSee('À connecter');
+        $this->get(route('core.mes-connexions'))->assertOk()->assertSee('Configuration pas terminée')->assertSee('l’accès Microsoft de Donalde')
+            ->assertSee('Voir les étapes')->assertSee(route('microsoft.oauth.callback'))
+            ->assertDontSee('Prête')->assertDontSee('Connecter avec Google')->assertDontSee('À connecter');
 
         // Une fois l'application réglée, la phrase dit le geste qui reste.
         config(['courriels.microsoft.client_id' => 'ms-id']);
@@ -170,19 +173,19 @@ class CoupuresEtAttenteTest extends TestCase
         $boite->forceFill(['created_at' => now()->subDays(3)])->save();
         $this->assertNotEmpty($this->app->make(Suivi::class)->points());
 
-        $this->artisan('donalde:boites:attente', ['adresse' => 'Direction@ailleurs.test'])->expectsOutputToContain('en attente de configuration')->assertSuccessful();
+        $this->artisan('donalde:boites:attente', ['adresse' => 'Direction@ailleurs.test'])->expectsOutputToContain('configuration pas terminée')->assertSuccessful();
         $boite->refresh();
         $this->assertSame([EtatBoite::EnAttente, null, false], [$boite->etat(), $boite->mot_de_passe, $boite->actif]);
         $this->assertEmpty($this->app->make(Suivi::class)->points());
 
-        $this->get(route('core.mes-connexions'))->assertOk()->assertSee('En attente de configuration')->assertDontSee('Mettre le mot de passe')->assertDontSee('Changer le mot de passe');
+        $this->get(route('core.mes-connexions'))->assertOk()->assertSee('Configuration pas terminée')->assertDontSee('Mettre le mot de passe')->assertDontSee('Changer le mot de passe');
         $this->post(route('core.mes-connexions.mot-de-passe', $boite), ['mot_de_passe' => 'p', 'serveur' => 'mail.ailleurs.test', 'port' => 993])->assertSessionHas('alerte');
         $this->assertNull($boite->fresh()->mot_de_passe);
 
         // Même un réglage incohérent ou une nouvelle préparation ne la réveille pas.
         $boite->forceFill(['actif' => true, 'mot_de_passe' => 'p'])->save();
         $this->app->make(Releve::class)->releverTout();
-        $this->artisan('donalde:connexions')->expectsOutputToContain('équipe technique');
+        $this->artisan('donalde:connexions')->expectsOutputToContain('nom du serveur');
         $this->artisan('donalde:boites:preparer', ['adresses' => ['direction@ailleurs.test']])->expectsOutputToContain('je n’y touche pas');
         $this->assertSame([], $this->lues);
         $this->assertTrue($boite->fresh()->en_attente);
@@ -190,6 +193,51 @@ class CoupuresEtAttenteTest extends TestCase
         $this->artisan('donalde:boites:attente', ['adresse' => 'direction@ailleurs.test', '--lever' => 'https://ailleurs.test/'])->assertFailed();
         $this->artisan('donalde:boites:attente', ['adresse' => 'direction@ailleurs.test', '--lever' => 'imap.hebergeur.test'])->assertSuccessful();
         $this->assertSame(['imap.hebergeur.test', false], [$boite->fresh()->serveur, $boite->fresh()->en_attente]);
+
+        // Le serveur est connu : Constant n'a plus qu'à taper son mot de passe, sur ce serveur-là.
+        $this->get(route('core.mes-connexions'))->assertSee('Mettre le mot de passe')->assertSee('imap.hebergeur.test')->assertDontSee('Configuration pas terminée');
+        $this->post(route('core.mes-connexions.mot-de-passe', $boite), ['mot_de_passe' => 'le-sien', 'serveur' => 'imap.hebergeur.test', 'port' => 993])->assertSessionHas('succes');
+        $this->assertSame([EtatBoite::Connectee, 'imap.hebergeur.test', 'le-sien'], [$boite->fresh()->etat(), $boite->fresh()->serveur, $boite->fresh()->mot_de_passe]);
+        $this->app->make(Releve::class)->releverTout();
+        $this->assertContains('direction@ailleurs.test', $this->lues);
+    }
+
+    public function test_microsoft_va_jusqu_au_bout_une_fois_les_deux_valeurs_collees(): void
+    {
+        config(['courriels.microsoft.client_id' => null, 'courriels.microsoft.client_secret' => null]);
+        $boite = $this->boite('awa@hotmail.fr', 'microsoft', ['serveur' => 'outlook.office365.com']);
+        $admin = User::factory()->create(['role' => Role::SuperAdmin, 'actif' => true]);
+        $console = fn () => $this->actingAs($admin)->withSession([ExigerConfirmationRecente::CLE => time()]);
+        $console()->get(route('admin.connexions.index', ['section' => 'mail', 'sous' => 'microsoft']))->assertOk()->assertSee('Personal accounts only')->assertSee(route('microsoft.oauth.callback'));
+
+        // « Secret ID » collé à la place de « Value » : dit tout de suite.
+        $id = '11111111-2222-3333-4444-555555555555';
+        $console()->put(route('admin.connexions.update', 'microsoft'), ['courriels__microsoft__client_id' => $id, 'courriels__microsoft__client_secret' => $id])->assertSessionHasErrors('courriels__microsoft__client_secret');
+        $console()->put(route('admin.connexions.update', 'microsoft'), ['courriels__microsoft__client_id' => $id, 'courriels__microsoft__client_secret' => 'valeur~du~secret'])->assertSessionHasNoErrors();
+        $this->app->make(Connexions::class)->appliquer();
+
+        $this->actingAs($this->proprietaire);
+        $this->get(route('core.mes-connexions'))->assertSee('Connecter avec Microsoft')->assertDontSee('Voir les étapes');
+        $partir = function () use ($boite, $id): string {
+            $adresse = (string) $this->get(route('microsoft.oauth.rediriger', $boite))->headers->get('Location');
+            $this->assertStringStartsWith('https://login.microsoftonline.com/consumers/', $adresse);
+            parse_str((string) parse_url($adresse, PHP_URL_QUERY), $demande);
+            $this->assertSame([$id, route('microsoft.oauth.callback')], [$demande['client_id'], $demande['redirect_uri']]);
+
+            return $demande['state'];
+        };
+
+        Http::preventStrayRequests();
+        Http::fake(['login.microsoftonline.com/*' => Http::sequence()
+            ->push(['error' => 'invalid_client', 'error_codes' => [7000215]], 401)
+            ->push(['access_token' => 'acces', 'refresh_token' => 'autorisation', 'id_token' => 'x.'.rtrim(strtr(base64_encode((string) json_encode(['email' => 'awa@hotmail.fr'])), '+/', '-_'), '=').'.x', 'expires_in' => 3600])
+            ->whenEmpty(Http::response(['access_token' => 'acces', 'refresh_token' => 'suivante', 'expires_in' => 3600]))]);
+        $this->get(route('microsoft.oauth.callback', ['state' => $partir(), 'code' => 'c']))->assertSessionHas('alerte', fn (string $m): bool => str_contains($m, '« Value »'));
+        $this->assertSame(EtatBoite::AConnecter, $boite->fresh()->etat());
+
+        $this->get(route('microsoft.oauth.callback', ['state' => $partir(), 'code' => 'c']))->assertSessionHas('succes');
+        $this->assertSame([EtatBoite::Connectee, 'suivante'], [$boite->fresh()->etat(), $boite->fresh()->oauth_refresh_token]);
+        $this->assertContains('awa@hotmail.fr', $this->lues);
     }
 
     public function test_l_attente_se_pose_et_se_leve_aussi_dans_la_console(): void
@@ -202,8 +250,8 @@ class CoupuresEtAttenteTest extends TestCase
         $this->post(route('courriels.boites.attente', $marche))->assertSessionHas('alerte');
         $this->assertFalse($marche->fresh()->en_attente);
         $this->post(route('courriels.boites.attente', $boite))->assertSessionHas('succes');
-        $this->get(route('courriels.boites.index'))->assertOk()->assertSee('En attente de configuration')->assertSee('Lever l’attente');
-        $this->withSession([ExigerConfirmationRecente::CLE => time()])->get(route('admin.connexions.index', ['section' => 'mail', 'sous' => 'boites']))->assertOk()->assertSee('Lever l’attente');
+        $this->get(route('courriels.boites.index'))->assertOk()->assertSee('Configuration pas terminée')->assertSee('Enregistrer le serveur');
+        $this->withSession([ExigerConfirmationRecente::CLE => time()])->get(route('admin.connexions.index', ['section' => 'mail', 'sous' => 'boites']))->assertOk()->assertSee('Enregistrer le serveur');
 
         // L'adresse est finalement chez Google : le propriétaire aura un bouton, pas un mot de passe.
         $this->post(route('courriels.boites.lever', $boite), ['serveur' => 'google', 'port' => 993])->assertSessionHasNoErrors()->assertSessionHas('succes');
@@ -284,7 +332,7 @@ class CoupuresEtAttenteTest extends TestCase
         $reponse = $outil->executer([]);
         $this->assertSame('1 compte(s) coupé(s), à reconnecter.', $reponse['resume']);
         $this->assertSame([['libelle' => 'Reconnecter awa.exemple@gmail.com', 'url' => route('core.mes-connexions.reconnecter', ['compte', $coupee->id])]], $reponse['boutons']);
-        $this->assertSame(['À reconnecter', 'En attente de configuration'], array_column($reponse['comptes'], 'etat'));
+        $this->assertSame(['À reconnecter', 'Configuration pas terminée'], array_column($reponse['comptes'], 'etat'));
         $this->assertStringNotContainsString('oauth', (string) json_encode($reponse));
 
         $this->actingAs(User::factory()->create(['role' => Role::Collaborateur, 'actif' => true]));

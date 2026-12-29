@@ -25,7 +25,7 @@ class ConsulterComptesRelies implements OutilDonalde
 
     public function description(): string
     {
-        return 'Dit quels comptes de Constant (mails, Google Agenda, Google Drive) sont reliés, coupés, à connecter ou en attente de l’équipe technique, et affiche sous ta réponse le bouton qui les reconnecte. À utiliser pour « est-ce que mes mails sont connectés ? », « Google a coupé ? », « reconnecte mon Gmail », ou quand un autre outil échoue parce qu’un accès est refusé. Le bouton ouvre la page de Google ou de Microsoft : accepter là-bas est le seul geste que tu ne peux pas faire à sa place. Dis ce qui est coupé et invite à toucher le bouton ; n’écris pas d’adresse de page, et ne dis jamais qu’un compte est reconnecté tant que cet outil ne le montre pas.';
+        return 'Dit quels comptes de Constant (mails, Google Agenda, Google Drive) sont reliés, coupés, à connecter, ou dont la configuration n’est pas terminée (dis-le avec ces mots, pas « ça ne passe pas », et dis ce qui manque), et affiche sous ta réponse le bouton qui les reconnecte. À utiliser pour « est-ce que mes mails sont connectés ? », « Google a coupé ? », « reconnecte mon Gmail », ou quand un autre outil échoue parce qu’un accès est refusé. Le bouton ouvre la page de Google ou de Microsoft : accepter là-bas est le seul geste que tu ne peux pas faire à sa place. Dis ce qui est coupé et invite à toucher le bouton ; n’écris pas d’adresse de page, et ne dis jamais qu’un compte est reconnecté tant que cet outil ne le montre pas.';
     }
 
     public function schema(): array

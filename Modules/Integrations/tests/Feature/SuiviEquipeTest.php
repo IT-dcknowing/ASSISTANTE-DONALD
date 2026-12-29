@@ -14,10 +14,10 @@ use Modules\Core\Services\Suivi;
 use Modules\Core\Support\ContexteOutils;
 use Modules\Core\Support\OrdreProprietaire;
 use Modules\Integrations\Models\RapportEquipe;
-use Modules\Integrations\Outils\CreerTacheTaskFlow;
 use Modules\Integrations\Outils\SuivreEquipe;
 use Modules\Integrations\Services\SuiviEquipe;
 use Modules\Integrations\Veille\EquipeASuivre;
+use Modules\Taches\Outils\CreerTache;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -228,7 +228,7 @@ class SuiviEquipeTest extends TestCase
         $this->assertSame([], $point->actions);
 
         $this->ecrit('Ajoute-moi une tâche dans TaskFlow : signer le bilan');
-        $this->assertTrue(app(CreerTacheTaskFlow::class)->executer(['title' => 'Signer le bilan', 'responsables' => ['moi']])['ok']);
+        $this->assertTrue(app(CreerTache::class)->executer(['titre' => 'Signer le bilan', 'pole' => 'cabinet', 'responsables' => ['moi']])['ok']);
         Http::assertSent(fn (Request $r): bool => $r->method() === 'POST' && ($r['assignee_ids'] ?? null) === [1]);
     }
 
@@ -293,15 +293,15 @@ class SuiviEquipeTest extends TestCase
 
     public function test_confier_une_tache_par_le_nom(): void
     {
-        $outil = app(CreerTacheTaskFlow::class);
+        $outil = app(CreerTache::class);
         $this->ecrit('Confie la déclaration CNPS à Koffi');
 
-        $ambigu = $outil->executer(['title' => 'Déclaration CNPS', 'responsables' => ['Koffi']]);
+        $ambigu = $outil->executer(['titre' => 'Déclaration CNPS', 'pole' => 'cabinet', 'responsables' => ['Koffi']]);
         $this->assertFalse($ambigu['ok']);
         $this->assertSame(['Koffi Yao', 'Koffi Aka'], $ambigu['collaborateurs']);
-        $this->assertFalse($outil->executer(['title' => 'X', 'responsables' => ['Ancien Parti']])['ok']);
+        $this->assertFalse($outil->executer(['titre' => 'X', 'pole' => 'cabinet', 'responsables' => ['Ancien Parti']])['ok']);
 
-        $this->assertTrue($outil->executer(['title' => 'Déclaration CNPS', 'due_date' => '2026-12-15', 'responsables' => ['Koffi Yao']])['ok']);
+        $this->assertTrue($outil->executer(['titre' => 'Déclaration CNPS', 'pole' => 'cabinet', 'echeance' => '2026-12-15', 'responsables' => ['Koffi Yao']])['ok']);
         // Un seul enregistrement : les deux demandes ambiguës n'ont rien créé.
         $creations = Http::recorded(fn (Request $r): bool => $r->method() === 'POST');
         $this->assertCount(1, $creations);
@@ -328,7 +328,7 @@ class SuiviEquipeTest extends TestCase
         config(['integrations.applications.taskflow.jeton' => null]);
 
         $this->artisan('donalde:equipe')->assertSuccessful();
-        $this->actingAs($this->constant)->get(route('integrations.equipe'))->assertOk()->assertSee('pas encore connecté');
+        $this->actingAs($this->constant)->get(route('integrations.equipe'))->assertOk()->assertSee('configuration pas terminée');
 
         $this->assertDatabaseCount('rapports_equipe', 0);
         Http::assertNothingSent();

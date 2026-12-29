@@ -1,6 +1,6 @@
 # Mettre l'accès de Donalde dans le code de TaskFlow
 
-À faire plus tard, et seulement si vous en avez besoin : tant que Donalde et TaskFlow sont sur le même serveur, les lignes du `.env` donnent déjà le même accès. Le code devient utile si TaskFlow change de serveur.
+À faire plus tard, et seulement si vous en avez besoin : tant que Donalde et TaskFlow sont sur le même serveur, la commande `php artisan donalde:taskflow` de Donalde donne déjà le même accès. Le code devient utile si TaskFlow change de serveur.
 
 Deux façons, pour le même résultat :
 
@@ -60,7 +60,7 @@ Remplacez 12 par le numéro de Constant, puis lancez `php artisan optimize:clear
 
 ## 5. Coller le jeton dans Donalde
 
-**Console**, puis **Connexions**, puis **TASKFLOW** : l'adresse de TaskFlow en https et le jeton.
+**Console**, puis **Connexions**, **Suite Flow**, **TASKFLOW**, **Réglage avancé** : l'adresse de TaskFlow en https et le jeton.
 
 Dès que les deux sont remplis, Donalde passe par cet accès et n'utilise plus le dossier. Il n'y a jamais de doublon : une demande suit un seul chemin. Pour revenir au `.env`, effacez l'adresse et le jeton dans la console. Pour savoir lequel sert : `php artisan donalde:taskflow`.
 

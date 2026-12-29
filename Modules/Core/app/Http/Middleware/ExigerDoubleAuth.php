@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Réserve un espace aux comptes protégés par la double authentification.
+ * Réserve un espace aux comptes protégés par la double authentification (application ou code par mail).
  */
 class ExigerDoubleAuth
 {

@@ -12,6 +12,7 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 use Modules\Core\Models\AppareilAlerte;
 use Modules\Core\Models\AuditLog;
+use Modules\Core\Services\CodeParMail;
 use Modules\Core\Support\Totp;
 
 /**
@@ -20,7 +21,9 @@ use Modules\Core\Support\Totp;
  */
 class SecuriteController extends Controller
 {
-    public function index(Request $request): View
+    private const ESSAI_MAIL = 'securite.essai_code_mail';
+
+    public function index(Request $request, CodeParMail $envoiCodes): View
     {
         $utilisateur = $request->user();
 
@@ -42,6 +45,8 @@ class SecuriteController extends Controller
             'secret' => $utilisateur->doubleAuthEnAttente() ? $utilisateur->two_factor_secret : null,
             'uri' => $utilisateur->doubleAuthEnAttente() ? Totp::uri($utilisateur->two_factor_secret, $utilisateur->email) : null,
             'codes' => $request->session()->get('codes_secours'),
+            'codeMailPret' => $envoiCodes->estPret(),
+            'essaiVers' => $request->session()->get(self::ESSAI_MAIL),
             'sessions' => $sessions,
             'evenements' => AuditLog::query()
                 ->where('user_id', $utilisateur->id)
@@ -98,10 +103,49 @@ class SecuriteController extends Controller
 
     public function desactiver(Request $request): RedirectResponse
     {
-        $request->user()->desactiverDoubleAuth();
+        $request->user()->desactiverApplication();
         AuditLog::noter('securite.double_auth_desactivee', $request->user());
 
-        return redirect()->route('core.securite')->with('alerte', 'Double authentification désactivée.');
+        return redirect()->route('core.securite')->with('alerte', 'Application d’authentification retirée.');
+    }
+
+    /**
+     * Envoie un code d'essai : l'activation n'est possible qu'une fois ce code reçu et recopié.
+     */
+    public function essayerCodeMail(Request $request, CodeParMail $codes): RedirectResponse
+    {
+        $adresse = mb_strtolower(trim($request->validate(['adresse' => ['required', 'email', 'max:180']], [], ['adresse' => 'adresse'])['adresse']));
+        $envoi = $codes->envoyer($request->user(), $adresse, CodeParMail::ESSAI);
+        if ($envoi['ok']) {
+            $request->session()->put(self::ESSAI_MAIL, $adresse);
+        }
+
+        return redirect()->route('core.securite')->withInput()->with($envoi['ok'] ? 'succes' : 'alerte', $envoi['message']);
+    }
+
+    public function activerCodeMail(Request $request, CodeParMail $codes): RedirectResponse
+    {
+        $code = $request->validate(['code_mail' => ['required', 'string', 'max:10']], [], ['code_mail' => 'code'])['code_mail'];
+        $adresse = $codes->verifier($request->user(), $code, CodeParMail::ESSAI);
+        if ($adresse === null) {
+            return redirect()->route('core.securite')->withErrors(['code_mail' => 'Code faux ou périmé. Vérifiez le dernier mail reçu, ou renvoyez un essai.']);
+        }
+
+        $request->session()->forget(self::ESSAI_MAIL);
+        $secours = $request->user()->activerCodeMail($adresse);
+        AuditLog::noter('securite.code_mail_active', $request->user());
+
+        return redirect()->route('core.securite')->with('codes_secours', $secours)
+            ->with('succes', 'À la prochaine connexion, un code partira vers '.$adresse.'.'.($secours === null ? '' : ' Notez vos codes de secours avant de quitter cette page.'));
+    }
+
+    public function desactiverCodeMail(Request $request): RedirectResponse
+    {
+        $request->user()->desactiverCodeMail();
+        $request->session()->forget(self::ESSAI_MAIL);
+        AuditLog::noter('securite.code_mail_desactive', $request->user());
+
+        return redirect()->route('core.securite')->with('alerte', 'Le code par mail est désactivé.');
     }
 
     public function deconnecterAutres(Request $request): RedirectResponse

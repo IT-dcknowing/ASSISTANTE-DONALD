@@ -51,6 +51,12 @@ class ClientFlow
             && filled(config("integrations.applications.{$cle}.jeton"));
     }
 
+    /** Le site lui-même peut-il joindre l'application, ou seulement la ligne de commande ? */
+    public function joignableIci(string $application): bool
+    {
+        return $this->parAdresse($application) || $this->pont->estPossible();
+    }
+
     /**
      * @param  array<string, mixed>  $donnees
      * @param  bool  $suppressionConfirmee  Vrai seulement après l'accord contrôlé par {@see SuppressionFlow}

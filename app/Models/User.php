@@ -43,6 +43,7 @@ class User extends Authenticatable
             'two_factor_recovery_codes' => 'array',
             'two_factor_confirmed_at' => 'datetime',
             'two_factor_dernier_pas' => 'integer',
+            'code_mail_actif_le' => 'datetime',
             'derniere_connexion_at' => 'datetime',
         ];
     }

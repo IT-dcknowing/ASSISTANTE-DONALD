@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Modules\Core\Models\AuditLog;
+use Modules\Core\Services\CodeParMail;
 
 /**
  * Connexion : limitation par adresse + IP, temps de réponse constant (pas
@@ -28,7 +29,7 @@ class AuthController extends Controller
         return view('core::auth.connexion');
     }
 
-    public function connexion(Request $request): RedirectResponse
+    public function connexion(Request $request, CodeParMail $codes): RedirectResponse
     {
         $identifiants = $request->validate([
             'email' => ['required', 'email', 'max:255'],
@@ -59,10 +60,11 @@ class AuthController extends Controller
             $request->session()->put(self::SESSION_2FA, [
                 'id' => $utilisateur->id,
                 'souvenir' => $request->boolean('souvenir'),
-                'expire' => now()->addMinutes(5)->timestamp,
+                'expire' => now()->addMinutes($utilisateur->codeMailActif() ? CodeParMail::MINUTES : 5)->timestamp,
             ]);
+            $envoi = $utilisateur->codeMailActif() ? $codes->envoyer($utilisateur, (string) $utilisateur->code_mail_adresse) : null;
 
-            return redirect()->route('core.double-auth');
+            return redirect()->route('core.double-auth')->with($envoi === null ? [] : ['envoi_code' => $envoi]);
         }
 
         return self::ouvrirSession($request, $utilisateur, $request->boolean('souvenir'));

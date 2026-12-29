@@ -9,7 +9,6 @@ use Modules\Core\Enums\Role;
 use Modules\Core\Support\ContexteOutils;
 use Modules\Integrations\Outils\AgirApplicationFlow;
 use Modules\Integrations\Outils\ConsulterTaskFlow;
-use Modules\Integrations\Outils\CreerTacheTaskFlow;
 use Modules\Integrations\Outils\ModifierTacheTaskFlow;
 use Modules\Integrations\Outils\SupprimerTacheTaskFlow;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -39,13 +38,11 @@ class FlowCrudTest extends TestCase
         $this->ecrit('Crée la tâche Déclaration CNPS, puis marque-la terminée');
         Http::fake([
             'https://taskflow.exemple.com/api/donald/tasks*' => Http::sequence()
-                ->push(['data' => ['id' => 10, 'title' => 'Déclaration CNPS']], 201)
                 ->push(['data' => [['id' => 10, 'title' => 'Déclaration CNPS', 'status' => 'open']]])
                 ->push(['data' => ['id' => 10, 'status' => 'done']]),
             'https://selflow.exemple.com/api/invoices*' => Http::response(['data' => [['id' => 1]]]),
         ]);
 
-        $this->assertSame(10, app(CreerTacheTaskFlow::class)->executer(['title' => 'Déclaration CNPS'])['tache']['id']);
         $this->assertCount(1, app(ConsulterTaskFlow::class)->executer([])['taches']);
         $this->assertTrue(app(ModifierTacheTaskFlow::class)->executer(['id' => 10, 'status' => 'done'])['ok']);
 
@@ -119,13 +116,11 @@ class FlowCrudTest extends TestCase
         $this->assertFalse($this->agir('POST', '/api/clients', ['nom' => 'X'])['ok']);
         $this->assertFalse($this->agir('DELETE', '/api/clients/12')['ok']);
         $this->assertFalse(app(SupprimerTacheTaskFlow::class)->executer(['id' => 10])['ok']);
-        $this->assertFalse(app(CreerTacheTaskFlow::class)->executer(['title' => 'X'])['ok']);
         $this->assertFalse(app(ModifierTacheTaskFlow::class)->executer(['id' => 10, 'status' => 'done'])['ok']);
 
         $this->ecrit('Supprime le client 12', Role::Collaborateur);
         $this->assertFalse($this->agir('POST', '/api/clients', ['nom' => 'X'])['ok']);
         $this->assertFalse($this->agir('DELETE', '/api/clients/12')['ok']);
-        $this->assertFalse(app(CreerTacheTaskFlow::class)->executer(['title' => 'X'])['ok']);
         Http::assertNothingSent();
     }
 

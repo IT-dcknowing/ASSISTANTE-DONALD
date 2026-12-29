@@ -5,10 +5,11 @@ namespace Modules\Integrations\Outils;
 use Modules\Core\Contracts\OutilDonalde;
 use Modules\Core\Support\ContexteOutils;
 use Modules\Integrations\Contracts\TaskFlow;
+use Modules\Integrations\Services\TachesDesDeuxCotes;
 
 class ModifierTacheTaskFlow implements OutilDonalde
 {
-    public function __construct(private TaskFlow $taskFlow, private ContexteOutils $contexte) {}
+    public function __construct(private TaskFlow $taskFlow, private ContexteOutils $contexte, private TachesDesDeuxCotes $deuxCotes) {}
 
     public function nom(): string
     {
@@ -17,7 +18,7 @@ class ModifierTacheTaskFlow implements OutilDonalde
 
     public function description(): string
     {
-        return 'Met à jour une tâche existante dans TASKFLOW (titre, statut, échéance, priorité, description).';
+        return 'Met à jour une tâche de TASKFLOW par son numéro TASKFLOW, obtenu avec consulter_taskflow (titre, statut, échéance, priorité, description). Pour une tâche de Donalde, même présente dans TASKFLOW, utilise mettre_a_jour_tache.';
     }
 
     public function schema(): array
@@ -39,7 +40,7 @@ class ModifierTacheTaskFlow implements OutilDonalde
     public function executer(array $parametres): array
     {
         if (! $this->taskFlow->estConfigure()) {
-            return ['ok' => false, 'resume' => "TASKFLOW n'est pas encore connecté."];
+            return ['ok' => false, 'resume' => 'TaskFlow : configuration pas terminée.'];
         }
         if ($this->taskFlow->lectureSeule()) {
             return ['ok' => false, 'resume' => TaskFlow::MESSAGE_LECTURE_SEULE];
@@ -58,7 +59,8 @@ class ModifierTacheTaskFlow implements OutilDonalde
             return ['ok' => false, 'resume' => 'Rien à modifier : indique au moins un champ.'];
         }
         $tache = $this->taskFlow->modifierTache($id, $champs);
+        $aussiIci = $this->deuxCotes->modifieeLaBas($id, $tache);
 
-        return ['ok' => true, 'resume' => "Tâche TASKFLOW #{$id} mise à jour.", 'tache' => $tache];
+        return ['ok' => true, 'resume' => "Tâche TASKFLOW #{$id} mise à jour".($aussiIci ? ', dans Donalde aussi.' : '.'), 'tache' => $tache];
     }
 }

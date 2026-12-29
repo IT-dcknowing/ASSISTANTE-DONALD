@@ -5,8 +5,10 @@ namespace Modules\Mobile\Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Modules\Assistant\Models\Conversation;
 use Modules\Core\Enums\Role;
+use Modules\Core\Mail\CodeConnexionMail;
 use Modules\Core\Support\Totp;
 use Modules\Mobile\Models\JetonMobile;
 use Modules\Taches\Models\Tache;
@@ -66,6 +68,18 @@ class ApiMobileTest extends TestCase
             $this->postJson(route('api.v1.connexion'), ['email' => $utilisateur->email, 'password' => 'faux', 'appareil' => 'x'])->assertUnprocessable();
         }
         $this->postJson(route('api.v1.connexion'), ['email' => $utilisateur->email, 'password' => self::MOT_DE_PASSE, 'appareil' => 'x'])->assertTooManyRequests();
+    }
+
+    public function test_le_code_par_mail_vaut_aussi_pour_l_application(): void
+    {
+        Mail::fake();
+        config(['mail.mailers.smtp.host' => 'smtp.exemple.test', 'mail.mailers.smtp.username' => 'envoi@exemple.test', 'mail.from.address' => 'envoi@exemple.test']);
+        $utilisateur = $this->utilisateur();
+        $utilisateur->activerCodeMail('awa@exemple.test');
+
+        $reponse = $this->postJson(route('api.v1.connexion'), ['email' => $utilisateur->email, 'password' => self::MOT_DE_PASSE, 'appareil' => 'x'])->assertOk()->assertJsonPath('double_auth', true);
+        $this->assertStringContainsString('a•••@exemple.test', $reponse->json('message'));
+        $this->postJson(route('api.v1.double-auth'), ['defi' => $reponse->json('defi'), 'code' => Mail::sent(CodeConnexionMail::class)->sole()->code])->assertCreated();
     }
 
     public function test_la_double_authentification_est_exigee_si_active(): void
