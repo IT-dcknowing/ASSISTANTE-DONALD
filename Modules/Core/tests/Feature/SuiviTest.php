@@ -17,12 +17,14 @@ use Modules\Core\Support\ContexteOutils;
 use Modules\Core\Support\Outils;
 use Modules\Core\Support\PointAttention;
 use Modules\Core\Support\Veilles;
+use Modules\Finances\Models\Compte;
 use Modules\Finances\Models\Mouvement;
 use Modules\Finances\Models\PaiementRecurrent;
 use Modules\Integrations\Models\MessageWhatsApp;
 use Modules\PlanDeMatch\Models\Projet;
 use Modules\PlanDeMatch\Models\Routine;
 use Modules\Reunions\Models\Reunion;
+use Modules\Taches\Enums\Priorite;
 use Modules\Taches\Enums\StatutTache;
 use Modules\Taches\Models\Tache;
 use Modules\Tiers\Models\Mission;
@@ -263,5 +265,51 @@ class SuiviTest extends TestCase
             $this->assertContains($this->post(route('core.suivi.agir'), ['point' => $this->suivi()->points()->sole()->cle, 'action' => 'regler'])->status(), [302, 403]);
         }
         $this->assertCount(1, $this->titres());
+    }
+
+    public function test_a_suivre_classe_ce_qui_arrive_par_temps_restant_sans_le_rappeler(): void
+    {
+        $tache = fn (string $titre, ?string $quand, Priorite $priorite = Priorite::Normale): Tache => Tache::query()->create(['titre' => $titre, 'pole' => Pole::Cabinet, 'echeance_at' => $quand, 'priorite' => $priorite]);
+        $this->tacheEnRetard();
+        $tache('Signer la paie', '2026-12-22 17:00:00');
+        $tache('Vérifier la panne', '2026-12-23 12:00:00', Priorite::Urgente);
+        $tache('Déposer la TVA', '2026-12-31 12:00:00', Priorite::Haute);
+        $tache('Ranger le bureau', '2026-12-31 12:00:00');
+        $tache('Choisir le prestataire', null, Priorite::Haute);
+        $tache('Trier les photos', null);
+        Evenement::factory()->create(['titre' => 'Banque', 'debut_at' => '2026-12-24 09:00:00', 'fin_at' => '2026-12-24 10:00:00']);
+        Evenement::factory()->protege()->create(['titre' => 'Culte', 'debut_at' => '2026-12-27 09:00:00', 'fin_at' => '2026-12-27 11:00:00']);
+        PaiementRecurrent::query()->create(['libelle' => 'Loyer', 'pole' => Pole::Cabinet, 'montant' => 350000, 'prochaine_echeance' => '2026-12-30']);
+        Mission::factory()->create(['tiers_id' => Tiers::factory()->create(['raison_sociale' => 'Konan SARL', 'sigle' => null]), 'echeance_libelle' => 'Bilan', 'prochaine_echeance' => '2026-12-29']);
+        Mouvement::query()->create(['compte_id' => Compte::query()->create(Compte::parDefaut()[0])->id, 'date' => '2026-12-20', 'sens' => 'decaissement', 'montant' => 5000, 'valide' => false]);
+
+        $this->assertSame([
+            'retard' => ['Relancer SOTRA'],
+            'jour' => ['Signer la paie'],
+            'cinq' => ['Vérifier la panne', 'Banque'],
+            'dix' => ['Konan SARL : Bilan', 'Loyer : 350 000 FCFA', 'Déposer la TVA'],
+            'decider' => ['Choisir le prestataire', 'Un mouvement attend votre validation'],
+        ], $this->suivi()->parDelai()->map(fn ($points): array => $points->map(fn (PointAttention $p): string => preg_replace('/\s/u', ' ', $p->titre))->all())->all());
+
+        $this->actingAs($this->proprietaire)->get(route('core.suivi'))->assertOk()
+            ->assertSeeInOrder(['En retard de 2 jours', 'Relancer SOTRA', 'Dans 7 heures', 'Signer la paie', 'Demain 12h00', 'Vérifier la panne', 'Dans 9 jours', 'Déposer la TVA', 'À confirmer', 'Choisir le prestataire'])
+            ->assertDontSee('Rien en retard');
+
+        // Seuls le retard et le mouvement à valider sont des demandes ; le reste est montré, pas rappelé.
+        $this->assertSame(['Relancer SOTRA', 'Un mouvement attend votre validation'], collect($this->titres())->sort()->values()->all());
+        $this->artisan('donald:notifications:verifier')->assertSuccessful();
+        $this->assertSame(0, $this->proprietaire->notifications()->count());
+
+        $liste = $this->app->make(Outils::class)->get('points_a_suivre')->executer([]);
+        $this->assertSame('Demain 12h00', collect($liste['points'])->firstWhere('titre', 'Vérifier la panne')['temps_restant']);
+        $cle = collect($liste['points'])->firstWhere('titre', 'Vérifier la panne')['point'];
+        $this->post(route('core.suivi.agir'), ['point' => $cle, 'action' => 'regler'])->assertSessionHas('succes');
+        $this->assertSame(StatutTache::Faite, Tache::query()->firstWhere('titre', 'Vérifier la panne')->statut);
+    }
+
+    public function test_une_page_vide_dit_ce_qui_a_ete_regarde(): void
+    {
+        $this->actingAs($this->proprietaire)->get(route('core.suivi'))->assertOk()
+            ->assertSee('aucune échéance dans les dix prochains jours')->assertSee('tâches')->assertSee(route('core.mes-connexions'));
     }
 }

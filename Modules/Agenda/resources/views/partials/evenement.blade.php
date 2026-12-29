@@ -1,4 +1,5 @@
-<div class="ligne">
+{{-- Toute la ligne ouvre la fiche du rendez-vous. --}}
+<div class="ligne ligne-ouvrable">
     <div class="w-16 text-center flex-none">
         @if($evenement->toute_journee)
             <span class="micro">Journée</span>
@@ -9,7 +10,8 @@
     </div>
     <span class="w-1 self-stretch rounded-full {{ $evenement->creneau_protege ? 'bg-black' : 'bg-or' }}"></span>
     <div class="flex-1 min-w-0">
-        <p class="font-semibold leading-snug">{{ $evenement->titre }}</p>
+        <a href="{{ route('agenda.show', $evenement) }}" class="ligne-lien font-semibold leading-snug">{{ $evenement->titreCourt() }}</a>
+        @if(($detail ?? false) && filled($evenement->description))<p class="text-sm muted mt-1 line-clamp-2">{{ $evenement->description }}</p>@endif
         <div class="flex flex-wrap items-center gap-2 mt-1 text-xs muted">
             <x-core::pole :pole="$evenement->pole" />
             @if($evenement->lieu)<span>{{ $evenement->lieu }}</span>@endif
@@ -18,10 +20,4 @@
             @if($evenement->google_event_id)<span class="badge b-ok">Google</span>@endif
         </div>
     </div>
-    @isset($supprimable)
-        <form method="POST" action="{{ route('agenda.destroy', $evenement) }}" data-confirmer="Retirer cet événement ?">
-            @csrf @method('DELETE')
-            <button class="btn btn-texte btn-sm btn-icone" aria-label="Retirer"><x-core::icone nom="poubelle" taille="15" /></button>
-        </form>
-    @endisset
 </div>

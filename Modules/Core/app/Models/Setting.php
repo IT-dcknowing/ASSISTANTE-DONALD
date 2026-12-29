@@ -39,6 +39,14 @@ class Setting extends Model
         return array_key_exists($cle, $valeurs) ? $valeurs[$cle] : $defaut;
     }
 
+    /**
+     * Réglage oui/non ; ce qui n'a jamais été réglé est actif.
+     */
+    public static function actif(string $cle): bool
+    {
+        return filter_var(self::lire($cle, '1'), FILTER_VALIDATE_BOOL);
+    }
+
     public static function ecrire(string $cle, mixed $valeur): void
     {
         static::query()->updateOrCreate(['cle' => $cle], ['valeur' => $valeur]);
@@ -49,5 +57,14 @@ class Setting extends Model
     public static function oublierCache(): void
     {
         Cache::forget('donalde.reglages');
+    }
+
+    /**
+     * Pour le planificateur : les horaires viennent toujours de la base, jamais
+     * d'une copie qui daterait d'avant le dernier changement.
+     */
+    public static function relire(): void
+    {
+        rescue(self::oublierCache(...), report: false);
     }
 }

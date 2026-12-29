@@ -83,7 +83,9 @@ class TachesDesDeuxCotesTest extends TestCase
         $this->assertSame([12], $this->laBas[100]['assignee_ids']);
 
         $tache = Tache::query()->sole();
-        $this->get(route('taches.edit', $tache))->assertSee('Aussi dans TaskFlow, confiée à Constant Keyman.')->assertSee('https://tacheflux.exemple.test/account/tasks/100');
+        foreach (['taches.show', 'taches.edit'] as $page) {
+            $this->get(route($page, $tache))->assertSee('Aussi dans TaskFlow, confiée à Constant Keyman.')->assertSee('https://tacheflux.exemple.test/account/tasks/100');
+        }
         $this->post(route('taches.basculer', $tache));
         $this->artisan('donalde:taches-taskflow');
         $this->assertSame('done', $this->laBas[100]['status']);

@@ -26,12 +26,12 @@ class CreerEvenement implements OutilDonalde
         return [
             'type' => 'object',
             'properties' => [
-                'titre' => ['type' => 'string'],
+                'titre' => ['type' => 'string', 'description' => 'Titre court, 60 caractères au plus (« RDV banque NSIA »)'],
                 'pole' => ['type' => 'string', 'enum' => array_column(Pole::cases(), 'value')],
                 'debut' => ['type' => 'string', 'description' => 'Date et heure ISO 8601, fuseau Africa/Abidjan'],
                 'fin' => ['type' => 'string', 'description' => 'Facultatif'],
                 'lieu' => ['type' => 'string'],
-                'description' => ['type' => 'string'],
+                'description' => ['type' => 'string', 'description' => 'Détail : objet, participants, ce qu’il faut préparer. Seulement ce que tu sais.'],
                 'toute_journee' => ['type' => 'boolean'],
                 'creneau_protege' => ['type' => 'boolean', 'description' => 'Vrai pour une routine fixe à protéger'],
             ],
@@ -66,6 +66,7 @@ class CreerEvenement implements OutilDonalde
             'ok' => true,
             'id' => $evenement->id,
             'resume' => sprintf('« %s » ajouté le %s (%s).', $evenement->titre, $evenement->debut_at->translatedFormat($journee ? 'l j F' : 'l j F à H\hi'), $evenement->pole->court()),
+            'lien' => route('agenda.show', $evenement),
             'conflits_creneaux_proteges' => $conflits->pluck('titre')->all(),
             'chevauche' => $journee ? [] : CreneauxLibres::chevauchements($evenement->debut_at, $evenement->finEffective(), $evenement->id)->all(),
         ];

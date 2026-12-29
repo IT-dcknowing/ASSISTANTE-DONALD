@@ -71,9 +71,10 @@ class AgendaServiceProvider extends ModuleServiceProvider
                 titre: $e->titre,
                 // Un événement commencé la veille compte pour aujourd'hui.
                 quand: $e->debut_at->copy()->max($debut),
-                lien: route('agenda.index'),
+                lien: route('agenda.show', $e),
                 detail: $e->source === Evenement::SOURCE_PLAN ? 'Créneau réservé par Donalde' : $e->lieu,
                 touteLaJournee: $e->toute_journee || $e->debut_at->lt($debut->copy()->startOfDay()),
+                texte: $e->description,
             )));
 
         Evenement::saved(function (Evenement $evenement): void {

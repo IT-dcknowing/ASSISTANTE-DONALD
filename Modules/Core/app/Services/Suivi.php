@@ -14,6 +14,7 @@ use Modules\Core\Models\AuditLog;
 use Modules\Core\Models\EtatPoint;
 use Modules\Core\Notifications\RappelAutonomeNotification;
 use Modules\Core\Support\PointAttention;
+use Modules\Core\Support\TempsRestant;
 use Modules\Core\Support\Veilles;
 use Throwable;
 
@@ -30,20 +31,56 @@ class Suivi
     /** Au-delà, les alertes d'un même passage sont regroupées en une seule. */
     private const ALERTES_SEPAREES_MAX = 3;
 
+    /** Tranche des points sans échéance proche : à confirmer, valider ou décider. */
+    public const A_DECIDER = 'decider';
+
     public function __construct(private Veilles $veilles) {}
 
     /**
      * Points ouverts, les plus pressés d'abord. Les points mis de côté sont
      * absents ; ceux reportés à plus tard aussi, sauf demande contraire.
      *
+     * @param  bool  $avecEcheances  ajoute ce qui arrive bientôt sans rien réclamer encore
      * @return Collection<int, PointAttention>
      */
-    public function points(bool $avecReportes = false): Collection
+    public function points(bool $avecReportes = false, bool $avecEcheances = false): Collection
     {
         return $this->lire()[0]
-            ->filter(fn (PointAttention $p): bool => $avecReportes || $p->reporteAu === null)
+            ->filter(fn (PointAttention $p): bool => ($avecReportes || $p->reporteAu === null) && ($avecEcheances || ! $p->aVenir))
             ->sortBy(fn (PointAttention $p): int => $p->haute ? 0 : 1)
             ->values();
+    }
+
+    /**
+     * Tout ce qui compte, classé par temps restant : en retard, aujourd'hui,
+     * d'ici cinq puis dix jours, et ce qui attend une décision sans date.
+     *
+     * @return Collection<string, Collection<int, PointAttention>>
+     */
+    public function parDelai(): Collection
+    {
+        return self::classer($this->points(avecEcheances: true));
+    }
+
+    /**
+     * @param  Collection<int, PointAttention>  $points
+     * @return Collection<string, Collection<int, PointAttention>>
+     */
+    public static function classer(Collection $points): Collection
+    {
+        $tranche = fn (PointAttention $p): string => match (true) {
+            $p->reste() !== null && $p->reste()->tranche() !== TempsRestant::PLUS_TARD => $p->reste()->tranche(),
+            // Une urgence sans date passe avec la journée ; une échéance lointaine attend surtout une décision.
+            $p->haute && $p->echeance === null => TempsRestant::JOUR,
+            default => self::A_DECIDER,
+        };
+        $groupes = $points->reject->estUneInformation()->groupBy($tranche);
+
+        return collect([TempsRestant::RETARD, TempsRestant::JOUR, TempsRestant::CINQ_JOURS, TempsRestant::DIX_JOURS, self::A_DECIDER])
+            ->filter(fn (string $cle): bool => $groupes->has($cle))
+            ->mapWithKeys(fn (string $cle): array => [$cle => $groupes[$cle]->sortBy(fn (PointAttention $p): array => [
+                $p->echeance?->timestamp ?? 0, $p->haute ? 0 : 1,
+            ])->values()]);
     }
 
     public function trouver(string $cle): ?PointAttention

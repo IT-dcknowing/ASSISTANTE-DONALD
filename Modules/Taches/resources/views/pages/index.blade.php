@@ -1,6 +1,6 @@
 <x-core::layouts.app titre="Tâches">
     <div x-data="{ ajout: {{ $errors->any() ? 'true' : 'false' }} }">
-        <x-core::titre surtitre="Organisation" titre="Semaine du {{ $debut->translatedFormat('j F') }}" sous="Cabinet, famille, Église, études, vie sociale : vos tâches jour par jour, comme votre agenda.">
+        <x-core::titre surtitre="Organisation" titre="Semaine du {{ $debut->translatedFormat('j F') }}" sous="Cabinet, famille, Église, études, vie sociale : vos tâches jour par jour. Touchez un jour pour l’ouvrir, puis une tâche pour tout voir.">
             <x-slot:actions>
                 <a class="btn btn-blanc btn-icone" href="{{ request()->fullUrlWithQuery(['semaine' => $debut->copy()->subWeek()->toDateString()]) }}" aria-label="Semaine précédente"><x-core::icone nom="retour" /></a>
                 <a class="btn btn-blanc" href="{{ request()->fullUrlWithQuery(['semaine' => null]) }}">Cette semaine</a>
@@ -30,53 +30,31 @@
             @endforeach
         </div>
 
-        <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
+        @php
+            $ligne = fn (\Modules\Taches\Models\Tache $t, bool $dater = false): array => [
+                'titre' => $t->titreCourt(),
+                'heure' => $dater ? $t->echeance_at?->translatedFormat('j M') : ($t->aUneHeure() ? $t->echeance_at->format('H\hi') : null),
+                'feu' => $t->priorite->feu(),
+                'fait' => $t->statut === \Modules\Taches\Enums\StatutTache::Faite,
+                'alerte' => $t->statut->estOuverte() && $t->reste()?->estDepasse(),
+            ];
+            $compte = fn (int $n, string $vide = 'Aucune tâche'): string => $n === 0 ? $vide : $n.' tâche'.($n > 1 ? 's' : '');
+        @endphp
+        <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-3 md:gap-4">
+            @if($enRetard->isNotEmpty())
+                <x-core::carte-jour :lien="route('taches.jour', ['jour' => 'en-retard', 'pole' => $pole?->value])" pastille="!" titre="En retard" :sous="$compte($enRetard->count())" alerte
+                    :lignes="$enRetard->map(fn ($t) => $ligne($t, true))->values()->all()" />
+            @endif
             @for($jour = $debut->copy(); $jour->lte($fin); $jour->addDay())
                 @php($liste = $tachesParJour->get($jour->toDateString(), collect()))
-                <section class="carte {{ $jour->isToday() ? 'ring-2 ring-or' : '' }}">
-                    <div class="flex items-center gap-3 p-4 border-b border-trait">
-                        <span class="grid place-items-center w-12 h-12 rounded-xl {{ $jour->isToday() ? 'lingot' : 'border border-black' }} font-display font-extrabold italic text-xl">{{ $jour->format('d') }}</span>
-                        <div>
-                            <p class="font-bold m-0">{{ ucfirst($jour->translatedFormat('l')) }}</p>
-                            <p class="aide m-0">{{ $liste->count() }} tâche{{ $liste->count() > 1 ? 's' : '' }}</p>
-                        </div>
-                    </div>
-                    @forelse($liste as $tache)
-                        @include('taches::partials.ligne')
-                    @empty
-                        <p class="aide p-4 m-0">Aucune tâche.</p>
-                    @endforelse
-                </section>
+                @php($faites = $vue === 'faites' ? 0 : $liste->filter(fn ($t) => $t->statut === \Modules\Taches\Enums\StatutTache::Faite)->count())
+                <x-core::carte-jour :lien="route('taches.jour', ['jour' => $jour->toDateString(), 'pole' => $pole?->value])" :pastille="$jour->format('d')" :titre="ucfirst($jour->translatedFormat('l'))"
+                    :sous="$compte($liste->count()).($faites ? ', dont '.$faites.' faite'.($faites > 1 ? 's' : '') : '')" :aujourdhui="$jour->isToday()"
+                    :lignes="$liste->map(fn ($t) => $ligne($t))->values()->all()" vide="Journée libre." />
             @endfor
-
-            @if($enRetard->isNotEmpty())
-                <section class="carte ring-2 ring-alerte/40">
-                    <div class="flex items-center gap-3 p-4 border-b border-trait">
-                        <span class="grid place-items-center w-12 h-12 rounded-xl border border-alerte text-alerte font-display font-extrabold italic text-xl">!</span>
-                        <div>
-                            <p class="font-bold m-0">En retard</p>
-                            <p class="aide m-0">{{ $enRetard->count() }} tâche{{ $enRetard->count() > 1 ? 's' : '' }}</p>
-                        </div>
-                    </div>
-                    @foreach($enRetard as $tache)
-                        @include('taches::partials.ligne')
-                    @endforeach
-                </section>
-            @endif
-
             @if($sansDate->isNotEmpty())
-                <section class="carte">
-                    <div class="flex items-center gap-3 p-4 border-b border-trait">
-                        <span class="grid place-items-center w-12 h-12 rounded-xl border border-black font-display font-extrabold italic text-xl">•</span>
-                        <div>
-                            <p class="font-bold m-0">Sans échéance</p>
-                            <p class="aide m-0">{{ $sansDate->count() }} tâche{{ $sansDate->count() > 1 ? 's' : '' }}</p>
-                        </div>
-                    </div>
-                    @foreach($sansDate as $tache)
-                        @include('taches::partials.ligne')
-                    @endforeach
-                </section>
+                <x-core::carte-jour :lien="route('taches.jour', ['jour' => 'sans-date', 'pole' => $pole?->value])" pastille="•" titre="Sans échéance" :sous="$compte($sansDate->count())"
+                    :lignes="$sansDate->map(fn ($t) => $ligne($t))->values()->all()" />
             @endif
         </div>
     </div>

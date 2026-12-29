@@ -112,7 +112,7 @@ class CoreServiceProvider extends ModuleServiceProvider
         $this->app->make(Outils::class)->enregistrer(PointsASuivre::class, TraiterPoint::class, GererReglages::class);
 
         $this->app->make(Panneaux::class)->ajouter('core.suivi', 'core::panneaux.suivi', fn (): array => [
-            'points' => Gate::allows('suivre') ? $this->app->make(Suivi::class)->points() : collect(),
+            'points' => Gate::allows('suivre') ? $this->app->make(Suivi::class)->parDelai()->flatten(1) : collect(),
         ], 10);
 
         $this->app->make(Rubriques::class)->ajouter('suivi', ['briefing', 'rapport'], function (): ?array {
@@ -153,9 +153,13 @@ class CoreServiceProvider extends ModuleServiceProvider
         $schedule->command('model:prune', ['--model' => [Mesure::class]])->dailyAt('03:10')->name('donald-purge-mesures');
         $schedule->command(VerifierRappelsAutonomes::class)->everyFiveMinutes()->withoutOverlapping()->name('donald-notifications-autonomes');
 
+        Setting::relire();
         foreach (['suivi.rappel_matin', 'suivi.rappel_apres_midi'] as $cle) {
+            if (! Setting::actif($cle.'_actif')) {
+                continue;
+            }
             $schedule->command(VerifierRappelsAutonomes::class, ['--rappels'])
-                ->dailyAt((string) Setting::lire($cle, ReglagesController::definitions()[$cle]['defaut']))
+                ->dailyAt(ReglagesController::valeur($cle))
                 ->timezone(config('app.timezone'))
                 ->withoutOverlapping()
                 ->name('donald-'.str_replace(['.', '_'], '-', $cle));
