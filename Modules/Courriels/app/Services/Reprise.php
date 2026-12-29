@@ -2,6 +2,7 @@
 
 namespace Modules\Courriels\Services;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -243,9 +244,19 @@ class Reprise
     }
 
     /**
+     * Moment où la dernière boîte a fini d'être relue.
+     */
+    public static function termineeDepuis(): ?Carbon
+    {
+        $fin = RepriseCourriels::query()->max('terminee_le');
+
+        return $fin === null ? null : Carbon::parse($fin);
+    }
+
+    /**
      * Anciens messages rangés, pas encore lus par Donalde.
      */
-    public static function aExpliquer(): \Illuminate\Database\Eloquent\Builder
+    public static function aExpliquer(): Builder
     {
         return Courriel::query()->where('ancien', true)->whereNull('analyse_le')->where('analyse_essais', '<', Tri::ESSAIS_MAX);
     }

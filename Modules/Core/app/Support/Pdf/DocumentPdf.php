@@ -63,7 +63,8 @@ class DocumentPdf
 
     public function titre(string $texte): void
     {
-        $this->assurer(70);
+        // Un titre ne reste jamais seul en bas de page : il lui faut la place d'un début de tableau.
+        $this->assurer(120);
         $this->y += 14;
         $this->rectangle(self::MARGE, $this->y - 1, 4, 17, self::OR);
         $this->ligneDeTexte(self::MARGE + 13, $this->y + 13, $texte, 'titre', 14.5, self::NOIR);

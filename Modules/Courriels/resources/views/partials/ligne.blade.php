@@ -19,14 +19,14 @@
             <a href="{{ route('courriels.index', ['expediteur' => $courriel->expediteur_email, 'periode' => 'toutes']) }}" class="relative z-10 truncate text-[13px] font-semibold text-gris no-underline hover:underline" title="Voir tous ses messages">{{ $courriel->expediteur() }}</a>
             <time class="aide ml-auto flex-none" datetime="{{ $courriel->recu_le?->toIso8601String() }}">{{ $courriel->recu_le?->isToday() || ! $aTraiter ? $courriel->recu_le?->format('H\hi') : $courriel->recu_le?->translatedFormat('j M') }}</time>
         </div>
-        <a href="{{ route('courriels.show', $courriel) }}" class="block truncate font-bold text-black no-underline mt-0.5 after:absolute after:inset-0 after:content-['']">{{ $courriel->sujet ?: '(sans objet)' }}</a>
+        <a href="{{ route('courriels.show', $courriel) }}" class="line-clamp-2 [overflow-wrap:anywhere] font-bold text-black no-underline mt-0.5 after:absolute after:inset-0 after:content-['']">{{ $courriel->sujet ?: '(sans objet)' }}</a>
         <p class="text-sm mt-0.5 line-clamp-2 [overflow-wrap:anywhere] {{ $courriel->resume ? '' : 'muted' }}">{{ $courriel->apercu() }}</p>
         @if($aTraiter)<p class="aide mt-1">{{ $courriel->expediteur() }}, reçu le {{ $courriel->recuEnClair() }}@if($courriel->echeance_le)<b> · échéance : {{ $courriel->echeanceEnClair() }}</b>@endif</p>@endif
         @if($courriel->signal || $courriel->suspect || $ouvert || $courriel->suivi !== \Modules\Courriels\Enums\SuiviCourriel::Aucun || $pieces || $courriel->analyse_le === null)
             <div class="flex flex-wrap items-center gap-1.5 mt-2">
                 @include('courriels::partials.etiquettes', ['sansCategorie' => true])
                 @if($courriel->analyse_le === null)<span class="badge b-neutre">Pas encore expliqué</span>@endif
-                @if($pieces)<span class="aide inline-flex items-center gap-1"><x-core::icone nom="trombone" taille="14" /> {{ $pieces }} document{{ $pieces > 1 ? 's' : '' }}</span>@endif
+                @if($pieces)<span class="aide inline-flex items-center gap-1 whitespace-nowrap"><x-core::icone nom="trombone" taille="14" /> {{ $pieces }} document{{ $pieces > 1 ? 's' : '' }}</span>@endif
             </div>
         @endif
         @if($courriel->categorie === CategorieCourriel::AConfirmer)

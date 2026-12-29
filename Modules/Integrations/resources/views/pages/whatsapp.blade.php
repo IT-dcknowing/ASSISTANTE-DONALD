@@ -1,7 +1,7 @@
 <x-core::layouts.app titre="WhatsApp">
     @if(! $configure)
         <div class="carte p-4 mb-4 border-or">
-            <p class="m-0 text-sm">WhatsApp n’est pas encore activé. Demandez au Super Admin de le configurer dans la console.</p>
+            <p class="m-0 text-sm"><b>Configuration pas terminée.</b> WhatsApp n’est pas encore relié. Écrivez quand même : je garde vos messages, prêts à partir, dans <a href="{{ route('messages.index') }}" class="font-bold text-black">Envois</a>.</p>
         </div>
     @endif
 
@@ -304,8 +304,7 @@
                         <input type="hidden" name="mode" x-model="mode">
                         <button class="btn btn-icone !w-11 !h-11 !rounded-full flex-none"
                                 :class="styleDonald ? 'btn-or' : 'bg-[#00A884] text-white hover:opacity-90'"
-                                :disabled="@js(! $configure)"
-                                aria-label="Envoyer sur WhatsApp">
+                                aria-label="{{ $configure ? 'Envoyer sur WhatsApp' : 'Garder ce message' }}">
                             <x-core::icone nom="envoyer" />
                         </button>
                     </div>

@@ -5,9 +5,11 @@ namespace Modules\Core\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Modules\Core\Models\AuditLog;
 use Modules\Core\Models\Setting;
+use Modules\Core\Support\Panneaux;
 
 class ReglagesController extends Controller
 {
@@ -39,7 +41,7 @@ class ReglagesController extends Controller
         ];
     }
 
-    public function index(): View
+    public function index(Panneaux $panneaux): View
     {
         $reglages = [];
         foreach (self::definitions() as $cle => $definition) {
@@ -48,6 +50,8 @@ class ReglagesController extends Controller
 
         return view('core::pages.reglages', [
             'reglages' => $reglages,
+            // Réglages propres à un module (adresse du bilan…), réservés au propriétaire.
+            'panneaux' => Gate::allows('suivre') ? $panneaux->rendre('reglages') : [],
             'journal' => AuditLog::query()->depuisRemiseANeuf()->with('utilisateur:id,name')->latest()->limit(15)->get(),
         ]);
     }

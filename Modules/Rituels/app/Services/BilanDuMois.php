@@ -2,6 +2,7 @@
 
 namespace Modules\Rituels\Services;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -21,6 +22,7 @@ use Modules\Rituels\Contracts\RedacteurBilan;
 use Modules\Rituels\Models\Bilan;
 use Modules\Taches\Enums\StatutTache;
 use Modules\Taches\Models\Tache;
+use Modules\Tiers\Models\Tiers;
 
 /**
  * Bilan d'un mois : ce que disent les mails, ce qui était urgent, traité ou non,
@@ -32,6 +34,9 @@ class BilanDuMois
     private const PAR_JOUR = 3;
 
     private const PLANNING_MAX = 24;
+
+    /** Jours fériés à date fixe en Côte d'Ivoire : rien ne s'y propose. */
+    private const FERIES = ['01-01', '05-01', '08-07', '08-15', '11-01', '11-15', '12-25'];
 
     public function __construct(private RedacteurBilan $redacteur, private Reprise $reprise, private Outils $outils, private Decisions $decisions) {}
 
@@ -78,14 +83,15 @@ class BilanDuMois
     }
 
     /**
-     * Messages du mois écrits par des personnes ou des organismes ; les envois automatiques sont seulement comptés.
+     * Messages du mois écrits par des personnes ou des organismes, et envois automatiques
+     * qui demandaient quelque chose ; les autres envois automatiques sont seulement comptés.
      */
-    private function courriels(Carbon $debut): \Illuminate\Database\Eloquent\Builder
+    private function courriels(Carbon $debut): Builder
     {
-        return $this->recus($debut)->where(fn ($q) => $q->whereNull('categorie')->orWhereNotIn('categorie', CategorieCourriel::secondaires()));
+        return $this->recus($debut)->where(fn ($q) => $q->whereNull('categorie')->orWhereNotIn('categorie', CategorieCourriel::secondaires())->orWhere('suivi', '!=', SuiviCourriel::Aucun->value));
     }
 
-    private function recus(Carbon $debut): \Illuminate\Database\Eloquent\Builder
+    private function recus(Carbon $debut): Builder
     {
         return Courriel::query()->whereBetween('recu_le', [$debut, $debut->copy()->endOfMonth()]);
     }
@@ -97,6 +103,7 @@ class BilanDuMois
     {
         $fin = $debut->copy()->endOfMonth();
         $recus = $this->recus($debut)->count();
+        $automatiques = $this->recus($debut)->whereIn('categorie', CategorieCourriel::secondaires())->count();
         $courriels = $this->courriels($debut)->with('propositions')->latest('recu_le')->get();
         $traites = $courriels->whereIn('suivi', [SuiviCourriel::Traite, SuiviCourriel::Repondu]);
         $ouverts = $courriels->where('suivi', SuiviCourriel::ATraiter)
@@ -109,15 +116,15 @@ class BilanDuMois
 
         return [
             'recus' => $recus,
-            'personnes' => $courriels->count(),
-            'automatiques' => $recus - $courriels->count(),
+            'personnes' => $recus - $automatiques,
+            'automatiques' => $automatiques,
             'boites' => BoiteMailConfig::query()->whereIn('id', $this->recus($debut)->toBase()->distinct()->pluck('boite_mail_id')->filter()->all())->orderBy('identifiant')->pluck('identifiant')->all(),
             'a_expliquer' => $this->recus($debut)->whereNull('analyse_le')->count(),
             'releve_en_cours' => $reprise['commencee'] && ! $reprise['terminee'] && $reprise['depuis']?->lte($fin) === true,
             'demandes' => $traites->count() + $ouverts->count(),
             'clients' => $courriels->where('categorie', CategorieCourriel::Client)
                 ->groupBy(fn (Courriel $c): string => Classement::domainePropre($c->expediteur_email) ?? $c->expediteur_email)
-                ->map(fn (Collection $m): array => ['nom' => $m->map(fn (Courriel $c): string => $c->expediteur())->unique()->take(3)->join(', '), 'messages' => $m->count(), 'ouverts' => $m->where('suivi', SuiviCourriel::ATraiter)->count()])
+                ->map(fn (Collection $m): array => ['nom' => $this->nomDuClient($m), 'messages' => $m->count(), 'ouverts' => $m->where('suivi', SuiviCourriel::ATraiter)->count()])
                 ->sortByDesc('messages')->values()->all(),
             'urgents' => $courriels->where('urgence', UrgenceCourriel::Haute)->map($this->fiche(...))->values()->all(),
             'traites' => $traites->map($this->fiche(...))->values()->all(),
@@ -129,6 +136,20 @@ class BilanDuMois
             'synthese' => null,
             'sujets' => [],
         ];
+    }
+
+    /**
+     * Le nom de sa fiche s'il en a une, sinon les personnes qui ont écrit.
+     *
+     * @param  Collection<int, Courriel>  $messages
+     */
+    private function nomDuClient(Collection $messages): string
+    {
+        $adresse = (string) $messages->first()?->expediteur_email;
+        $domaine = Classement::domainePropre($adresse);
+        $fiche = Tiers::query()->where(fn ($q) => $q->whereRaw('lower(email) = ?', [mb_strtolower($adresse)])->when($domaine, fn ($q) => $q->orWhereRaw('lower(email) like ?', ['%@'.$domaine])))->value('raison_sociale');
+
+        return $fiche ?? $messages->map(fn (Courriel $c): string => $c->expediteur())->unique()->take(3)->join(', ');
     }
 
     /**
@@ -209,7 +230,7 @@ class BilanDuMois
 
     private function jourOuvre(Carbon $jour, bool $avant = false): Carbon
     {
-        while ($jour->isWeekend()) {
+        while ($jour->isWeekend() || in_array($jour->format('m-d'), self::FERIES, true)) {
             $avant ? $jour->subDay() : $jour->addDay();
         }
 

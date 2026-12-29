@@ -54,7 +54,7 @@
     @if($enCours)
         <section class="carte p-4 md:p-5 mb-5" aria-label="Relecture en cours">
             <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <p class="font-bold m-0">{{ $reprise['terminee'] ? 'J’explique vos anciens mails' : 'Je relis vos mails depuis le '.$reprise['depuis']->translatedFormat('j F') }}</p>
+                <p class="font-bold m-0">{{ $reprise['terminee'] ? 'J’explique vos anciens mails' : 'Je relis vos mails depuis le '.$reprise['depuis']->isoFormat('Do MMMM') }}</p>
                 <p class="aide m-0">{{ $reprise['lus'] }} relus sur {{ $reprise['total'] }}@if($reprise['a_expliquer']) · {{ $reprise['a_expliquer'] }} à expliquer @endif</p>
             </div>
             <div class="barre or mt-2.5"><i style="width: {{ $reprise['total'] > 0 ? round($reprise['lus'] * 100 / $reprise['total']) : 0 }}%"></i></div>
@@ -95,7 +95,7 @@
         </template>
     </form>
 
-    <div class="grid lg:grid-cols-[230px_minmax(0,1fr)] gap-5 items-start">
+    <div class="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-5 items-start">
         {{-- Rubriques : colonne sur ordinateur, liste déroulante sur téléphone. --}}
         <nav aria-label="Rubriques" class="min-w-0">
             <details class="carte !rounded-2xl lg:hidden">
@@ -153,7 +153,7 @@
             @endif
             @if($reprise['commencee'] && $reprise['depuis']?->gt(\Modules\Courriels\Services\Reprise::debutMaximal()))
                 <form method="POST" action="{{ route('courriels.remonter') }}" class="mt-5 px-1">@csrf
-                    <p class="aide m-0">Vos boîtes de réception sont relues depuis le {{ $reprise['depuis']->translatedFormat('j F') }}. <button class="font-bold text-black underline cursor-pointer">Remonter jusqu’à deux mois</button></p>
+                    <p class="aide m-0">Vos boîtes de réception sont relues depuis le {{ $reprise['depuis']->isoFormat('Do MMMM') }}. <button class="font-bold text-black underline cursor-pointer">Remonter jusqu’à deux mois</button></p>
                 </form>
             @endif
         </section>

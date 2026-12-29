@@ -49,7 +49,7 @@ class PdfBilan
         $this->mails($pdf, 'Ce qui a été traité', $c['traites'], fn (array $m): string => $m['suivi'] === 'repondu' ? 'Répondu' : 'Réglé');
         $this->mails($pdf, 'Ce qui n’est pas traité', $c['non_traites'], fn (array $m): string => match (true) {
             $m['echeance'] === null => 'Sans échéance',
-            $m['echeance'] < $bilan->fait_le->toDateString() => '!Dépassée, '.$this->jour($m['echeance']),
+            $m['echeance'] < $bilan->fait_le->toDateString() => '!Passée, '.$this->jour($m['echeance']),
             default => '*'.$this->jour($m['echeance']),
         }, 'Échéance');
 
@@ -69,7 +69,7 @@ class PdfBilan
         } else {
             $pdf->paragraphe('Ce qui est déjà prévu garde sa date. Le reste est une proposition : rien n’entre dans vos tâches sans votre accord.', 9, DocumentPdf::GRIS);
             $pdf->tableau([['Jour', .2], ['À faire', .42], ['D’où cela vient', .24], ['', .14]], array_map(fn (array $p): array => [
-                '*'.ucfirst(Carbon::parse($p['jour'])->translatedFormat('D j M')).($p['heure'] !== null ? ', '.$p['heure'] : ''), $p['titre'], $p['pourquoi'],
+                '*'.ucfirst($this->jour($p['jour'], 'D j M')).($p['heure'] !== null ? ', '.$p['heure'] : ''), $p['titre'], $p['pourquoi'],
                 ! $p['a_prevoir'] ? 'Prévu' : ($p['tache_id'] !== null ? 'Ajouté' : '*Proposé'),
             ], array_slice($c['planning'], 0, self::LIGNES_MAX)));
         }
@@ -89,7 +89,7 @@ class PdfBilan
 
             return;
         }
-        $pdf->tableau([['Reçu', .12], ['De', .22], ['De quoi il s’agit', .48], [$colonne, .18]], array_map(
+        $pdf->tableau([['Reçu', .11], ['De', .21], ['De quoi il s’agit', .46], [$colonne, .22]], array_map(
             fn (array $m): array => [$this->jour($m['recu_le']), '*'.$m['expediteur'], ltrim($m['dit'], '!*'), $etat($m)],
             array_slice($mails, 0, self::LIGNES_MAX),
         ));
@@ -108,8 +108,8 @@ class PdfBilan
         return $urgents === [] ? 'aucun ce mois-ci' : ($ouverts === 0 ? 'tous réglés' : "{$ouverts} encore à traiter");
     }
 
-    private function jour(?string $date): string
+    private function jour(?string $date, string $format = 'j M'): string
     {
-        return $date === null ? '' : Carbon::parse($date)->translatedFormat('j M');
+        return $date === null ? '' : (string) preg_replace('/\b1 (?=\p{L})/u', '1er ', Carbon::parse($date)->translatedFormat($format));
     }
 }
