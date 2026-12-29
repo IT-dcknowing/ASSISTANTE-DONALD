@@ -52,7 +52,7 @@ class IntegrationsServiceProvider extends ModuleServiceProvider
     {
         parent::register();
 
-        // L'API de TASKFLOW si elle est réglée, sinon sa base en lecture seule.
+        // Accès complet s'il est réglé (adresse et jeton, ou pont), sinon sa base en lecture seule.
         $this->app->bind(TaskFlow::class, fn ($app): TaskFlow => ! $app->make(ClientFlow::class)->estConfiguree('taskflow') && $app->make(BaseFlow::class)->estConfiguree('taskflow')
             ? $app->make(TaskFlowBase::class)
             : $app->make(TaskFlowHttp::class));

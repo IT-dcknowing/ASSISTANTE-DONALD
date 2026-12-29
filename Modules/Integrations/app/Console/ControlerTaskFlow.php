@@ -3,9 +3,11 @@
 namespace Modules\Integrations\Console;
 
 use Illuminate\Console\Command;
+use Illuminate\Http\Client\RequestException;
 use Modules\Integrations\Contracts\TaskFlow;
 use Modules\Integrations\Services\BaseFlow;
-use Modules\Integrations\Services\LectureFlowImpossible;
+use Modules\Integrations\Services\ClientFlow;
+use Modules\Integrations\Services\LiaisonFlowImpossible;
 use Modules\Integrations\Services\TaskFlowBase;
 use Throwable;
 
@@ -15,34 +17,43 @@ class ControlerTaskFlow extends Command
 
     protected $description = 'Contrôle la liaison avec TASKFLOW, sans rien modifier ni afficher de secret';
 
-    public function handle(TaskFlow $taskFlow, BaseFlow $base): int
+    public function handle(TaskFlow $taskFlow, ClientFlow $flow, BaseFlow $base): int
     {
         if (! $taskFlow->estConfigure()) {
-            $this->error('TASKFLOW n’est pas relié. Lignes attendues dans .env : TASKFLOW_COMPTE_ID, TASKFLOW_DB_DATABASE, TASKFLOW_DB_USERNAME et TASKFLOW_DB_PASSWORD.');
+            $this->error('TASKFLOW n’est pas relié. Lignes attendues dans le .env de Donalde : TASKFLOW_DOSSIER et TASKFLOW_COMPTE_ID.');
             $this->line('Si elles y sont déjà : php artisan optimize:clear, puis relancez ce contrôle.');
 
             return self::FAILURE;
         }
 
         try {
-            if ($taskFlow instanceof TaskFlowBase) {
-                $this->line('Liaison : lecture directe de la base, en lecture seule.');
-                $this->line("Compte relié : {$taskFlow->nomDuCompte()}.");
-            } else {
-                $this->line('Liaison : accès complet installé dans TASKFLOW.');
-            }
+            $this->line('Liaison : '.match (true) {
+                $taskFlow instanceof TaskFlowBase => 'lecture directe de la base, en lecture seule',
+                $flow->parAdresse('taskflow') => 'accès installé dans TASKFLOW, avec son jeton',
+                default => 'par le dossier de TASKFLOW, sur ce serveur',
+            }.'.');
 
-            $actifs = count(array_filter($taskFlow->employes(), fn (array $e): bool => $e['actif']));
+            $employes = $taskFlow->employes();
+            $relie = collect($employes)->firstWhere('soi', true);
+            $this->line('Compte relié : '.($relie['nom'] ?? 'inconnu').'.');
+            $actifs = count(array_filter($employes, fn (array $e): bool => $e['actif']));
             $aujourdhui = today()->toDateString();
             $ouvertes = count(array_filter($taskFlow->tachesDeLaPeriode($aujourdhui, $aujourdhui)['taches'], fn (array $t): bool => $t['statut'] !== 'done'));
             $this->line("Employés actifs : {$actifs}. Tâches ouvertes : {$ouvertes}.");
 
             if ($taskFlow instanceof TaskFlowBase) {
                 $this->droits($base);
+            } else {
+                $droits = array_filter((array) ($flow->executer('taskflow', 'GET', '/api/donald/capabilities')['droits'] ?? []), is_string(...));
+                $this->line('Donalde peut : '.implode(', ', $droits).'.');
             }
         } catch (Throwable $exception) {
             report($exception);
-            $this->error('Contrôle échoué : '.($exception instanceof LectureFlowImpossible ? $exception->getMessage() : 'TASKFLOW ne répond pas comme prévu, le détail est dans storage/logs').'.');
+            $this->error('Contrôle échoué : '.match (true) {
+                $exception instanceof LiaisonFlowImpossible => $exception->getMessage(),
+                $exception instanceof RequestException && in_array($exception->response->status(), [401, 403], true) => 'TASKFLOW refuse l’accès. Le compte relié doit être un employé actif, avec une société, et le droit « lire » doit être accordé',
+                default => 'TASKFLOW ne répond pas comme prévu, le détail est dans storage/logs',
+            }.'.');
 
             return self::FAILURE;
         }

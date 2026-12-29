@@ -1,14 +1,8 @@
-# Relier TaskFlow par le fichier .env, sans toucher à son code
+# TaskFlow en lecture seule, par sa base
 
-Donalde lit directement la base de TaskFlow. Rien n'est installé ni modifié dans TaskFlow. Les lignes se mettent dans le `.env` **de Donalde**, pas dans celui de TaskFlow : TaskFlow ne saurait pas quoi en faire.
+Solution de secours. À utiliser seulement si `php artisan donalde:taskflow` dit que Donalde ne peut pas ouvrir le dossier de TaskFlow. La voie normale, avec l'accès complet, est dans [TASKFLOW-PAR-LE-ENV.md](TASKFLOW-PAR-LE-ENV.md).
 
-| | Lignes dans le `.env` | Script dans TaskFlow |
-| --- | --- | --- |
-| Voir les tâches, les retards, l'écran Équipe, le rapport du vendredi | Oui | Oui |
-| Créer, modifier, supprimer une tâche, relancer un employé | Non | Oui |
-| Code de TaskFlow modifié | Non | Oui, 4 fichiers et 1 ligne |
-
-Donalde n'écrit jamais dans la base : TaskFlow n'enverrait pas ses notifications et ne garderait pas son historique.
+Donalde voit les tâches, les retards, l'écran Équipe et le rapport du vendredi. Il ne peut ni créer, ni modifier, ni supprimer, ni relancer. Rien n'est modifié dans TaskFlow.
 
 ## 1. Créer un accès en lecture seule
 
@@ -53,7 +47,7 @@ TASKFLOW_DB_PASSWORD="mot_de_passe_de_cet_utilisateur"
 
 - `TASKFLOW_COMPTE_ID` : le numéro de Constant, à la fin de l'adresse de sa fiche employé dans TaskFlow. Il fixe la société que Donalde lit.
 - `TASKFLOW_DB_DATABASE` : la valeur de `DB_DATABASE` dans le `.env` de TaskFlow.
-- `TASKFLOW_URL` et `TASKFLOW_TOKEN` restent vides, ici et dans la console. S'ils sont remplis, Donalde passe par l'accès installé dans TaskFlow.
+- `TASKFLOW_DOSSIER`, `TASKFLOW_URL` et `TASKFLOW_TOKEN` restent vides, ici et dans la console : s'ils sont remplis, Donalde passe par l'accès complet.
 
 N'envoyez ces lignes à personne une fois le mot de passe dedans.
 
@@ -79,7 +73,7 @@ L'écran Équipe se remplit, puis se met à jour toutes les heures de 7 h à 21 
 
 1. Chez l'hébergeur de TaskFlow : **MySQL distant**, et ajoutez seulement l'adresse IP du serveur de Donalde. Jamais `%`, qui ouvre la base à tout Internet.
 2. Dans le `.env` : `TASKFLOW_DB_HOST` reçoit l'adresse du serveur de TaskFlow. Dans les commandes SQL, remplacez `localhost` par l'adresse IP de Donalde.
-3. Demandez à l'hébergeur le certificat de sa base et ajoutez `TASKFLOW_DB_SSL_CA=/chemin/du/certificat.pem`, pour que la liaison soit chiffrée. Sans chiffrement, préférez le script.
+3. Demandez à l'hébergeur le certificat de sa base et ajoutez `TASKFLOW_DB_SSL_CA=/chemin/du/certificat.pem`, pour que la liaison soit chiffrée. Sans chiffrement, préférez l'accès installé dans TaskFlow.
 
 ## Revenir en arrière
 

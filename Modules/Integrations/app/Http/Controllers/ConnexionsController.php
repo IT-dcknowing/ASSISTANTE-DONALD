@@ -8,6 +8,7 @@ use Modules\Agenda\Contracts\SynchroCalendrier;
 use Modules\Assistant\Contracts\MoteurDonalde;
 use Modules\Assistant\Contracts\SyntheseVocale;
 use Modules\Integrations\Contracts\TaskFlow;
+use Modules\Integrations\Services\ClientFlow;
 use Modules\Integrations\Services\WhatsApp;
 
 /**
@@ -15,7 +16,7 @@ use Modules\Integrations\Services\WhatsApp;
  */
 class ConnexionsController extends Controller
 {
-    public function __invoke(MoteurDonalde $moteur, SyntheseVocale $voix, SynchroCalendrier $calendrier, WhatsApp $whatsApp, TaskFlow $taskFlow): View
+    public function __invoke(MoteurDonalde $moteur, SyntheseVocale $voix, SynchroCalendrier $calendrier, WhatsApp $whatsApp, TaskFlow $taskFlow, ClientFlow $flow): View
     {
         $connexions = [
             ['nom' => 'Cerveau Claude', 'role' => 'Compréhension, rédaction, appels d’outils', 'actif' => $moteur->estConfigure()],
@@ -30,7 +31,7 @@ class ConnexionsController extends Controller
             $connexions[] = [
                 'nom' => $application['nom'],
                 'role' => $application['role'].($application['disponible'] ? '' : ' · bientôt').($lecture ? ' · lecture seule' : ''),
-                'actif' => $lecture || ($application['disponible'] && filled($application['url']) && filled($application['jeton'])),
+                'actif' => $lecture || ($application['disponible'] && $flow->estConfiguree($cle)),
             ];
         }
 

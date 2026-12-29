@@ -39,7 +39,7 @@ class BaseFlow
         try {
             return $lecture($this->connexion($application));
         } catch (PDOException $exception) {
-            throw new LectureFlowImpossible($this->raison($exception), previous: $exception);
+            throw new LiaisonFlowImpossible($this->raison($exception), previous: $exception);
         }
     }
 
@@ -105,7 +105,7 @@ class BaseFlow
         $connexion = DB::connection($nom);
         $connexion->beforeExecuting(function (string $requete): void {
             if (preg_match('/^\s*select\b/i', $requete) !== 1) {
-                throw new LectureFlowImpossible('cette liaison est en lecture seule');
+                throw new LiaisonFlowImpossible('cette liaison est en lecture seule');
             }
         });
 

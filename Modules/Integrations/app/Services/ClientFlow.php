@@ -2,6 +2,7 @@
 
 namespace Modules\Integrations\Services;
 
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use InvalidArgumentException;
 use Modules\Core\Models\AuditLog;
@@ -30,7 +31,16 @@ class ClientFlow
 
     private const ZONES_INTERDITES = '#super[-_.]?admin|/(?:admin|administration|console|oauth|sanctum|token|tokens|jetons?|login|logout|register|password|passwords|auth|horizon|telescope|impersonate)(?:/|$)#i';
 
+    public function __construct(private PontFlow $pont) {}
+
+    /** Par son adresse et son jeton, ou par le pont quand elle est sur le même serveur. */
     public function estConfiguree(string $application): bool
+    {
+        return $this->parAdresse($application) || $this->pont->estConfigure($this->cle($application) ?? '');
+    }
+
+    /** L'accès par adresse et jeton, quand il est réglé, passe avant le pont. */
+    public function parAdresse(string $application): bool
     {
         $cle = $this->cle($application);
         if ($cle === null) {
@@ -57,31 +67,15 @@ class ClientFlow
             throw new InvalidArgumentException("L'application {$application} n'est pas encore connectée (URL ou jeton manquant).");
         }
 
-        $url = rtrim((string) config("integrations.applications.{$cle}.url"), '/');
-        if (! str_starts_with(strtolower($url), 'https://')) {
-            throw new InvalidArgumentException("L'adresse de {$application} doit commencer par https:// dans la console.");
-        }
-
         ['methode' => $methode, 'chemin' => $chemin, 'donnees' => $donnees] = $this->normaliser($methode, $chemin, $donnees);
 
         if ($this->estDestructive($methode, $chemin, $donnees) && ! $suppressionConfirmee) {
             throw new InvalidArgumentException('Suppression non confirmée par le propriétaire.');
         }
 
-        // Une redirection enverrait le jeton ou l'action ailleurs que prévu.
-        $client = Http::withToken((string) config("integrations.applications.{$cle}.jeton"))
-            ->baseUrl($url)
-            ->withoutRedirecting()
-            ->acceptJson()
-            ->timeout(20);
-
-        $reponse = match ($methode) {
-            'GET' => $client->get($chemin, $donnees),
-            'POST' => $client->post($chemin, $donnees),
-            'PUT' => $client->put($chemin, $donnees),
-            'PATCH' => $client->patch($chemin, $donnees),
-            'DELETE' => $client->delete($chemin),
-        };
+        $reponse = $this->parAdresse($application)
+            ? $this->parHttp($application, $cle, $methode, $chemin, $donnees)
+            : $this->pont->executer($cle, $methode, $chemin, $donnees);
 
         $reponse->throw();
         if (! $reponse->successful()) {
@@ -95,6 +89,32 @@ class ClientFlow
         $resultat = $reponse->json();
 
         return is_array($resultat) ? $resultat : [];
+    }
+
+    /**
+     * @param  array<string, mixed>  $donnees
+     */
+    private function parHttp(string $application, string $cle, string $methode, string $chemin, array $donnees): Response
+    {
+        $url = rtrim((string) config("integrations.applications.{$cle}.url"), '/');
+        if (! str_starts_with(strtolower($url), 'https://')) {
+            throw new InvalidArgumentException("L'adresse de {$application} doit commencer par https:// dans la console.");
+        }
+
+        // Une redirection enverrait le jeton ou l'action ailleurs que prévu.
+        $client = Http::withToken((string) config("integrations.applications.{$cle}.jeton"))
+            ->baseUrl($url)
+            ->withoutRedirecting()
+            ->acceptJson()
+            ->timeout(20);
+
+        return match ($methode) {
+            'GET' => $client->get($chemin, $donnees),
+            'POST' => $client->post($chemin, $donnees),
+            'PUT' => $client->put($chemin, $donnees),
+            'PATCH' => $client->patch($chemin, $donnees),
+            'DELETE' => $client->delete($chemin),
+        };
     }
 
     /**

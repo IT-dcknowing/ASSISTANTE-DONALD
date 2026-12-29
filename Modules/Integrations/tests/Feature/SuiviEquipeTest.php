@@ -150,7 +150,7 @@ class SuiviEquipeTest extends TestCase
         $this->reponses['/api/donald/tasks'] = Http::response(['message' => 'non'], 401);
         $this->artisan('donalde:equipe')->assertFailed();
         $this->assertSame('2026-12-09', RapportEquipe::query()->sole()->releve_le->toDateString());
-        $this->assertSame('le jeton est refusé ou expiré', app(SuiviEquipe::class)->panne()['raison']);
+        $this->assertSame('l’accès est refusé (jeton expiré, ou compte relié inadapté)', app(SuiviEquipe::class)->panne()['raison']);
         $this->assertStringContainsString('interrompu', app(Suivi::class)->points()->pluck('titre')->join('|'));
         Notification::assertNothingSent();
 

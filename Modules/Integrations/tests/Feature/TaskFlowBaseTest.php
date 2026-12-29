@@ -16,7 +16,7 @@ use Modules\Integrations\Outils\CreerTacheTaskFlow;
 use Modules\Integrations\Outils\ModifierTacheTaskFlow;
 use Modules\Integrations\Outils\SupprimerTacheTaskFlow;
 use Modules\Integrations\Services\BaseFlow;
-use Modules\Integrations\Services\LectureFlowImpossible;
+use Modules\Integrations\Services\LiaisonFlowImpossible;
 use Modules\Integrations\Services\SuiviEquipe;
 use Modules\Integrations\Services\TaskFlowBase;
 use Modules\Integrations\Services\TaskFlowHttp;
@@ -134,7 +134,7 @@ class TaskFlowBaseTest extends TestCase
             try {
                 app(BaseFlow::class)->lire('taskflow', $essai);
                 $this->fail('Écriture acceptée');
-            } catch (LectureFlowImpossible $exception) {
+            } catch (LiaisonFlowImpossible $exception) {
                 $this->assertStringContainsString('lecture seule', $exception->getMessage());
             }
         }
@@ -152,7 +152,7 @@ class TaskFlowBaseTest extends TestCase
         config(['integrations.bases.taskflow.compte' => $compte]);
 
         $this->artisan('donalde:taskflow')->assertFailed()->expectsOutputToContain("le compte numéro {$compte} est absent");
-        $this->expectException(LectureFlowImpossible::class);
+        $this->expectException(LiaisonFlowImpossible::class);
         app(TaskFlow::class)->tachesOuvertes();
     }
 

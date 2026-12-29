@@ -29,7 +29,7 @@ Le jeton se saisit dans la console de Donalde, jamais dans un message, un dépô
 
 ## 2. TASKFLOW
 
-Sans rien installer chez lui, TASKFLOW peut aussi être lu directement dans sa base, en lecture seule : [notice](TASKFLOW-LECTURE-DIRECTE.md).
+Trois façons de le relier, dans cet ordre de priorité : l'accès installé chez lui (adresse et jeton), son dossier s'il est sur le même serveur ([notice](TASKFLOW-PAR-LE-ENV.md)), ou sa base en lecture seule ([secours](TASKFLOW-LECTURE-DIRECTE.md)). Le code de l'accès est dans `Modules/Integrations/taskflow`, et `outils/fabriquer.php` prépare ce qui se remet au développeur.
 
 Pose par un seul script, `installer-donalde.php`, remis à part : `php installer-donalde.php NUMERO_DU_COMPTE` pose les fichiers, ajoute les adresses, fabrique le jeton et contrôle le résultat ; `php installer-donalde.php retirer` remet tout comme avant.
 

@@ -39,7 +39,7 @@ class TaskFlowBase implements TaskFlow
 
     private const EMPLOYES_MAX = 2000;
 
-    /** @var array{id: int, nom: string, societe: int}|null */
+    /** @var array{id: int, societe: int}|null */
     private ?array $compte = null;
 
     public function __construct(private BaseFlow $base) {}
@@ -112,16 +112,10 @@ class TaskFlowBase implements TaskFlow
         });
     }
 
-    /** Nom du compte relié, pour le contrôle. */
-    public function nomDuCompte(): string
-    {
-        return $this->base->lire('taskflow', fn (Connection $base): string => $this->compteRelie($base)['nom']);
-    }
-
     public function tache(int|string $id): array
     {
         return $this->base->lire('taskflow', fn (Connection $base): array => $this->taches($base, $this->requete($base)->where('tasks.id', (int) $id))[0]
-            ?? throw new LectureFlowImpossible('cette tâche n’existe pas ou n’est pas visible'));
+            ?? throw new LiaisonFlowImpossible('cette tâche n’existe pas ou n’est pas visible'));
     }
 
     public function creerTache(array $donnees): array
@@ -215,7 +209,7 @@ class TaskFlowBase implements TaskFlow
     /**
      * Le compte relié fixe la société lue. Mêmes refus que l'accès installé dans TASKFLOW.
      *
-     * @return array{id: int, nom: string, societe: int}
+     * @return array{id: int, societe: int}
      */
     private function compteRelie(Connection $base): array
     {
@@ -226,13 +220,13 @@ class TaskFlowBase implements TaskFlow
         $numero = $this->base->compte('taskflow');
         $compte = $base->table('users')->where('users.id', $numero)
             ->whereExists(fn (Builder $x) => $this->aLeRole($x, ['admin', 'employee']))
-            ->first(['users.id', 'users.name', 'users.company_id', 'users.status']);
+            ->first(['users.id', 'users.company_id', 'users.status']);
 
         if ($compte === null || $compte->status !== 'active' || (int) $compte->company_id < 1) {
-            throw new LectureFlowImpossible("le compte numéro {$numero} est absent, désactivé, sans société ou n’est pas un employé");
+            throw new LiaisonFlowImpossible("le compte numéro {$numero} est absent, désactivé, sans société ou n’est pas un employé");
         }
 
-        return $this->compte = ['id' => (int) $compte->id, 'nom' => $this->texte($compte->name, 120) ?? 'Sans nom', 'societe' => (int) $compte->company_id];
+        return $this->compte = ['id' => (int) $compte->id, 'societe' => (int) $compte->company_id];
     }
 
     /**

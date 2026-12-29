@@ -367,8 +367,8 @@ class SuiviEquipe
     private function raison(Throwable $exception): string
     {
         return match (true) {
-            $exception instanceof LectureFlowImpossible => $exception->getMessage(),
-            $exception instanceof RequestException && in_array($exception->response->status(), [401, 403], true) => 'le jeton est refusé ou expiré',
+            $exception instanceof LiaisonFlowImpossible => $exception->getMessage(),
+            $exception instanceof RequestException && in_array($exception->response->status(), [401, 403], true) => 'l’accès est refusé (jeton expiré, ou compte relié inadapté)',
             $exception instanceof RequestException => "réponse {$exception->response->status()} de l’application",
             default => 'l’application est injoignable',
         };
