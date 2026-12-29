@@ -95,7 +95,7 @@
         </template>
     </form>
 
-    <div class="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-5 items-start">
+    <div class="grid grid-cols-1 lg:grid-cols-[272px_minmax(0,1fr)] gap-5 items-start">
         {{-- Rubriques : colonne sur ordinateur, liste déroulante sur téléphone. --}}
         <nav aria-label="Rubriques" class="min-w-0">
             <details class="carte !rounded-2xl lg:hidden">
