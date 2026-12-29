@@ -84,6 +84,12 @@ class DocumentsServiceProvider extends ModuleServiceProvider
         $rangement = fn (): Rangement => $this->app->make(Rangement::class);
 
         Courriel::saved(function (Courriel $courriel) use ($rangement): void {
+            // Le classement relit les messages sans leurs pièces : elles manquent alors ici.
+            if ($courriel->wasChanged('categorie') && ! array_key_exists('pieces_jointes', $courriel->getAttributes())) {
+                rescue(fn () => $rangement()->courriel(Courriel::query()->findOrFail($courriel->id)));
+
+                return;
+            }
             if (! empty($courriel->pieces_jointes) && ($courriel->wasRecentlyCreated || $courriel->wasChanged(['pieces_jointes', 'categorie', 'suspect']))) {
                 rescue(fn () => $rangement()->courriel($courriel));
             }

@@ -125,6 +125,15 @@ class GestionDesDocumentsTest extends TestCase
         $this->assertSame(['donne' => 1, 'cree' => 2], ['donne' => Document::query()->where('origine', 'donne')->count(), 'cree' => Document::query()->where('origine', 'cree')->count()]);
     }
 
+    public function test_un_courriel_reclasse_emmene_ses_documents(): void
+    {
+        $this->courriel('un.pdf', ['categorie' => null]);
+        $this->assertSame('À classer', $this->place('un.pdf'));
+
+        Courriel::query()->select(['id', 'categorie'])->sole()->update(['categorie' => CategorieCourriel::Finances]);
+        $this->assertSame('Banque et factures', $this->place('un.pdf'));
+    }
+
     public function test_l_existant_se_range_sans_doublon_ni_copie(): void
     {
         $courriel = $this->courriel('un.pdf');

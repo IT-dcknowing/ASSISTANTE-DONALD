@@ -150,9 +150,9 @@ class CourrielsTest extends TestCase
             ->assertDontSee('ancien@exemple.test');
 
         $this->post(route('courriels.synthese'), ['expediteur' => 'konan@exemple.test', 'periode' => 'semaine'])
-            ->assertRedirect(route('courriels.index', ['periode' => 'semaine']));
+            ->assertRedirect(route('courriels.index', ['expediteur' => 'konan@exemple.test', 'periode' => 'semaine']));
 
-        $this->get(route('courriels.index'))->assertSee('Synthèse de Cabinet Konan : 2 message(s).');
+        $this->get(route('courriels.index', ['expediteur' => 'konan@exemple.test']))->assertSee('Synthèse de Cabinet Konan : 2 message(s).');
     }
 
     public function test_le_super_administrateur_ne_lit_pas_la_boite_du_proprietaire(): void

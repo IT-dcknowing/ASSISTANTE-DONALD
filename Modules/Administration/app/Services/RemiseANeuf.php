@@ -40,7 +40,7 @@ class RemiseANeuf
     public const EFFACEES = [
         'Discussions, réflexions et groupes' => ['conversations', 'messages_donalde', 'groupes_discussions'],
         'Tâches et rendez-vous' => ['taches_taskflow', 'taches', 'evenements'],
-        'Courriels lus, résumés et propositions' => ['courriels', 'courriels_copies', 'courriel_propositions', 'courriels_envoyes'],
+        'Courriels lus, résumés et propositions' => ['courriels', 'courriels_copies', 'courriel_propositions', 'courriels_envoyes', 'reprises_courriels', 'regles_courriels'],
         'Rangement des documents' => ['documents', 'dossiers_documents'],
         'Messages préparés ou envoyés' => ['envois', 'messages_whatsapp'],
         'Contacts, clients et missions' => ['contacts', 'tiers', 'tiers_interactions', 'missions'],
@@ -48,7 +48,7 @@ class RemiseANeuf
         'Finances (les quatre trésoreries repartent à zéro)' => ['comptes', 'mouvements', 'paiements_recurrents', 'lignes_budget'],
         'Réunions' => ['reunions', 'segments_reunion'],
         'Travaux des agents' => ['travaux', 'fichiers_travail'],
-        'Rapports du matin, du soir et de l’équipe' => ['rapports', 'rapports_equipe'],
+        'Rapports du matin, du soir et de l’équipe' => ['rapports', 'rapports_equipe', 'bilans'],
         'Notifications et rappels' => ['notifications', 'points_suivis'],
         'Téléphones et navigateurs reliés (à reconnecter)' => ['jetons_mobiles', 'appareils_alertes'],
         'Mémoire (la mémoire de base revient à la fin)' => self::MEMOIRE,
@@ -84,7 +84,7 @@ class RemiseANeuf
     private const MEMOIRE = ['memoire_entrees', 'memoire_categories'];
 
     /** Réglages gardés en plus de ceux de la page Réglages : profil de Donalde, alertes, agents, agendas encore reliés. */
-    private const REGLAGES_GARDES = ['donald.', 'alertes.', 'travaux.', 'agenda.google.'];
+    private const REGLAGES_GARDES = ['donald.', 'alertes.', 'travaux.', 'agenda.google.', 'bilan.'];
 
     /** Au-delà, un fichier gardé n'est cherché que par son nom (octets). */
     private const LECTURE_MAX = 2_000_000;

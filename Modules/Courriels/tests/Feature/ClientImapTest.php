@@ -2,6 +2,7 @@
 
 namespace Modules\Courriels\Tests\Feature;
 
+use Illuminate\Support\Carbon;
 use Modules\Courriels\Exceptions\AccesRefuse;
 use Modules\Courriels\Exceptions\ServeurInjoignable;
 use Modules\Courriels\Services\ClientImap;
@@ -48,6 +49,28 @@ class ClientImapTest extends TestCase
         $this->client("D1 OK\r\n* 3 EXISTS\r\nD2 OK\r\nD3 OK\r\n", ['mot_de_passe' => 'pa"ss'])->verifier();
 
         $this->assertSame("D1 LOGIN \"a@cabinet.test\" \"pa\\\"ss\"\r\nD2 EXAMINE \"INBOX\"\r\nD3 LOGOUT\r\n", stream_get_contents($this->serveur));
+    }
+
+    public function test_la_reprise_cherche_par_date_et_ne_telecharge_que_les_messages_choisis(): void
+    {
+        $brut = "Subject: Bonjour\r\n\r\nTexte";
+        $taille = strlen($brut);
+        $client = $this->client("D1 OK\r\nD2 OK\r\n* SEARCH 4 7 9\r\nD3 OK\r\n* 1 FETCH (UID 7 BODY[] {".$taille."}\r\n{$brut})\r\nD4 OK\r\nD5 OK\r\n", ['mot_de_passe' => 'x']);
+
+        $vus = [];
+        $messages = $client->reprendre(Carbon::parse('2026-12-01'), function (array $uids) use (&$vus): array {
+            $vus = $uids;
+
+            return [7];
+        }, 30);
+
+        $this->assertSame([4, 7, 9], $vus);
+        $this->assertSame([['uid' => 7, 'brut' => $brut]], $messages);
+        $envoye = (string) stream_get_contents($this->serveur);
+        $this->assertStringContainsString('SINCE 01-Dec-2026', $envoye);
+        // Lecture seule : la vraie boîte ne change pas.
+        $this->assertStringContainsString('EXAMINE', $envoye);
+        $this->assertStringNotContainsString('STORE', $envoye);
     }
 
     public function test_un_jeton_refuse_est_compris_tout_de_suite(): void

@@ -58,7 +58,7 @@
 
             <section class="carte p-5">
                 <p class="micro mb-2">Message</p>
-                <p class="aide mb-4">De {{ $courriel->expediteur_email }}@if($courriel->destinataires), à {{ \Illuminate\Support\Str::limit($courriel->destinataires, 200) }}@endif</p>
+                <p class="aide mb-4">De <a href="{{ route('courriels.index', ['expediteur' => $courriel->expediteur_email, 'periode' => 'toutes']) }}" class="text-black" title="Voir tous ses messages">{{ $courriel->expediteur_email }}</a>@if($courriel->destinataires), à {{ \Illuminate\Support\Str::limit($courriel->destinataires, 200) }}@endif</p>
                 <p class="text-sm whitespace-pre-line break-words">{{ $courriel->corps ?: $courriel->extrait }}</p>
                 @if(! empty($courriel->pieces_jointes))
                     <div class="fichiers-grille mt-4">
@@ -82,8 +82,9 @@
             <form method="POST" action="{{ route('courriels.suivi', $courriel) }}" class="grid gap-2">
                 @csrf<input type="hidden" name="action" value="classer">
                 <x-core::champ nom="categorie" libelle="Classement" :options="$categories" :valeur="$courriel->categorie?->value" requis />
+                @if($domaine)<label class="flex items-center gap-2 text-sm cursor-pointer"><input type="hidden" name="domaine" value="0"><input type="checkbox" name="domaine" value="1" class="w-5 h-5 accent-black" @checked($courriel->categorie && \Modules\Courriels\Services\Classement::viseLeDomaine($courriel->expediteur_email, $courriel->categorie))> <span class="break-all">Toutes les adresses {{ '@'.$domaine }}</span></label>@endif
                 <button class="btn btn-blanc btn-sm">Corriger le classement</button>
-                <p class="aide">Je m’en souviendrai pour cet expéditeur. Votre vraie boîte n’est pas modifiée.</p>
+                <p class="aide">Vaut pour ses messages déjà reçus et les prochains. Votre vraie boîte n’est pas modifiée.</p>
             </form>
         </aside>
     </div>

@@ -69,7 +69,7 @@ class ClientInfobip
         if (! $this->estConfigure()) {
             return [
                 'ok' => false,
-                'message' => 'Infobip n’est pas encore configuré : renseignez l’URL de base et la clé API dans la console Super Admin.',
+                'message' => 'Configuration pas terminée : les SMS ne sont pas encore reliés. Rien n’est parti.',
                 'id_message' => null,
             ];
         }

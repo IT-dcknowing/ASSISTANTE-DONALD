@@ -22,6 +22,7 @@ use Modules\Courriels\Models\CopieCourriel;
 use Modules\Courriels\Models\Courriel;
 use Modules\Courriels\Models\CourrielEnvoye;
 use Modules\Courriels\Models\PropositionCourriel;
+use Modules\Courriels\Models\RepriseCourriels;
 use Modules\Courriels\Support\Fournisseur;
 use Modules\Messages\Enums\StatutEnvoi;
 use Modules\Messages\Models\Envoi;
@@ -91,6 +92,11 @@ class EffacerCompte
             $dossiersPieces = $this->effacerCourriels($ids->diff($copies->pluck('courriel_id')));
 
             $this->envoyes($boites, $adresse)->delete();
+            if ($this->estLaBoitePrincipale($adresse)) {
+                $principal = config('courriels.imap.dossier') ?: 'INBOX';
+                RepriseCourriels::query()->whereNull('boite_mail_id')->whereIn('dossier', [$principal, $principal.RepriseCourriels::ENVOYES])->delete();
+            }
+            RepriseCourriels::query()->whereIn('boite_mail_id', $boites->pluck('id')->all())->delete();
             foreach ($boites as $boite) {
                 EtatPoint::query()->where('cle', 'like', "boite:{$boite->id}:%")->delete();
                 CopieCourriel::query()->where('boite_mail_id', $boite->id)->delete();

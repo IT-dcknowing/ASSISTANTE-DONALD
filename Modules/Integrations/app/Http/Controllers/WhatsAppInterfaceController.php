@@ -11,6 +11,7 @@ use Modules\Core\Models\AuditLog;
 use Modules\Courriels\Models\Courriel;
 use Modules\Integrations\Models\MessageWhatsApp;
 use Modules\Integrations\Services\WhatsApp;
+use Modules\Messages\Services\Expedition;
 use Modules\Tiers\Models\Tiers;
 use Throwable;
 
@@ -143,12 +144,8 @@ class WhatsAppInterfaceController extends Controller
             ->values();
     }
 
-    public function envoyer(Request $request, WhatsApp $whatsApp): RedirectResponse
+    public function envoyer(Request $request, WhatsApp $whatsApp, Expedition $expedition): RedirectResponse
     {
-        if (! $whatsApp->estConfigure()) {
-            return back()->with('alerte', 'WhatsApp Cloud API n’est pas encore configuré dans Console Super Admin › Connexions › WhatsApp & SMS.');
-        }
-
         $donnees = $request->validate([
             'numero' => ['required', 'string', 'max:30'],
             'mode' => ['required', 'in:libre,modele'],
@@ -168,6 +165,15 @@ class WhatsAppInterfaceController extends Controller
         $fichiers = $request->file('fichiers', []);
         if ($donnees['mode'] === 'libre' && trim((string) ($donnees['texte'] ?? '')) === '' && $fichiers === []) {
             return back()->with('alerte', 'Écrivez un message ou joignez un fichier.');
+        }
+
+        if (! $whatsApp->estConfigure()) {
+            if ($donnees['mode'] === 'modele' || $fichiers !== []) {
+                return back()->withInput()->with('alerte', 'Configuration pas terminée : WhatsApp n’est pas encore relié. Je peux garder un message écrit, pas un fichier ni un modèle. Rien n’est parti.');
+            }
+            $expedition->garder('whatsapp', $numero, trim((string) $donnees['texte']));
+
+            return back()->with('alerte', Expedition::pasPret('whatsapp'));
         }
 
         try {
