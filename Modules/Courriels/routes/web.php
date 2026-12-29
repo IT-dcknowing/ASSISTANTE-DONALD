@@ -22,6 +22,8 @@ Route::middleware(['auth', 'can:gerer-boites-mail'])->prefix('courriels/boites')
     Route::post('/', [BoitesMailController::class, 'store'])->name('store');
     Route::post('/dossiers', [BoitesMailController::class, 'dossiers'])->middleware('throttle:20,1')->name('dossiers');
     Route::post('/{boite}/basculer', [BoitesMailController::class, 'basculer'])->name('basculer');
+    Route::post('/{boite}/attente', [BoitesMailController::class, 'attente'])->whereNumber('boite')->name('attente');
+    Route::post('/{boite}/lever', [BoitesMailController::class, 'lever'])->whereNumber('boite')->name('lever');
 });
 
 // Le propriétaire et le super administrateur peuvent effacer une boîte ; la page ne montre que des nombres.

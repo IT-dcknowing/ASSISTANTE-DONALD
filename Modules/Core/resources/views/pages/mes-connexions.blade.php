@@ -1,7 +1,10 @@
 <x-core::layouts.app titre="Connexions">
     @php
-        $enAttente = $comptes->filter(fn (array $c): bool => ! in_array($c['etat']->value, ['connectee', 'en_pause'], true))->count();
-        $ouvert = old('boite') !== null ? $comptes->first(fn (array $c): bool => (string) $c['boite']->id === (string) old('boite')) : null;
+        $aFaire = $comptes->filter(fn (array $c): bool => $c['etat']->attendLeProprietaire())->count();
+        $aRegler = $comptes->filter(fn (array $c): bool => $c['etat']->attendLEquipeTechnique())->count();
+        // Après une saisie refusée, ou depuis une alerte (« ouvrir ») : la fenêtre du mot de passe s'ouvre d'elle-même.
+        $choisie = (string) old('boite', request()->query('ouvrir', ''));
+        $ouvert = $choisie === '' ? null : $comptes->first(fn (array $c): bool => (string) $c['boite']->id === $choisie && ! $c['microsoft'] && ! $c['boite']->en_attente);
         $fiche = fn ($compte): array => [
             'id' => $compte['boite']->id,
             'adresse' => $compte['boite']->identifiant,
@@ -13,10 +16,11 @@
         ];
     @endphp
 
-    <div x-data="{ boite: @js($ouvert ? [...$fiche($ouvert), 'serveur' => old('serveur'), 'port' => old('port')] : null), reglages: @js($errors->hasAny(['serveur', 'port'])), ouvrir(fiche) { this.reglages = false; this.boite = fiche; } }">
+    <div x-data="{ boite: @js($ouvert ? [...$fiche($ouvert), 'serveur' => old('serveur', $ouvert['boite']->serveur), 'port' => old('port', $ouvert['boite']->port)] : null), reglages: @js($errors->hasAny(['serveur', 'port'])), ouvrir(fiche) { this.reglages = false; this.boite = fiche; } }">
         <x-core::titre surtitre="Mes accès" titre="Vos comptes" :sous="match (true) {
             $comptes->isEmpty() => 'Aucune adresse n’est encore préparée.',
-            $enAttente === 0 => 'Tout est connecté. Je lis vos messages toutes les dix minutes.',
+            $aFaire === 0 && $aRegler === 0 => 'Tout est connecté. Je lis vos messages toutes les dix minutes.',
+            $aFaire === 0 => 'Rien à faire de votre côté : le reste revient à l’équipe technique.',
             default => 'Un geste par adresse : un clic pour Google et Microsoft, votre mot de passe pour les autres.',
         }">
             <x-slot:actions>
@@ -30,10 +34,10 @@
             @forelse($comptes as $compte)
                 @php
                     $boite = $compte['boite'];
-                    $connectee = $compte['etat']->value === 'connectee';
+                    $technique = $compte['etat']->attendLEquipeTechnique();
+                    $connectee = in_array($compte['etat']->value, ['connectee', 'en_pause'], true);
                     $verbe = $boite->aUnAcces() ? 'Reconnecter' : 'Connecter';
                     $style = $connectee ? 'btn-blanc' : 'btn-or';
-                    $bloque = ($compte['google'] && ! $pret['google']) || ($compte['microsoft'] && ! $pret['microsoft']);
                 @endphp
                 <div class="p-5 {{ $loop->last ? '' : 'border-b border-trait' }} flex flex-wrap items-center gap-x-5 gap-y-3">
                     <span class="avatar-carre flex-none"><x-core::icone nom="mail" /></span>
@@ -42,8 +46,8 @@
                             <span class="font-bold break-all">{{ $boite->identifiant }}</span>
                             <span class="badge {{ $compte['etat']->badge() }}">{{ $compte['etat']->libelle() }}</span>
                         </div>
-                        <p class="aide mt-1 mb-0">{{ $boite->etatEnClair() }}</p>
-                        @if($compte['acces'] !== [])
+                        <p class="aide mt-1 mb-0">{{ $compte['detail'] }}</p>
+                        @if($compte['acces'] !== [] && ! $technique)
                             <div class="flex flex-wrap gap-1.5 mt-2">
                                 @foreach($compte['acces'] as $acces)
                                     <span class="badge {{ $acces['badge'] }}">{{ $acces['nom'] }} : {{ $acces['etat'] }}</span>
@@ -53,8 +57,8 @@
                     </div>
 
                     <div class="flex items-center gap-2 w-full sm:w-auto">
-                        @if($bloque)
-                            <p class="aide m-0 max-w-[220px]">L’application {{ $compte['google'] ? 'Google' : 'Microsoft' }} n’est pas encore réglée par l’équipe technique.</p>
+                        @if($technique)
+                            {{-- Aucun bouton : le geste revient à l'équipe technique, comme la phrase le dit. --}}
                         @elseif($compte['google'] || $compte['microsoft'])
                             <a href="{{ $compte['google'] ? route('google.oauth.rediriger', ['cible' => 'compte', 'boite' => $boite->id, 'retour' => 'admin']) : route('microsoft.oauth.rediriger', $boite) }}"
                                class="btn {{ $style }} btn-sm flex-1" data-navigation="complete" data-sans-prechargement>
@@ -67,7 +71,7 @@
                         <div class="relative" x-data="{ menu: false }" @click.outside="menu = false" @keydown.escape="menu = false">
                             <button type="button" class="btn btn-texte btn-sm btn-icone" @click="menu = ! menu" :aria-expanded="menu" aria-label="Autres choix pour {{ $boite->identifiant }}"><x-core::icone nom="points" /></button>
                             <div x-cloak x-show="menu" x-transition.opacity role="menu" class="menu-deroulant !min-w-[250px]">
-                                @if($compte['google'])
+                                @if($compte['google'] && ! $boite->en_attente)
                                     <button type="button" role="menuitem" class="menu-element" @click="menu = false; ouvrir(@js($fiche($compte)))"><x-core::icone nom="cle" taille="15" /> Utiliser un mot de passe d’application</button>
                                 @endif
                                 @if($boite->aUnAcces())
@@ -91,13 +95,16 @@
                         <x-core::icone :nom="$acces['type'] === 'agenda' ? 'agenda' : 'dossier'" />
                         <span class="flex-1 min-w-0"><span class="font-bold block truncate">{{ $acces['nom'] }}</span><span class="aide block truncate">{{ $acces['adresse'] }}</span></span>
                         <span class="badge {{ $acces['refuse'] ? 'b-alerte' : 'b-ok' }}">{{ $acces['refuse'] ? 'À reconnecter' : 'Relié' }}</span>
+                        @if($acces['refuse'] && $pret)
+                            <a href="{{ route('core.mes-connexions.reconnecter', [$acces['type'], $acces['id']]) }}" class="btn btn-or btn-sm" data-navigation="complete" data-sans-prechargement>Reconnecter</a>
+                        @endif
                         <form method="POST" action="{{ route('core.mes-connexions.delier', [$acces['type'], $acces['id']]) }}" data-confirmer="Délier {{ $acces['nom'] }} ({{ $acces['adresse'] }}) ?">@csrf<button class="btn btn-blanc btn-sm text-alerte">Délier</button></form>
                     </div>
                 @endforeach
             </section>
         @endif
 
-        @if($pret['google'])
+        @if($pret)
             <p class="mt-6 text-sm muted">Un autre compte Google à relier ?
                 <a href="{{ route('google.oauth.rediriger', ['cible' => 'compte', 'retour' => 'admin']) }}" class="font-bold text-black" data-navigation="complete" data-sans-prechargement>Choisir le compte</a>
             </p>

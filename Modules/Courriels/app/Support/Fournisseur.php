@@ -83,6 +83,20 @@ class Fournisseur
     }
 
     /**
+     * L'application Google ou Microsoft est-elle réglée ? Sans elle, le bouton de connexion ne mène nulle part.
+     */
+    public static function estRegle(string $fournisseur): bool
+    {
+        $config = match ($fournisseur) {
+            self::GOOGLE => 'agenda.google',
+            self::MICROSOFT => 'courriels.microsoft',
+            default => null,
+        };
+
+        return $config === null || (filled(config("{$config}.client_id")) && filled(config("{$config}.client_secret")));
+    }
+
+    /**
      * Même compte ? Gmail ignore les points et ce qui suit « + ».
      */
     public static function memeAdresse(string $a, string $b): bool

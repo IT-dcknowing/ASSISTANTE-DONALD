@@ -98,6 +98,7 @@ class EffacerCompte
                 $boite->delete();
             }
             $this->oublierVisibilite($boites);
+            $this->effacerAlertesDuCompte($adresse, $boites);
 
             return $dossiersPieces;
         });
@@ -287,6 +288,25 @@ class EffacerCompte
                 $texte = ($donnees['titre'] ?? '')."\n".($donnees['message'] ?? '');
 
                 return $cles->has((string) ($donnees['cle'] ?? '')) || $titres->contains(fn (string $titre): bool => str_contains($texte, $titre));
+            });
+            DB::table('notifications')->whereIn('id', $aEffacer->pluck('id')->all())->delete();
+        });
+    }
+
+    /**
+     * Alertes « compte coupé » : leur titre porte l'adresse.
+     *
+     * @param  Collection<int, BoiteMailConfig>  $boites
+     */
+    private function effacerAlertesDuCompte(string $adresse, Collection $boites): void
+    {
+        $noms = $boites->pluck('identifiant')->push($adresse)->map(fn (string $a): string => '« '.mb_strtolower($a).' »')->unique();
+
+        DB::table('notifications')->select(['id', 'data'])->orderBy('id')->chunkById(500, function (Collection $lignes) use ($noms): void {
+            $aEffacer = $lignes->filter(function (object $ligne) use ($noms): bool {
+                $donnees = (array) json_decode((string) $ligne->data, true);
+
+                return $noms->contains(fn (string $nom): bool => str_contains(mb_strtolower(($donnees['titre'] ?? '')."\n".($donnees['message'] ?? '')), $nom));
             });
             DB::table('notifications')->whereIn('id', $aEffacer->pluck('id')->all())->delete();
         });

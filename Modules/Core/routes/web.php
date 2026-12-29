@@ -39,6 +39,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/verifier', [MesConnexionsController::class, 'verifier'])->middleware('throttle:6,1')->name('.verifier');
         // Peu d'essais : le serveur de messagerie bloquerait l'adresse de Donalde.
         Route::post('/{boite}/mot-de-passe', [MesConnexionsController::class, 'motDePasse'])->whereNumber('boite')->middleware('throttle:6,1')->name('.mot-de-passe');
+        // Un clic depuis une alerte ou la discussion ouvre la page de Google (ou de Microsoft) pour le bon compte.
+        Route::get('/reconnecter/{type}/{id}', [MesConnexionsController::class, 'reconnecter'])->whereNumber('id')->name('.reconnecter');
         Route::post('/delier/{type}/{id}', [MesConnexionsController::class, 'delier'])->whereNumber('id')->name('.delier');
     });
     Route::get('/', fn () => redirect()->route('taches.index'))->name('core.accueil');

@@ -52,7 +52,7 @@ class Releve
 
         /** @var list<array{0: BoiteMail, 1: ?BoiteMailConfig}> $boites */
         $boites = $this->boite->estConfiguree() ? [[$this->boite, null]] : [];
-        foreach (BoiteMailConfig::query()->where('actif', true)->get() as $boiteConfig) {
+        foreach (BoiteMailConfig::query()->where('actif', true)->where('en_attente', false)->get() as $boiteConfig) {
             if ($boiteConfig->aUnAcces() && ! $this->attendUneReconnexion($boiteConfig)) {
                 $boites[] = [$this->boites->lecteur($boiteConfig), $boiteConfig];
             }

@@ -2,6 +2,7 @@
 
 namespace Modules\Courriels\Services;
 
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Modules\Core\Models\AuditLog;
 use Modules\Courriels\Exceptions\AccesRefuse;
@@ -45,7 +46,7 @@ class ConnexionBoite
                 return ['ok' => false, 'message' => $exception->getMessage().' Rien n’a été enregistré.'];
             }
 
-            $this->relier($boite, ['serveur' => $essai, 'port' => $port, 'mot_de_passe' => $motDePasse, 'oauth_refresh_token' => null]);
+            $this->relier($boite, ['serveur' => $essai, 'port' => $port, 'mot_de_passe' => $motDePasse, 'oauth_refresh_token' => null, 'oauth_expire_le' => null]);
 
             return ['ok' => true, 'message' => "« {$boite->identifiant} » est connectée. Je lis ses messages."];
         }
@@ -54,9 +55,10 @@ class ConnexionBoite
     }
 
     /**
+     * @param  ?Carbon  $jusquAu  fin de l'autorisation, seulement quand le fournisseur l'annonce
      * @return array{ok: bool, message: string}
      */
-    public function parAutorisation(BoiteMailConfig $boite, string $autorisation): array
+    public function parAutorisation(BoiteMailConfig $boite, string $autorisation, ?Carbon $jusquAu = null): array
     {
         $this->acces->oublier($boite);
         $this->relier($boite, [
@@ -64,6 +66,7 @@ class ConnexionBoite
             'port' => 993,
             'oauth_refresh_token' => $autorisation,
             'mot_de_passe' => null,
+            'oauth_expire_le' => $jusquAu,
         ]);
 
         try {
@@ -95,7 +98,7 @@ class ConnexionBoite
     {
         // Un autre serveur numérote ses messages autrement : la lecture repart du début.
         $memeServeur = $boite->serveur === $valeurs['serveur'];
-        $boite->fill([...$valeurs, 'actif' => true, 'connectee_le' => now(), ...($memeServeur ? [] : ['dernier_uid' => null])])->save();
+        $boite->fill([...$valeurs, 'actif' => true, 'en_attente' => false, 'connectee_le' => now(), ...($memeServeur ? [] : ['dernier_uid' => null])])->save();
         $boite->noterReussite();
         AuditLog::noter('courriels.boite_connectee', $boite, ['identifiant' => $boite->identifiant]);
     }

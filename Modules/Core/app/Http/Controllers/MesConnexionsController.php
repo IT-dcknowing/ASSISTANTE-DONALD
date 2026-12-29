@@ -30,6 +30,9 @@ class MesConnexionsController extends Controller
     public function motDePasse(Request $request, BoiteMailConfig $boite, ConnexionBoite $connexion): RedirectResponse
     {
         abort_if($boite->fournisseur === Fournisseur::MICROSOFT, 404);
+        if ($boite->en_attente) {
+            return redirect()->route('core.mes-connexions')->with('alerte', $boite->etatEnClair());
+        }
 
         $donnees = $request->validate([
             'mot_de_passe' => ['required', 'string', 'max:255'],
@@ -45,6 +48,39 @@ class MesConnexionsController extends Controller
         }
 
         return redirect()->route('core.mes-connexions')->with($resultat['ok'] ? 'succes' : 'alerte', $resultat['message']);
+    }
+
+    /**
+     * Lien des alertes et de la discussion : ouvre la connexion du bon compte, sauf s'il marche déjà (une
+     * ancienne alerte peut être touchée bien plus tard).
+     */
+    public function reconnecter(string $type, int $id, ComptesRelies $comptes): RedirectResponse
+    {
+        $page = redirect()->route('core.mes-connexions');
+        ['comptes' => $liste, 'autres' => $autres] = $comptes->lister();
+
+        if ($type === 'compte') {
+            $compte = $liste->first(fn (array $c): bool => $c['boite']->id === $id);
+            if ($compte === null) {
+                return $page->with('alerte', 'Ce compte n’est plus dans la liste.');
+            }
+            $boite = $compte['boite'];
+
+            return match (true) {
+                $compte['etat']->attendLEquipeTechnique() => $page->with('alerte', $compte['detail']),
+                ! $compte['etat']->attendLeProprietaire() && ! $boite->finitBientot() => $page->with('succes', "« {$boite->identifiant} » : {$compte['etat']->libelle()}. Rien à refaire."),
+                $boite->fournisseur === Fournisseur::MOT_DE_PASSE => redirect()->route('core.mes-connexions', ['ouvrir' => $boite->id]),
+                $boite->fournisseur === Fournisseur::MICROSOFT => redirect()->route('microsoft.oauth.rediriger', $boite),
+                default => redirect()->route('google.oauth.rediriger', ['cible' => 'compte', 'boite' => $boite->id, 'retour' => 'admin']),
+            };
+        }
+
+        abort_unless(in_array($type, ['agenda', 'drive'], true), 404);
+        $acces = collect($autres)->first(fn (array $a): bool => $a['type'] === $type && $a['id'] === $id);
+
+        return $acces === null || ! $acces['refuse']
+            ? $page->with('succes', 'Cet accès est déjà rétabli.')
+            : redirect()->route('google.oauth.rediriger', ['cible' => $type, 'acces' => $id, 'retour' => 'admin']);
     }
 
     public function verifier(ControleConnexions $controle, ConnexionBoite $connexion): RedirectResponse

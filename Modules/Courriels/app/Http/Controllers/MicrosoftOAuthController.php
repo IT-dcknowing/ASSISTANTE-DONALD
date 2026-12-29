@@ -26,6 +26,9 @@ class MicrosoftOAuthController extends Controller
     {
         $this->verifierAcces();
         abort_unless($boite->fournisseur === Fournisseur::MICROSOFT, 404);
+        if ($boite->en_attente) {
+            return $this->retour()->with('alerte', $boite->etatEnClair());
+        }
 
         if (blank(config('courriels.microsoft.client_id')) || blank(config('courriels.microsoft.client_secret'))) {
             return Gate::allows('administrer')

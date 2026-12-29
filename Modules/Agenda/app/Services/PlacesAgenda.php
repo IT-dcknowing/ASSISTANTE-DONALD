@@ -87,6 +87,8 @@ class PlacesAgenda
         $this->identifier();
         $places = $this->etat();
         $place = $this->placeDe($adresse)
+            // Compte coupé avant que son adresse soit connue : c'est sûrement lui qui revient, et sa place ne marche plus.
+            ?? array_key_first(array_filter($places, fn (array $e): bool => $e['refusee'] && $e['adresse'] === null))
             ?? array_key_first(array_filter($places, fn (array $e): bool => ! $e['occupee']))
             ?? array_key_first(array_filter($places, fn (array $e): bool => $e['refusee']));
         if ($place === null) {
