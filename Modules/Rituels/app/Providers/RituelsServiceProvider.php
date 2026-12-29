@@ -8,8 +8,11 @@ use Modules\Core\Http\Controllers\ReglagesController;
 use Modules\Core\Models\Setting;
 use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
+use Modules\Core\Support\Previsions;
+use Modules\Core\Support\Prevu;
 use Modules\Core\Support\Rubriques;
 use Modules\Rituels\Console\LancerRituel;
+use Modules\Rituels\Models\Rapport;
 use Modules\Rituels\Outils\LireRapports;
 use Modules\Rituels\Outils\SupprimerRapport;
 use Modules\Rituels\Services\BilanDuJour;
@@ -38,6 +41,7 @@ class RituelsServiceProvider extends ModuleServiceProvider
 
         $this->app->make(Navigation::class)->ajouter('rapports', 'Rapports & rappels', 'rituels.index', 'rapports', 18, groupe: 'pilotage');
         $this->app->make(Outils::class)->enregistrer(LireRapports::class, SupprimerRapport::class);
+        $this->app->make(Previsions::class)->ajouter('rituels', 'Donalde', 'soleil', $this->prochainsPassages(...));
 
         $rubriques = $this->app->make(Rubriques::class);
         $rubriques->ajouter('fait', ['briefing', 'rapport'], function (string $rituel, Carbon $jour): ?array {
@@ -50,6 +54,24 @@ class RituelsServiceProvider extends ModuleServiceProvider
 
             return $lignes === [] ? null : ['titre' => 'Reporté', 'lignes' => $lignes];
         }, 21);
+    }
+
+    /**
+     * Le prochain passage de chaque rituel : les suivants reviennent chaque jour aux mêmes heures.
+     *
+     * @return iterable<Prevu>
+     */
+    private function prochainsPassages(Carbon $debut, Carbon $fin): iterable
+    {
+        foreach (self::horaires() as $type => $heures) {
+            $prochain = collect($heures)
+                ->map(fn (string $heure): Carbon => today()->setTimeFromTimeString($heure))
+                ->map(fn (Carbon $quand): Carbon => $quand->isPast() ? $quand->addDay() : $quand)
+                ->min();
+            if ($prochain !== null && $prochain->between($debut, $fin)) {
+                yield new Prevu(Rapport::TYPES[$type] ?? ucfirst($type), $prochain, route('rituels.index'), 'Chaque jour');
+            }
+        }
     }
 
     /**

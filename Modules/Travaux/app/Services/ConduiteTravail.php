@@ -40,6 +40,7 @@ class ConduiteTravail
         private ConsignesAgent $consignes,
         private ReglagesAgent $reglages,
         private ContexteOutils $contexte,
+        private PlacesAgents $places,
     ) {}
 
     public function moteurDisponible(): bool
@@ -232,6 +233,7 @@ class ConduiteTravail
 
         Mesure::noter('agent', 'Travail #'.$travail->id, (float) ($travail->debut_at ?? $travail->created_at)->getTimestamp(), $statut === StatutTravail::Termine);
         AuditLog::noter('travail.'.$statut->value, $travail, ['cout_centimes' => $travail->cout_centimes], 'donalde');
+        $this->places->appelerLesSuivants();
     }
 
     private function recupererFichiers(Travail $travail): void

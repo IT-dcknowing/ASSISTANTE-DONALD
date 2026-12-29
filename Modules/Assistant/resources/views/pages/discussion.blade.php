@@ -1,55 +1,34 @@
 <x-core::layouts.app titre="Donalde" plein-ecran>
-    <div class="flex-1 min-h-0 h-full flex"
+    <div class="flex-1 min-h-0 h-full flex" x-data="voletTaches({ url: @js(route('assistant.volet')) })" :data-volet="voletOuvert ? 'ouvert' : 'ferme'" data-volet="ferme" @donalde-agent-lance.window="agentLance()">
+    <div class="flex-1 min-w-0 min-h-0 h-full flex"
          x-data="donaldeDiscussion({ urlEnvoyer: @js(route('assistant.envoyer')), urlSuite: @js(route('assistant.suite', ['message' => '__ID__'])), urlVoix: @js(route('assistant.voix')), conversation: @js($conversation?->id), messages: @js($messages), attente: @js($attente), limites: @js($limites) })">
 
         {{-- Historique des discussions (à gauche, comme dans Claude) --}}
-        <div x-cloak x-show="listeOuverte" class="fixed inset-0 z-40 bg-black/40 lg:hidden" @click="listeOuverte = false"></div>
+        <div x-cloak x-show="listeOuverte" class="fixed inset-0 z-40 bg-black/40 sans-liste" @click="listeOuverte = false"></div>
         <aside class="discussions-liste" :class="listeOuverte && 'ouverte'" aria-label="Discussions" @keydown.escape="listeOuverte = false">
             <div class="p-3 flex items-center gap-2">
                 <a href="{{ route('assistant.index') }}" class="btn btn-noir flex-1"><x-core::icone nom="plus" /> Nouvelle discussion</a>
-                <button type="button" class="btn btn-texte btn-icone lg:hidden" @click="listeOuverte = false" aria-label="Fermer la liste"><x-core::icone nom="fermer" /></button>
+                <button type="button" class="btn btn-texte btn-icone sans-liste" @click="listeOuverte = false" aria-label="Fermer la liste"><x-core::icone nom="fermer" /></button>
             </div>
-            <p class="micro px-4 mt-2 mb-1">Récentes</p>
-            <ul class="flex-1 overflow-y-auto px-2 pb-4 flex flex-col gap-0.5">
-                @forelse($conversations as $c)
-                    <li class="discussion-ligne {{ $conversation?->id === $c->id ? 'actif' : '' }}" x-data="{ menu: false, renommer: false, deplacer(pas) { const elements = [...this.$refs.menu.querySelectorAll('[role=menuitem]')]; elements[(elements.indexOf(document.activeElement) + pas + elements.length) % elements.length].focus(); } }" @keydown.escape.stop="menu = false; renommer = false">
-                        <template x-if="!renommer">
-                            <a href="{{ route('assistant.index', ['conversation' => $c->id]) }}" class="flex-1 min-w-0 flex items-center gap-2 py-2 pl-3 no-underline text-black" @if($conversation?->id === $c->id) aria-current="page" @endif>
-                                <x-core::icone :nom="$c->canal === 'whatsapp' ? 'message' : ($c->canal === 'rituel' ? 'soleil' : 'donalde')" taille="15" />
-                                <span class="truncate">{{ $c->titre ?? 'Discussion' }}</span>
-                            </a>
-                        </template>
-                        @can('gerer-conversations')
-                            <form x-cloak x-show="renommer" method="POST" action="{{ route('assistant.conversations.renommer', $c) }}" class="flex-1 flex items-center gap-1 p-1">
-                                @csrf @method('PATCH')
-                                <input type="hidden" name="ouverte" value="{{ $conversation?->id }}">
-                                <label class="sr-only" for="titre-{{ $c->id }}">Nouveau titre</label>
-                                <input id="titre-{{ $c->id }}" name="titre" value="{{ $c->titre }}" maxlength="120" required class="saisie !min-h-[36px] !px-2 text-sm" x-effect="renommer && $nextTick(() => { $el.focus(); $el.select(); })">
-                                <button class="btn btn-noir btn-sm btn-icone" aria-label="Enregistrer le titre"><x-core::icone nom="check" taille="15" /></button>
-                                <button type="button" class="btn btn-texte btn-sm btn-icone" @click="renommer = false" aria-label="Annuler"><x-core::icone nom="fermer" taille="15" /></button>
-                            </form>
-                            <div class="relative flex-none" x-show="!renommer" @click.outside="menu = false">
-                                <button type="button" class="discussion-points" x-ref="bouton" aria-haspopup="menu" :aria-expanded="menu" aria-label="Actions sur « {{ $c->titre ?? 'Discussion' }} »"
-                                        @click="menu = !menu; menu && $nextTick(() => $refs.menu.querySelector('button').focus())">
-                                    <x-core::icone nom="points" taille="16" />
-                                </button>
-                                <div x-cloak x-show="menu" x-transition.opacity x-ref="menu" role="menu" class="menu-deroulant"
-                                     @keydown.escape.stop="menu = false; $refs.bouton.focus()"
-                                     @keydown.arrow-down.prevent="deplacer(1)" @keydown.arrow-up.prevent="deplacer(-1)">
-                                    <button type="button" role="menuitem" class="menu-element" @click="menu = false; renommer = true"><x-core::icone nom="crayon" taille="15" /> Renommer</button>
-                                    <form method="POST" action="{{ route('assistant.conversations.supprimer.post', $c) }}">
-                                        @csrf
-                                        <input type="hidden" name="ouverte" value="{{ $conversation?->id }}">
-                                        <button role="menuitem" class="menu-element text-alerte"><x-core::icone nom="poubelle" taille="15" /> Supprimer</button>
-                                    </form>
-                                </div>
-                            </div>
-                        @endcan
-                    </li>
-                @empty
-                    <li class="aide px-3">Aucune discussion.</li>
-                @endforelse
-            </ul>
+            <div class="flex-1 overflow-y-auto px-2 pb-4" x-data="listeDiscussions({ urlListe: @js(route('assistant.liste')), urlRanger: @js(route('assistant.groupes.ranger', ['conversation' => 0])), ouverte: @js($conversation?->id) })"
+                 @donalde-nouvelle-discussion.window="actualiser($event.detail)" @submit="envoyer($event)" @dragstart="prendre($event)" @dragover="survolerGroupe($event)" @dragleave="quitterGroupe($event)" @drop="lacher($event)" @dragend="cible = null">
+                @can('gerer-conversations')
+                    <div class="flex items-center justify-between pl-3 pr-0.5 mt-1">
+                        <p class="micro">Groupes</p>
+                        <button type="button" class="discussion-points" @click="nouveauGroupe()" aria-label="Nouveau groupe" title="Nouveau groupe"><x-core::icone nom="plus" taille="16" /></button>
+                    </div>
+                    <form x-cloak x-show="creation" method="POST" action="{{ route('assistant.groupes.creer') }}" data-liste class="flex items-center gap-1 px-1 pb-2" @keydown.escape.stop="creation = false">
+                        @csrf
+                        <input type="hidden" name="conversation" :value="aRanger" :disabled="aRanger === null">
+                        <label class="sr-only" for="nouveau-groupe">Nom du groupe</label>
+                        <input id="nouveau-groupe" x-ref="nomGroupe" name="nom" maxlength="60" required placeholder="Nom du groupe" class="saisie !min-h-[36px] !px-3 text-sm">
+                        <button class="btn btn-noir btn-sm btn-icone" aria-label="Créer le groupe"><x-core::icone nom="check" taille="15" /></button>
+                        <button type="button" class="btn btn-texte btn-sm btn-icone" @click="creation = false" aria-label="Annuler"><x-core::icone nom="fermer" taille="15" /></button>
+                    </form>
+                @endcan
+                <p x-cloak x-show="erreurListe" x-text="erreurListe" class="text-sm text-alerte px-3 pb-2" role="alert"></p>
+                <div x-ref="liste">@include('assistant::partials.liste', $liste)</div>
+            </div>
         </aside>
 
         {{-- Discussion --}}
@@ -57,7 +36,7 @@
                  @dragenter="survoler($event, 1)" @dragover="$event.dataTransfer?.types?.includes('Files') && $event.preventDefault()" @dragleave="survoler($event, -1)" @drop.prevent="deposer($event)">
             <div x-cloak x-show="depot" class="zone-depot"><x-core::icone nom="trombone" taille="28" /> Déposez vos fichiers ici</div>
             <header class="flex items-center gap-2 px-3 md:px-5 py-2 border-b border-trait bg-white/70">
-                <button type="button" class="btn btn-texte btn-icone lg:hidden" @click="listeOuverte = true" aria-label="Voir les discussions"><x-core::icone nom="menu" /></button>
+                <button type="button" class="btn btn-texte btn-icone sans-liste" @click="listeOuverte = true" aria-label="Voir les discussions"><x-core::icone nom="menu" /></button>
                 @php($photoDonald = \Modules\Core\Models\Setting::lire('donald.avatar_chemin'))
                 @if($photoDonald)
                     <img src="{{ route('core.profil.photo', 'donald') }}?v={{ md5((string) $photoDonald) }}" alt="Donalde" class="w-9 h-9 rounded-full object-cover border border-or flex-none">
@@ -75,7 +54,11 @@
                     <template x-if="voixActive"><x-core::icone nom="son" /></template>
                     <template x-if="!voixActive"><x-core::icone nom="muet" /></template>
                 </button>
-                <a href="{{ route('assistant.index') }}" class="btn btn-texte btn-icone lg:hidden" aria-label="Nouvelle discussion"><x-core::icone nom="plus" /></a>
+                <a href="{{ route('assistant.index') }}" class="btn btn-texte btn-icone sans-liste" aria-label="Nouvelle discussion"><x-core::icone nom="plus" /></a>
+                <button type="button" class="btn btn-blanc btn-sm !px-3 relative" @click="basculerVolet()" x-ref="boutonVolet" :aria-expanded="voletOuvert" aria-controls="volet" :aria-label="libelleBouton()" title="Tâches et agents">
+                    <x-core::icone nom="volet" /><span class="hidden sm:inline">Tâches</span>
+                    <span x-cloak x-show="compteurs.agents > 0" class="compteur" x-text="compteurs.agents"></span>
+                </button>
             </header>
 
             <div class="flex-1 min-h-0 overflow-y-auto" x-ref="fil" @scroll.passive="suivreDefilement()">
@@ -189,6 +172,8 @@
                 </div>
             </div>
         </section>
+    </div>
+    @include('assistant::volet.volet')
     </div>
     @include('assistant::partials.apercu-page')
 </x-core::layouts.app>

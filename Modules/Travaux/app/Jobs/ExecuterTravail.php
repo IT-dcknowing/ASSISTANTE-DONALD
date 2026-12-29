@@ -2,13 +2,16 @@
 
 namespace Modules\Travaux\Jobs;
 
+use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
 use Modules\Travaux\Enums\StatutTravail;
 use Modules\Travaux\Models\Travail;
 use Modules\Travaux\Services\ConduiteTravail;
+use Modules\Travaux\Services\PlacesAgents;
 use Throwable;
 
 /**
@@ -16,8 +19,12 @@ use Throwable;
  * file d'attente), puis se relance : un travail de plusieurs heures ne bloque
  * jamais un processus, et reprend là où il s'était arrêté (curseur enregistré)
  * après un redémarrage du serveur.
+ *
+ * L'agent lui-même travaille chez Anthropic : ici, on relève son avancement et
+ * on répond à ses outils. Un passage rend la main dès qu'autre chose attend dans
+ * la file, si bien qu'un seul processus suit plusieurs agents à tour de rôle.
  */
-class ExecuterTravail implements ShouldQueue
+class ExecuterTravail implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
     use Queueable;
 
@@ -25,9 +32,17 @@ class ExecuterTravail implements ShouldQueue
 
     public int $timeout = 85;
 
+    /** Un seul passage en attente par travail ; au-delà, la file a sans doute été vidée (secondes). */
+    public int $uniqueFor = 240;
+
     public function __construct(public int $travailId) {}
 
-    public function handle(ConduiteTravail $conduite): void
+    public function uniqueId(): string
+    {
+        return (string) $this->travailId;
+    }
+
+    public function handle(ConduiteTravail $conduite, PlacesAgents $places): void
     {
         $travail = Travail::query()->find($this->travailId);
         if ($travail === null || $travail->statut->estFini()) {
@@ -51,11 +66,18 @@ class ExecuterTravail implements ShouldQueue
                 return;
             }
 
+            if (! $places->prendre($travail)) {
+                return;
+            }
+
             $conduite->demarrer($travail);
 
             do {
                 if ($conduite->suivre($travail)) {
                     return;
+                }
+                if (Queue::pendingSize($this->queue) > 0) {
+                    break;
                 }
                 if ($intervalle > 0) {
                     sleep($intervalle);

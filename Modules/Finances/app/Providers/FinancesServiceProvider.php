@@ -8,6 +8,8 @@ use Modules\Core\Support\Fcfa;
 use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
 use Modules\Core\Support\Panneaux;
+use Modules\Core\Support\Previsions;
+use Modules\Core\Support\Prevu;
 use Modules\Core\Support\Rubriques;
 use Modules\Core\Support\Veilles;
 use Modules\Finances\Models\Mouvement;
@@ -55,6 +57,9 @@ class FinancesServiceProvider extends ModuleServiceProvider
         ], 30, 'laterale');
 
         $this->app->make(Veilles::class)->ajouter('finances', 'Finances', FinancesASuivre::class, 40, dansRituels: true);
+        $this->app->make(Previsions::class)->ajouter('finances', 'Paiement', 'finances', fn (Carbon $debut, Carbon $fin): iterable => PaiementRecurrent::query()->where('actif', true)
+            ->whereBetween('prochaine_echeance', [$debut->toDateString(), $fin->toDateString()])->orderBy('prochaine_echeance')->get()
+            ->map(fn (PaiementRecurrent $p): Prevu => new Prevu($p->libelle, $p->prochaine_echeance, route('finances.paiements.index'), Fcfa::format($p->montant), true)));
 
         $this->app->make(Rubriques::class)->ajouter('finances', ['briefing', 'rapport'], function (string $rituel, Carbon $jour): ?array {
             if ($rituel === 'briefing') {

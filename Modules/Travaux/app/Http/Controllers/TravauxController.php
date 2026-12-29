@@ -32,10 +32,10 @@ class TravauxController extends Controller
         'texte' => 'Réponse écrite seulement',
     ];
 
-    public function index(MoteurAgent $moteur, ReglagesAgent $reglages): View
+    public function index(Request $request, MoteurAgent $moteur, ReglagesAgent $reglages): View
     {
         return view('travaux::pages.index', [
-            'travaux' => Travail::query()->withCount('sorties')->latest()->paginate(15),
+            'travaux' => Travail::query()->visiblesPar($request->user())->withCount('sorties')->latest()->paginate(15),
             'disponible' => $moteur->estDisponible(),
             'rechercheWeb' => $reglages->rechercheWeb(),
             'formats' => self::FORMATS,
@@ -43,7 +43,7 @@ class TravauxController extends Controller
         ]);
     }
 
-    public function store(Request $request, MoteurAgent $moteur): RedirectResponse
+    public function store(Request $request, MoteurAgent $moteur): RedirectResponse|JsonResponse
     {
         $donnees = $request->validate([
             'consigne' => ['required', 'string', 'min:10', 'max:20000'],
@@ -53,7 +53,9 @@ class TravauxController extends Controller
         ]);
 
         if (! $moteur->estDisponible()) {
-            return back()->withInput()->with('alerte', 'Le mode agent n’est pas disponible : l’administrateur doit renseigner la clé Claude et activer l’agent.');
+            $refus = 'Le mode agent n’est pas disponible : l’administrateur doit renseigner la clé Claude et activer l’agent.';
+
+            return $request->expectsJson() ? response()->json(['ok' => false, 'message' => $refus], 409) : back()->withInput()->with('alerte', $refus);
         }
 
         $travail = Travail::query()->create([
@@ -77,11 +79,17 @@ class TravauxController extends Controller
         AuditLog::noter('travail.lance', $travail, ['fichiers' => $travail->entrees()->count()]);
         ExecuterTravail::dispatch($travail->id);
 
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'message' => 'C’est parti : un agent s’en occupe.', 'travail' => $travail->id], 201);
+        }
+
         return redirect()->route('travaux.show', $travail)->with('succes', 'Travail confié à Donalde : suivez l’avancement ici.');
     }
 
-    public function show(Travail $travail): View
+    public function show(Request $request, Travail $travail): View
     {
+        $this->verifierAcces($request, $travail);
+
         return view('travaux::pages.show', [
             'travail' => $travail->load('fichiers'),
             'formats' => self::FORMATS,
@@ -91,8 +99,10 @@ class TravauxController extends Controller
     /**
      * Avancement lu par la page (rafraîchissement automatique).
      */
-    public function etat(Travail $travail): JsonResponse
+    public function etat(Request $request, Travail $travail): JsonResponse
     {
+        $this->verifierAcces($request, $travail);
+
         $journal = array_slice($travail->journal ?? [], -50);
 
         return response()->json([
@@ -108,8 +118,9 @@ class TravauxController extends Controller
         ]);
     }
 
-    public function telecharger(Travail $travail, FichierTravail $fichier): StreamedResponse
+    public function telecharger(Request $request, Travail $travail, FichierTravail $fichier): StreamedResponse
     {
+        $this->verifierAcces($request, $travail);
         abort_unless($fichier->travail_id === $travail->id && Storage::disk('local')->exists($fichier->chemin), 404);
 
         return Storage::disk('local')->download($fichier->chemin, $fichier->nom, [
@@ -118,15 +129,23 @@ class TravauxController extends Controller
         ]);
     }
 
-    public function annuler(Travail $travail, AnnulationTravail $annulation): RedirectResponse
+    public function annuler(Request $request, Travail $travail, AnnulationTravail $annulation): RedirectResponse|JsonResponse
     {
-        return $annulation->annuler($travail)
+        $this->verifierAcces($request, $travail);
+        $annule = $annulation->annuler($travail);
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => $annule, 'message' => $annule ? 'L’agent est arrêté.' : 'Ce travail était déjà fini.']);
+        }
+
+        return $annule
             ? redirect()->route('travaux.show', $travail)->with('succes', 'Travail annulé.')
             : back();
     }
 
-    public function destroy(Travail $travail): RedirectResponse
+    public function destroy(Request $request, Travail $travail): RedirectResponse
     {
+        $this->verifierAcces($request, $travail);
         abort_unless($travail->statut->estFini(), 409);
 
         Storage::disk('local')->deleteDirectory($travail->dossier());
@@ -134,5 +153,13 @@ class TravauxController extends Controller
         $travail->delete();
 
         return redirect()->route('travaux.index')->with('succes', 'Travail supprimé.');
+    }
+
+    /**
+     * Un travail d'un autre compte n'existe pas pour celui-ci (404).
+     */
+    private function verifierAcces(Request $request, Travail $travail): void
+    {
+        abort_unless(Travail::query()->visiblesPar($request->user())->whereKey($travail->id)->exists(), 404);
     }
 }

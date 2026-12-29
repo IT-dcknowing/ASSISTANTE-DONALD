@@ -4,9 +4,13 @@ namespace Modules\Taches\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Gate;
+use Modules\Agenda\Models\Evenement;
 use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
 use Modules\Core\Support\Panneaux;
+use Modules\Core\Support\Previsions;
+use Modules\Core\Support\Prevu;
 use Modules\Core\Support\Rubriques;
 use Modules\Core\Support\Veilles;
 use Modules\Taches\Console\PlanifierJournee;
@@ -66,6 +70,20 @@ class TachesServiceProvider extends ModuleServiceProvider
         $panneaux->ajouter('taches.parole', 'taches::panneaux.parole', fn (): array => self::paroleTenue(), 10, 'laterale');
 
         $this->app->make(Veilles::class)->ajouter('taches', 'Tâches', TachesASuivre::class, 30, dansRituels: true);
+
+        // Tâches à venir ; celles qui ont déjà un créneau dans l'agenda ce jour-là y figurent déjà.
+        $this->app->make(Previsions::class)->ajouter('taches', 'Tâche', 'tache', function (Carbon $debut, Carbon $fin): iterable {
+            $placees = Evenement::query()->whereNotNull('tache_id')->entre($debut, $fin)->get()
+                ->map(fn (Evenement $e): string => $e->tache_id.':'.$e->debut_at->toDateString())->flip();
+
+            return Tache::query()->ouvertes()->whereBetween('echeance_at', [$debut, $fin])->orderBy('echeance_at')->limit(100)->get()
+                ->reject(fn (Tache $t): bool => $placees->has($t->id.':'.$t->echeance_at->toDateString()))
+                ->map(fn (Tache $t): Prevu => new Prevu($t->titre, $t->echeance_at, route('taches.edit', $t), $t->interlocuteur ? 'Avec '.$t->interlocuteur : null, ! $t->aUneHeure()));
+        });
+
+        $panneaux->ajouter('taches.volet', 'taches::panneaux.volet', fn (): array => [
+            'taches' => Gate::allows('suivre') ? Tache::query()->duJour()->orderByRaw('statut = ? desc', [StatutTache::EnCours->value])->parPriorite()->limit(12)->get() : collect(),
+        ], 20, 'volet');
 
         $this->app->make(Rubriques::class)->ajouter('plan', ['briefing', 'relance'], function (string $rituel, Carbon $jour): ?array {
             if (! $jour->isToday()) {
