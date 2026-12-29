@@ -14,8 +14,8 @@ use Modules\Integrations\Models\MessageWhatsApp;
 /**
  * Client de l'API WhatsApp Cloud.
  *
- * Architecture : le numéro API est « le numéro de Donald ». Le propriétaire
- * lui écrit depuis son WhatsApp habituel (compte normal, sans API). Donald
+ * Architecture : le numéro API est « le numéro de Donalde ». Le propriétaire
+ * lui écrit depuis son WhatsApp habituel (compte normal, sans API). Donalde
  * répond librement pendant 24 h après le dernier message du propriétaire ;
  * au-delà, Meta impose un modèle de message approuvé (règle de la plateforme).
  */
@@ -104,7 +104,7 @@ class WhatsApp
     }
 
     /**
-     * Seul le propriétaire peut converser avec Donald par WhatsApp.
+     * Seul le propriétaire peut converser avec Donalde par WhatsApp.
      */
     public function estLeProprietaire(string $numero): bool
     {
@@ -148,7 +148,7 @@ class WhatsApp
     }
 
     /**
-     * Le correspondant a-t-il écrit à Donald depuis moins de 24 h (texte libre autorisé par Meta) ?
+     * Le correspondant a-t-il écrit à Donalde depuis moins de 24 h (texte libre autorisé par Meta) ?
      */
     public function aEcritRecemment(string $numero): bool
     {
@@ -174,7 +174,7 @@ class WhatsApp
             if ($modele === '' || mb_strlen($texte) > 900 || ! $exception->response->clientError()) {
                 throw $exception;
             }
-            $this->envoyerModele($numero, $modele, ['Donald', $texte]);
+            $this->envoyerModele($numero, $modele, ['Donalde', $texte]);
             $type = 'template';
         }
 

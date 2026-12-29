@@ -127,7 +127,7 @@ class ClientFlow
         $chemin = rtrim($chemin, '/');
 
         if (preg_match(self::ZONES_INTERDITES, $chemin) === 1) {
-            throw new InvalidArgumentException('Accès aux espaces d’administration, de connexion et de jetons interdit depuis Donald.');
+            throw new InvalidArgumentException('Accès aux espaces d’administration, de connexion et de jetons interdit depuis Donalde.');
         }
         foreach (array_keys($donnees) as $champ) {
             if (strtolower((string) $champ) === '_method') {

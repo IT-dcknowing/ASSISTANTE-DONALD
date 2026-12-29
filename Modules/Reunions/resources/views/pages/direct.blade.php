@@ -51,7 +51,7 @@
                     <div class="m-auto text-center max-w-md flex flex-col items-center gap-3 py-6">
                         <x-core::icone nom="micro" taille="36" />
                         <p class="text-lg font-semibold" x-show="$store.reunion.etat !== 'ecoute'">Cliquez sur « Démarrer l’enregistrement » : ce qui est dit s’écrira ici.</p>
-                        <p class="text-lg font-semibold" x-show="$store.reunion.etat === 'ecoute'">Donald écoute. Parlez : les phrases s’écrivent ici.</p>
+                        <p class="text-lg font-semibold" x-show="$store.reunion.etat === 'ecoute'">Donalde écoute. Parlez : les phrases s’écrivent ici.</p>
                     </div>
                 </template>
                 <template x-for="(phrase, index) in $store.reunion.phrases" :key="index">

@@ -8,7 +8,7 @@ use Modules\Core\Services\AnalyseProactive;
 use Modules\Core\Services\Suivi;
 
 /**
- * Veille autonome de Donald sur tous les modules. À chaque passage : alertes
+ * Veille autonome de Donalde sur tous les modules. À chaque passage : alertes
  * immédiates (rendez-vous dans 30 min, urgence) et analyse proactive de la mémoire.
  * Avec --rappels, aux heures réglées : un rappel groupé de ce qui traîne.
  */
@@ -17,7 +17,7 @@ class VerifierRappelsAutonomes extends Command
     protected $signature = 'donald:notifications:verifier
         {--rappels : Envoie aussi le rappel groupé des points laissés sans suite}';
 
-    protected $description = 'Émet les alertes et rappels autonomes de Donald (tous modules)';
+    protected $description = 'Émet les alertes et rappels autonomes de Donalde (tous modules)';
 
     public function handle(Suivi $suivi, AnalyseProactive $analyse): int
     {

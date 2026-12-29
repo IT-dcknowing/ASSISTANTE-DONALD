@@ -4,7 +4,7 @@ return [
     'name' => 'Courriels',
 
     /*
-    | Boîte mail du propriétaire, lue en IMAP (lecture seule : Donald ne
+    | Boîte mail du propriétaire, lue en IMAP (lecture seule : Donalde ne
     | déplace, ne supprime et ne marque jamais un message comme lu).
     | Réglable depuis la console d'administration (catalogue « Boîte mail »).
     | Gmail / Outlook : activer IMAP et créer un mot de passe d'application.

@@ -23,14 +23,14 @@
     <form method="POST" action="{{ route('reunions.demander', $reunion) }}" class="carte p-4 md:p-5 mb-6 flex flex-col gap-3 print:hidden">
         @csrf
         <label for="demande-reunion" class="font-display font-extrabold text-lg flex items-center gap-2">
-            <x-core::icone nom="donalde" /> Demander à Donald de travailler sur cette réunion
+            <x-core::icone nom="donalde" /> Demander à Donalde de travailler sur cette réunion
         </label>
         <textarea id="demande-reunion" name="demande" rows="2" maxlength="2000" required class="saisie !min-h-[72px]"
                   placeholder="ex. Fais un compte rendu à envoyer aux participants · Liste les décisions avec leurs responsables · Prépare le courrier de suivi pour M. Koné">{{ old('demande') }}</textarea>
         @error('demande')<p class="text-sm text-alerte m-0">{{ $message }}</p>@enderror
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <p class="aide m-0">Donald lit la réunion (compte rendu et transcription), puis vous répond dans une discussion. Elle propose, vous validez : rien n’est envoyé sans vous.</p>
-            <button class="btn btn-noir"><x-core::icone nom="envoyer" /> Demander à Donald</button>
+            <p class="aide m-0">Donalde lit la réunion (compte rendu et transcription), puis vous répond dans une discussion. Elle propose, vous validez : rien n’est envoyé sans vous.</p>
+            <button class="btn btn-noir"><x-core::icone nom="envoyer" /> Demander à Donalde</button>
         </div>
     </form>
 
@@ -88,7 +88,7 @@
                 @if(filled($rapport['prochaine_etape'] ?? null))
                     <section><h2 class="text-lg mb-2">Prochaine étape</h2><p>{{ $rapport['prochaine_etape'] }}</p></section>
                 @endif
-                <p class="aide">Compte rendu rédigé par Donald {{ $reunion->rapport_at ? 'le '.$reunion->rapport_at->format('d/m/Y à H\hi') : '' }} à partir de la transcription : relisez avant de le diffuser.</p>
+                <p class="aide">Compte rendu rédigé par Donalde {{ $reunion->rapport_at ? 'le '.$reunion->rapport_at->format('d/m/Y à H\hi') : '' }} à partir de la transcription : relisez avant de le diffuser.</p>
             </article>
 
             <aside class="flex flex-col gap-4 print:hidden">

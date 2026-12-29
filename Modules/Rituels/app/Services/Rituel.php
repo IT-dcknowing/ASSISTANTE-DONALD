@@ -61,7 +61,7 @@ class Rituel
     }
 
     /**
-     * Mot d'introduction : rédigé par Donald si le moteur est branché, sinon phrase type.
+     * Mot d'introduction : rédigé par Donalde si le moteur est branché, sinon phrase type.
      */
     private function introduction(string $type, Rapport $rapport): string
     {

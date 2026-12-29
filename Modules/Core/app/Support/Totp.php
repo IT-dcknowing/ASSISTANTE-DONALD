@@ -55,7 +55,7 @@ class Totp
         return null;
     }
 
-    public static function uri(string $secret, string $compte, string $emetteur = 'Donald'): string
+    public static function uri(string $secret, string $compte, string $emetteur = 'Donalde'): string
     {
         return 'otpauth://totp/'.rawurlencode($emetteur.':'.$compte).'?'.http_build_query([
             'secret' => $secret,

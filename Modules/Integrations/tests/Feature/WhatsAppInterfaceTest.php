@@ -32,20 +32,20 @@ class WhatsAppInterfaceTest extends TestCase
             ->get(route('integrations.whatsapp.index'))
             ->assertOk()
             ->assertSee('Discussions')
-            ->assertSee('Style Donald');
+            ->assertSee('Style Donalde');
 
         $this->actingAs($proprietaire)
             ->post(route('integrations.whatsapp.envoyer'), [
                 'numero' => '2250778941955',
                 'mode' => 'libre',
-                'texte' => 'Bonjour depuis Donald.',
+                'texte' => 'Bonjour depuis Donalde.',
             ])
             ->assertRedirect(route('integrations.whatsapp.index', ['numero' => '2250778941955']));
 
         $this->assertDatabaseHas('messages_whatsapp', [
             'direction' => 'sortant',
             'numero' => '2250778941955',
-            'contenu' => 'Bonjour depuis Donald.',
+            'contenu' => 'Bonjour depuis Donalde.',
         ]);
     }
 

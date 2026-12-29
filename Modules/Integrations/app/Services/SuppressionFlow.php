@@ -8,7 +8,7 @@ use Modules\Core\Models\AuditLog;
 use Modules\Core\Support\ContexteOutils;
 
 /**
- * Suppression dans une application Flow, toujours en deux temps : Donald montre
+ * Suppression dans une application Flow, toujours en deux temps : Donalde montre
  * ce qui va disparaître, puis le propriétaire confirme dans son message suivant.
  * L'accord est relu dans son texte et ne vaut qu'une fois, pour cette cible.
  */

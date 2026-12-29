@@ -1,5 +1,5 @@
-/* Donald — service worker : pages en réseau d'abord, ressources compilées en cache. */
-const VERSION = 'donalde-v1';
+/* Donalde — service worker : pages en réseau d'abord, ressources compilées en cache. */
+const VERSION = 'donalde-v2';
 const HORS_LIGNE = '/hors-ligne';
 
 self.addEventListener('install', (event) => {

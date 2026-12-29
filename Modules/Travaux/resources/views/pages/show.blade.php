@@ -4,7 +4,7 @@
     @php($entrees = $travail->fichiers->where('sens', \Modules\Travaux\Models\FichierTravail::ENTREE))
 
     <x-core::titre :surtitre="'Travail · '.$travail->created_at->translatedFormat('l j F Y, H\hi')" :titre="\Illuminate\Support\Str::limit($travail->titre, 90)"
-                   :sous="($formats[$travail->format] ?? 'Livrable au choix de Donald').' · '.$travail->duree().($travail->coutAffiche() ? ' · coût '.$travail->coutAffiche() : '')">
+                   :sous="($formats[$travail->format] ?? 'Livrable au choix de Donalde').' · '.$travail->duree().($travail->coutAffiche() ? ' · coût '.$travail->coutAffiche() : '')">
         <x-slot:actions>
             <a href="{{ route('travaux.index') }}" class="btn btn-blanc btn-sm"><x-core::icone nom="retour" taille="15" /> Travaux</a>
             @if($statut->estFini())
@@ -27,7 +27,7 @@
                 <section class="carte p-6" x-data="travailSuivi({ urlEtat: @js(route('travaux.etat', $travail)), statut: @js($statut->value) })">
                     <div class="flex items-center gap-3 mb-4">
                         <span class="onde text-or-brun"><i></i><i></i><i></i><i></i></span>
-                        <p class="flex-1">Donald travaille. Vous pouvez fermer cette page : le travail continue et cette page se met à jour toute seule.</p>
+                        <p class="flex-1">Donalde travaille. Vous pouvez fermer cette page : le travail continue et cette page se met à jour toute seule.</p>
                         <span class="badge {{ $statut->badge() }}" x-text="libelle">{{ $statut->libelle() }}</span>
                     </div>
                     <ol class="flex flex-col gap-1.5 text-sm max-h-[420px] overflow-y-auto" x-ref="journal">
@@ -50,9 +50,9 @@
 
             @if($statut->estFini() && filled($travail->reponse))
                 <article class="carte p-6 md:p-8">
-                    <p class="micro mb-3">Réponse de Donald</p>
+                    <p class="micro mb-3">Réponse de Donalde</p>
                     <div class="texte-riche">{!! \Illuminate\Support\Str::markdown($travail->reponse, ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}</div>
-                    <p class="aide mt-6">Rédigé par Donald{{ $travail->fin_at ? ' le '.$travail->fin_at->format('d/m/Y à H\hi') : '' }} : relisez avant de diffuser.</p>
+                    <p class="aide mt-6">Rédigé par Donalde{{ $travail->fin_at ? ' le '.$travail->fin_at->format('d/m/Y à H\hi') : '' }} : relisez avant de diffuser.</p>
                 </article>
             @endif
 

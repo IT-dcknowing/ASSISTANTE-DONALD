@@ -1,5 +1,5 @@
 <x-core::layouts.app titre="Connexions">
-    <x-core::titre surtitre="Système d'information" titre="Connexions" sous="Ce qui est branché à Donald. Les clés sont gérées par l'administrateur, chiffrées et jamais affichées.">
+    <x-core::titre surtitre="Système d'information" titre="Connexions" sous="Ce qui est branché à Donalde. Les clés sont gérées par l'administrateur, chiffrées et jamais affichées.">
         <x-slot:actions>@can('administrer')<a href="{{ route('admin.connexions.index') }}" class="btn btn-noir"><x-core::icone nom="cle" /> Gérer les connexions</a>@endcan</x-slot:actions>
     </x-core::titre>
     <div class="grid md:grid-cols-2 gap-4 mb-8">

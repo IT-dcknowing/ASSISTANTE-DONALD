@@ -1,9 +1,9 @@
-# Guide d’intégration — API Standard Universelle (Suite Flow ↔ Donald)
+# Guide d’intégration — API Standard Universelle (Suite Flow ↔ Donalde)
 
 Ce document est à remettre aux développeurs de **TASKFLOW**, **SELFLOW**, **COMPTAFLOW**, **LEGALFLOW**, **RH-FLOW** et **GP-FLOW**.
 
 > **Principe :** Au lieu d’inventer des routes différentes par application, les 6 applications utilisent **exactement le même contrat API standard** sous `/api/donald/...`, protégé par **Laravel Sanctum** (compte **Administrateur cabinet**, jamais Super Admin).  
-> Aucun code de **Donald** n’est à modifier.
+> Aucun code de **Donalde** n’est à modifier.
 
 ---
 
@@ -158,6 +158,6 @@ Route::middleware(['auth:sanctum'])->prefix('donald')->group(function () {
 
 ---
 
-## 4. Où vous saisissez ensuite les connexions dans Donald
+## 4. Où vous saisissez ensuite les connexions dans Donalde
 Dans **`https://donald.dc-knowing.com/console-dck/connexions`**, renseignez pour chaque application (**TASKFLOW**, **SELFLOW**, **COMPTAFLOW**, **LEGALFLOW**, **RH-FLOW**, **GP-FLOW**) son **URL HTTPS** et son **Jeton Sanctum**.
-Donald interroge automatiquement `/api/donald/capabilities` puis agit sur toutes les ressources déclarées.
+Donalde interroge automatiquement `/api/donald/capabilities` puis agit sur toutes les ressources déclarées.

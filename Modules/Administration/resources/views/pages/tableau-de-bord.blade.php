@@ -1,5 +1,5 @@
 <x-core::layouts.app titre="Administration">
-    <x-core::titre surtitre="Super administration" titre="La plateforme, sous contrôle" sous="Connexions, comptes, journal : tout ce qui fait tourner Donald. Activez la double authentification (menu Sécurité) pour mieux protéger cet espace." />
+    <x-core::titre surtitre="Super administration" titre="La plateforme, sous contrôle" sous="Connexions, comptes, journal : tout ce qui fait tourner Donalde. Activez la double authentification (menu Sécurité) pour mieux protéger cet espace." />
 
     @foreach($alertes as $alerte)
         <div class="toast t-alerte mb-3 w-full"><x-core::icone nom="alerte" class="text-alerte" /><span>{{ $alerte }}</span></div>

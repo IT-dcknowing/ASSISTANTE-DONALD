@@ -419,7 +419,7 @@ fun EcranDonald(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Text("Donald", fontSize = 36.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("Donalde", fontSize = 36.sp, fontWeight = FontWeight.ExtraBold)
                         Text(
                             "Dites-moi ce que vous avez à faire, je le range au bon endroit. Je peux aussi agir sur TaskFlow et envoyer vos SMS.",
                             color = GrisTexte,
@@ -445,7 +445,7 @@ fun EcranDonald(
                 }
             }
             if (envoi) {
-                item { Text("Donald réfléchit…", color = GrisTexte, fontSize = 13.sp) }
+                item { Text("Donalde réfléchit…", color = GrisTexte, fontSize = 13.sp) }
             }
         }
 
@@ -475,7 +475,7 @@ fun EcranDonald(
                 OutlinedTextField(
                     value = saisie,
                     onValueChange = { saisie = it },
-                    placeholder = { Text("Écrivez ou dictez à Donald…") },
+                    placeholder = { Text("Écrivez ou dictez à Donalde…") },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = Color.Transparent,
                         unfocusedBorderColor = Color.Transparent,

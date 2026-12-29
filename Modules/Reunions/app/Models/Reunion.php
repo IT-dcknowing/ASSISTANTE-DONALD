@@ -18,7 +18,7 @@ use Modules\Taches\Models\Tache;
 use Throwable;
 
 /**
- * Une réunion suivie par Donald : transcription, puis compte rendu.
+ * Une réunion suivie par Donalde : transcription, puis compte rendu.
  *
  * @property int $id
  * @property string $titre

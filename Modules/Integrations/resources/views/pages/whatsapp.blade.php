@@ -203,7 +203,7 @@
         {{-- Colonne droite : Fil de discussion + barre d'envoi épurée --}}
         <div class="flex-1 min-w-0 flex flex-col"
              :class="styleDonald ? 'bg-fond' : 'bg-[#EFEAE2]'">
-            {{-- En-tête du contact + case Style Donald --}}
+            {{-- En-tête du contact + case Style Donalde --}}
             <div class="px-5 py-3 border-b border-trait flex items-center justify-between gap-3"
                  :class="styleDonald ? 'bg-white' : 'bg-[#F0F2F5]'">
                 <div class="flex items-center gap-3 min-w-0">
@@ -212,7 +212,7 @@
                         {{ $contactActif ? mb_strtoupper(mb_substr($contactActif['nom'], 0, 1)) : ($numeroActif !== '' ? mb_substr($numeroActif, -2) : 'WA') }}
                     </span>
                     <div class="min-w-0">
-                        <h2 class="text-base m-0 font-bold truncate">{{ $contactActif['nom'] ?? ($numeroActif !== '' ? $numeroActif : 'WhatsApp de Donald') }}</h2>
+                        <h2 class="text-base m-0 font-bold truncate">{{ $contactActif['nom'] ?? ($numeroActif !== '' ? $numeroActif : 'WhatsApp de Donalde') }}</h2>
                         <p class="aide m-0 text-xs">{{ $numeroActif !== '' ? $numeroActif : 'Cliquez sur + à gauche pour choisir ou créer un contact' }}</p>
                     </div>
                 </div>
@@ -222,7 +222,7 @@
                            class="accent-black w-3.5 h-3.5"
                            x-model="styleDonald"
                            @change="localStorage.setItem('donald_wa_style_donald', styleDonald ? '1' : '0')">
-                    <span>Style Donald</span>
+                    <span>Style Donalde</span>
                 </label>
             </div>
 

@@ -49,7 +49,7 @@ class MoteurClaude implements MoteurDonalde
             return $this->dialoguer($conversation, $message, $consigne, avecPieces: true);
         } catch (BadRequestException $exception) {
             // Un PDF protégé ou abîmé ferait échouer toute la discussion : repartir sans les fichiers.
-            Log::warning('Donald : requête refusée, nouvel essai sans les fichiers joints', ['message' => $exception->getMessage()]);
+            Log::warning('Donalde : requête refusée, nouvel essai sans les fichiers joints', ['message' => $exception->getMessage()]);
 
             return $this->dialoguer($conversation, $message, $consigne, avecPieces: false);
         }
@@ -136,7 +136,7 @@ class MoteurClaude implements MoteurDonalde
             }
 
             Mesure::noter('moteur', 'Réponse de Claude (erreur)', $debut ?? microtime(true), false);
-            Log::error('Donald : erreur de l\'API Claude', ['message' => $exception->getMessage()]);
+            Log::error('Donalde : erreur de l\'API Claude', ['message' => $exception->getMessage()]);
 
             return new Reponse(Phrases::MOTEUR_INJOIGNABLE, $actions);
         }
@@ -187,7 +187,7 @@ class MoteurClaude implements MoteurDonalde
             $historique[] = ['role' => 'user', 'content' => [['type' => 'text', 'text' => $message]]];
         }
 
-        // L'API commence par un message utilisateur ; un rituel, lui, est ouvert par Donald.
+        // L'API commence par un message utilisateur ; un rituel, lui, est ouvert par Donalde.
         if ($historique[0]['role'] !== 'user') {
             array_unshift($historique, ['role' => 'user', 'content' => '[Discussion ouverte par l’application]']);
         }

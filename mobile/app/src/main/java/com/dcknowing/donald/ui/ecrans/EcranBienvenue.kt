@@ -64,8 +64,8 @@ private val PoliceCalligraphiqueDonald = FontFamily(
 
 /**
  * Écran d'accueil animé Concept 2 (Champagne & Onde fluide) :
- * apparition calligraphique fluide de « Donald », puis lecture immédiate
- * de la vraie voix clonée embarquée (« Assistante Donald »).
+ * apparition calligraphique fluide de « Donalde », puis lecture immédiate
+ * de la vraie voix clonée embarquée (« Assistante Donalde »).
  */
 @Composable
 fun EcranBienvenue(visible: Boolean, surFin: () -> Unit) {
@@ -95,7 +95,7 @@ fun EcranBienvenue(visible: Boolean, surFin: () -> Unit) {
         }
     }
 
-    // Apparition calligraphique fluide (950 ms), puis lecture de « Assistante Donald », puis fermeture propre.
+    // Apparition calligraphique fluide (950 ms), puis lecture de « Assistante Donalde », puis fermeture propre.
     LaunchedEffect(visible) {
         if (!visible) return@LaunchedEffect
         progressionMot.snapTo(0f)
@@ -195,7 +195,7 @@ fun EcranBienvenue(visible: Boolean, surFin: () -> Unit) {
                         },
                 ) {
                     Text(
-                        text = "Donald",
+                        text = "Donalde",
                         style = TextStyle(
                             fontSize = 84.sp,
                             fontFamily = PoliceCalligraphiqueDonald,

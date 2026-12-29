@@ -9,7 +9,7 @@ use Modules\Integrations\Services\WhatsApp;
 
 /**
  * Canal de notification « whatsapp » : envoie au seul propriétaire, sur son
- * WhatsApp habituel, depuis le numéro API de Donald.
+ * WhatsApp habituel, depuis le numéro API de Donalde.
  *
  * La notification fournit toWhatsApp(): array{texte: string, titre: string, resume: string}.
  */

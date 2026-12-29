@@ -12,8 +12,8 @@ use Modules\Assistant\Services\Donald;
 use Throwable;
 
 /**
- * Parler à Donald depuis le mobile (texte ; la voix est transcrite sur l'appareil).
- * Donald propose : les actions sensibles restent à valider par l'utilisateur.
+ * Parler à Donalde depuis le mobile (texte ; la voix est transcrite sur l'appareil).
+ * Donalde propose : les actions sensibles restent à valider par l'utilisateur.
  */
 class AssistantController extends Controller
 {
@@ -49,7 +49,7 @@ class AssistantController extends Controller
         }
 
         try {
-            return response($synthese->synthetiser('Assistante Donald.'), 200, [
+            return response($synthese->synthetiser('Assistante Donalde.'), 200, [
                 'Content-Type' => 'audio/mpeg',
                 'Cache-Control' => 'public, max-age=3600',
             ]);

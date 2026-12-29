@@ -33,7 +33,7 @@ return new class extends Migration
         Schema::create('fichiers_travail', function (Blueprint $table) {
             $table->id();
             $table->foreignId('travail_id')->constrained('travaux')->cascadeOnDelete();
-            $table->string('sens', 10)->comment('entree (déposé) ou sortie (produit par Donald)');
+            $table->string('sens', 10)->comment('entree (déposé) ou sortie (produit par Donalde)');
             $table->string('nom');
             $table->string('chemin')->comment('Disque privé local');
             $table->string('mime', 150)->nullable();

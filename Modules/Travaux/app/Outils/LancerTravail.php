@@ -24,7 +24,7 @@ class LancerTravail implements OutilDonalde
 
     public function description(): string
     {
-        return 'Lance un travail de fond confié à Donald en mode agent : analyse de données volumineuses, recherche sur le web, rédaction d’un rapport ou d’un document complet produit en fichier (Word, Excel, PowerPoint, PDF, CSV, graphiques). À utiliser dès qu’une demande dépasse une simple réponse (plusieurs étapes, calculs, document à livrer). Le travail se poursuit en arrière-plan ; renvoie le lien où suivre l’avancement et télécharger les fichiers. Pour analyser des fichiers de l’utilisateur, invite-le à les déposer sur la page Travaux.';
+        return 'Lance un travail de fond confié à Donalde en mode agent : analyse de données volumineuses, recherche sur le web, rédaction d’un rapport ou d’un document complet produit en fichier (Word, Excel, PowerPoint, PDF, CSV, graphiques). À utiliser dès qu’une demande dépasse une simple réponse (plusieurs étapes, calculs, document à livrer). Le travail se poursuit en arrière-plan ; renvoie le lien où suivre l’avancement et télécharger les fichiers. Pour analyser des fichiers de l’utilisateur, invite-le à les déposer sur la page Travaux.';
     }
 
     public function schema(): array

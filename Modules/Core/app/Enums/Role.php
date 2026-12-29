@@ -4,7 +4,7 @@ namespace Modules\Core\Enums;
 
 /**
  * Rôles d'accès. Le super administrateur gère la plateforme (connexions,
- * utilisateurs, sécurité) ; le propriétaire (« administrateur », KEYMAN Constant) est l'utilisateur de Donald.
+ * utilisateurs, sécurité) ; le propriétaire (« administrateur », KEYMAN Constant) est l'utilisateur de Donalde.
  */
 enum Role: string
 {

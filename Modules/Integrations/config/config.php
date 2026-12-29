@@ -4,7 +4,7 @@ return [
     'name' => 'Integrations',
 
     /*
-    | WhatsApp Cloud API (Meta). Donald ne répond qu'au numéro du propriétaire :
+    | WhatsApp Cloud API (Meta). Donalde ne répond qu'au numéro du propriétaire :
     | elle n'écrit jamais d'elle-même à un tiers (cahier §1, règle de prudence).
     */
     'whatsapp' => [

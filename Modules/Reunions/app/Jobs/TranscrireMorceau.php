@@ -60,7 +60,7 @@ class TranscrireMorceau implements ShouldQueue
      */
     public function failed(?Throwable $exception): void
     {
-        Log::warning('Donald : morceau de réunion non transcrit', ['reunion' => $this->reunionId, 'sequence' => $this->sequence, 'message' => $exception?->getMessage()]);
+        Log::warning('Donalde : morceau de réunion non transcrit', ['reunion' => $this->reunionId, 'sequence' => $this->sequence, 'message' => $exception?->getMessage()]);
         $disque = Storage::disk('local');
         $archive = "reunions/{$this->reunionId}/enregistrements/".basename($this->chemin);
         if ($disque->exists($this->chemin) && ! $disque->exists($archive)) {

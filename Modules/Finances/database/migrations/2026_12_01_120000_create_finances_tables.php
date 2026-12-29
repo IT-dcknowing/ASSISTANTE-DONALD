@@ -31,7 +31,7 @@ return new class extends Migration
             $table->string('nature', 25)->default('operation')->comment('operation | financement_interne | financement_externe');
             $table->string('type_financement', 20)->nullable()->comment('apport | emprunt | tirage');
             $table->uuid('transfert')->nullable()->index()->comment('Relie les deux jambes d\'un transfert interne');
-            $table->boolean('valide')->default(true)->comment('Faux : proposé par Donald, en attente de validation');
+            $table->boolean('valide')->default(true)->comment('Faux : proposé par Donalde, en attente de validation');
             $table->text('note')->nullable();
             $table->timestamps();
         });
