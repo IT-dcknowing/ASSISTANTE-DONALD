@@ -161,7 +161,7 @@ class FichiersGoogle
         }
 
         return $this->appeler(fn (): Response => $this->requete($drive, 90)->withBody($contenu, $mime)
-            ->patch("https://www.googleapis.com/upload/drive/v3/files/{$id}?uploadType=media&supportsAllDrives=true&fields=id,md5Checksum"))->json('md5Checksum');
+            ->patch("https://www.googleapis.com/upload/drive/v3/files/{$id}?uploadType=media&supportsAllDrives=true&fields=id,md5Checksum"), ecriture: true)->json('md5Checksum');
     }
 
     public function empreinte(DriveGoogle $drive, string $id): ?string
@@ -203,7 +203,7 @@ class FichiersGoogle
             ]];
         }
 
-        $this->appeler(fn (): Response => $this->requete($drive, 60)->post(self::SHEETS.$id.':batchUpdate', ['requests' => $demandes]));
+        $this->appeler(fn (): Response => $this->requete($drive, 60)->post(self::SHEETS.$id.':batchUpdate', ['requests' => $demandes]), ecriture: true);
     }
 
     /**
@@ -266,12 +266,14 @@ class FichiersGoogle
     /**
      * @param  Closure(): Response  $requete
      */
-    private function appeler(Closure $requete): Response
+    private function appeler(Closure $requete, bool $ecriture = false): Response
     {
         try {
             $reponse = $requete();
         } catch (ConnectionException) {
-            throw new RemplissageImpossible('Google ne répond pas pour le moment. Réessayez dans quelques minutes.');
+            throw new RemplissageImpossible($ecriture
+                ? 'Google n’a pas répondu à temps : l’écriture a pu passer ou non. Ouvrez le fichier pour vérifier avant de me redemander.'
+                : 'Google ne répond pas pour le moment. Réessayez dans quelques minutes.');
         }
         if ($reponse->successful()) {
             return $reponse;

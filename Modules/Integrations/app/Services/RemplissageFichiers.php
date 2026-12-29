@@ -13,6 +13,7 @@ use Modules\Integrations\Exceptions\RemplissageImpossible;
 use Modules\Integrations\Models\Remplissage;
 use Modules\Integrations\Support\ClasseurXlsx;
 use RuntimeException;
+use Throwable;
 
 /**
  * Remplit un classeur en trois temps : lire et préparer (rien n'est touché),
@@ -76,9 +77,9 @@ class RemplissageFichiers
                 'drive' => $this->appliquerDrive($remplissage),
                 default => $this->appliquerSheet($remplissage),
             };
-        } catch (RuntimeException $exception) {
+        } catch (Throwable $exception) {
             $remplissage->update(['statut' => 'propose']);
-            throw $exception instanceof RemplissageImpossible ? $exception : new RemplissageImpossible($exception->getMessage());
+            throw $exception instanceof RemplissageImpossible || ! $exception instanceof RuntimeException ? $exception : new RemplissageImpossible($exception->getMessage());
         }
 
         $remplissage->update($champs + ['statut' => 'fait', 'fait_le' => now()]);
