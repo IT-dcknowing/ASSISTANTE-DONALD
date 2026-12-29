@@ -89,6 +89,14 @@ class ContexteOutils
     }
 
     /**
+     * L'auteur du message en cours a-t-il lui-même écrit qu'il veut supprimer quelque chose ?
+     */
+    public function auteurDemandeSuppression(): bool
+    {
+        return $this->messageUtilisateurId !== null && $this->auteur !== null && (new OrdreProprietaire($this->ordre))->demandeSuppression();
+    }
+
+    /**
      * Ordre écrit par le propriétaire dans la discussion en cours, ou null si la
      * demande vient d'ailleurs (autre compte, agent de fond, rituel, contenu reçu).
      */

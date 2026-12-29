@@ -2,21 +2,42 @@
 
 namespace Modules\Assistant\Models;
 
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Modules\Core\Enums\Role;
 
 /**
  * @property int $id
  * @property ?string $titre
  * @property string $canal
+ * @property ?int $user_id Compte qui a ouvert la discussion (vide : ancienne discussion ou rituel)
+ * @property ?string $conteneur Espace d'analyse de la discussion chez Anthropic
  */
 class Conversation extends Model
 {
     protected $table = 'conversations';
 
-    protected $fillable = ['titre', 'canal'];
+    protected $fillable = ['titre', 'canal', 'user_id'];
+
+    protected $hidden = ['conteneur'];
 
     protected $attributes = ['canal' => 'application'];
+
+    /**
+     * Discussions ouvertes à ce compte : toutes pour le propriétaire de Donalde, les siennes pour les autres.
+     *
+     * @param  Builder<Conversation>  $requete
+     */
+    public function scopeVisiblesPar(Builder $requete, User $utilisateur): void
+    {
+        if ($utilisateur->role === Role::Proprietaire && $utilisateur->actif) {
+            return;
+        }
+
+        $requete->where('user_id', $utilisateur->id);
+    }
 
     /**
      * @return HasMany<Message, $this>

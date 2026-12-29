@@ -5,6 +5,8 @@ namespace Modules\Mobile\Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Modules\Assistant\Models\Conversation;
+use Modules\Core\Enums\Role;
 use Modules\Core\Support\Totp;
 use Modules\Mobile\Models\JetonMobile;
 use Modules\Taches\Models\Tache;
@@ -160,5 +162,16 @@ class ApiMobileTest extends TestCase
         }
 
         $this->assertSame(5, JetonMobile::query()->where('user_id', $utilisateur->id)->count());
+    }
+
+    public function test_un_compte_n_ecrit_pas_dans_la_discussion_d_un_autre(): void
+    {
+        $privee = Conversation::query()->create(['titre' => 'Privée']);
+        $collaborateur = $this->utilisateur();
+        $collaborateur->forceFill(['role' => Role::Collaborateur])->save();
+
+        $this->postJson(route('api.v1.donalde'), ['texte' => 'Que dit le fichier ?', 'conversation_id' => $privee->id], $this->entetes($collaborateur))->assertNotFound();
+
+        $this->assertSame(0, $privee->messages()->count());
     }
 }

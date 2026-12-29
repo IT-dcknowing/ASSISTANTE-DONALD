@@ -95,7 +95,9 @@ class MoteurClaudeTest extends TestCase
             ],
         ], ['Accept' => 'application/json'])->assertOk();
 
-        [$document, $image, $texte] = $this->requetes[0]['messages'][0]['content'];
+        $contenu = $this->requetes[0]['messages'][0]['content'];
+        [$document, $image] = $contenu;
+        $texte = end($contenu);
         $this->assertSame('document', $document['type']);
         $this->assertSame('application/pdf', $document['source']['media_type']);
         $this->assertSame($pdf, base64_decode($document['source']['data']));
@@ -103,7 +105,7 @@ class MoteurClaudeTest extends TestCase
         $this->assertSame('image', $image['type']);
         $this->assertSame([2000, 1000], array_slice((array) getimagesizefromstring(base64_decode($image['source']['data'])), 0, 2));
         $this->assertStringContainsString('Que dit ce contrat ?', $texte['text']);
-        $this->assertStringNotContainsString('pieces-jointes', $texte['text']);
+        $this->assertStringNotContainsString('pieces-jointes', (string) json_encode(array_slice($contenu, 2)));
 
         // Le fichier reste lisible pour la question suivante.
         $this->postJson(route('assistant.envoyer'), ['message' => 'Et la durée ?', 'conversation' => Conversation::query()->value('id')])->assertOk();
