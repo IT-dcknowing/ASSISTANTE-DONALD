@@ -23,7 +23,7 @@
         default => 'Écrits par des personnes',
     };
     $total = $courriels->total();
-    $enCours = $reprise['commencee'] && (! $reprise['terminee'] || $reprise['a_expliquer'] > 0);
+    $enCours = $reprise['commencee'] && (! $reprise['terminee'] || $reprise['a_lire'] > 0);
 @endphp
 <x-core::layouts.app titre="Mail">
     <div x-data="{ fiche: null, categorie: '', domaine: false, classer(fiche) { this.fiche = fiche; this.categorie = fiche.categorie; this.domaine = fiche.large; }, choisir(valeur) { this.categorie = valeur; if (this.fiche.domaine) this.domaine = this.fiche.robot || (valeur === 'client' && this.fiche.client_large); } }" @keydown.escape.window="fiche = null">
@@ -33,7 +33,8 @@
             <h1 class="text-3xl">Vos mails</h1>
             <p class="aide mt-1.5">Lus toutes les 10 minutes, jamais modifiés dans votre vraie boîte.@if($derniere) Dernière lecture {{ \Illuminate\Support\Carbon::parse($derniere)->diffForHumans() }}.@endif</p>
         </div>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
+            @if($anciens?->vu_le)<a href="{{ route('courriels.anciens') }}" class="btn btn-blanc btn-sm"><x-core::icone nom="mail" taille="15" /> Anciens mails</a>@endif
             @if(Route::has('bilans.index'))<a href="{{ route('bilans.index') }}" class="btn btn-blanc btn-sm"><x-core::icone nom="rapports" taille="15" /> Bilan du mois</a>@endif
             @if($configuree)
                 <form method="POST" action="{{ route('courriels.relever') }}">@csrf<button class="btn btn-or btn-sm"><x-core::icone nom="report" taille="15" /> Lire maintenant</button></form>
@@ -48,14 +49,14 @@
         </div>
     @endunless
     @if($configuree && ! $moteur)
-        <p class="aide mb-4">Configuration pas terminée : sans la clé Claude, les mails sont rangés mais pas encore expliqués.</p>
+        <p class="aide mb-4">Configuration pas terminée : sans la clé Claude, les mails sont rangés mais pas encore lus par Donalde.</p>
     @endif
 
     @if($enCours)
         <section class="carte p-4 md:p-5 mb-5" aria-label="Relecture en cours">
             <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <p class="font-bold m-0">{{ $reprise['terminee'] ? 'J’explique vos anciens mails' : 'Je relis vos mails depuis le '.$reprise['depuis']->isoFormat('Do MMMM') }}</p>
-                <p class="aide m-0">{{ $reprise['lus'] }} relus sur {{ $reprise['total'] }}@if($reprise['a_expliquer']) · {{ $reprise['a_expliquer'] }} à expliquer @endif</p>
+                <p class="font-bold m-0">{{ $reprise['terminee'] ? 'Je prépare le résumé de vos anciens mails' : 'Je relis vos mails depuis le '.$reprise['depuis']->isoFormat('Do MMMM') }}</p>
+                <p class="aide m-0">{{ $reprise['lus'] }} relus sur {{ $reprise['total'] }}@if($reprise['a_lire']) · {{ $reprise['a_lire'] }} à résumer @endif</p>
             </div>
             <div class="barre or mt-2.5"><i style="width: {{ $reprise['total'] > 0 ? round($reprise['lus'] * 100 / $reprise['total']) : 0 }}%"></i></div>
             @if($reprise['boites']->count() > 1)
@@ -68,6 +69,11 @@
                 </details>
             @endif
         </section>
+    @elseif($anciens && $anciens->vu_le === null)
+        <a href="{{ route('courriels.anciens') }}" class="carte p-4 md:p-5 mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-black no-underline !bg-or">
+            <span class="flex-1 min-w-[220px]"><b class="block">Le résumé de vos anciens mails est prêt</b><span class="text-sm">{{ ucfirst($anciens->periodeEnClair()) }}, toutes boîtes réunies.</span></span>
+            <span class="btn btn-noir btn-sm">Ouvrir le résumé</span>
+        </a>
     @endif
 
     {{-- Une seule ligne d'outils : chercher, choisir la boîte, choisir la période. --}}

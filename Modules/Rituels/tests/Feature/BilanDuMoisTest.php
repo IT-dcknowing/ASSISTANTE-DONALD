@@ -217,7 +217,7 @@ class BilanDuMoisTest extends TestCase
         $this->artisan('donalde:bilan')->assertSuccessful();
         $bilan = Bilan::query()->sole();
         $this->assertSame([Bilan::FIN_DE_MOIS, '2026-12'], [$bilan->origine, $bilan->mois]);
-        $this->assertSame('Un mail de ce mois n’est pas encore expliqué : il est compté, sans être classé.', BilanDuMois::reserve($bilan->contenu));
+        $this->assertSame('Un mail de ce mois n’est pas encore lu par Donalde : il est compté, sans être classé.', BilanDuMois::reserve($bilan->contenu));
         $this->assertNull($ancien->fresh()->analyse_le);
 
         $points = app(Veilles::class)->points('bilans');

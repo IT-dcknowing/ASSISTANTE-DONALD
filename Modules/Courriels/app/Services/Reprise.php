@@ -7,8 +7,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
-use Modules\Core\Http\Controllers\ReglagesController;
-use Modules\Core\Models\Setting;
 use Modules\Courriels\Contracts\BoiteAvecHistorique;
 use Modules\Courriels\Models\BoiteMailConfig;
 use Modules\Courriels\Models\CopieCourriel;
@@ -28,6 +26,8 @@ class Reprise
 {
     private const ESSAIS_MAX = 3;
 
+    private const HEURES_SANS_AVANCER = 2;
+
     public function __construct(private Releve $releve) {}
 
     /**
@@ -39,13 +39,11 @@ class Reprise
     }
 
     /**
-     * Anciens messages que Donalde peut encore faire expliquer aujourd'hui.
+     * Garde-fou : anciens messages que Donalde peut encore lire aujourd'hui.
      */
-    public static function resteAExpliquerAujourdhui(): int
+    public static function resteALireAujourdhui(): int
     {
-        $plafond = (int) Setting::lire('courriels.reprise_par_jour', ReglagesController::definitions()['courriels.reprise_par_jour']['defaut']);
-
-        return max(0, $plafond - Courriel::query()->where('ancien', true)->whereNotNull('resume')->where('analyse_le', '>=', today())->count());
+        return max(0, (int) config('courriels.reprise.par_jour', 1000) - Courriel::query()->where('ancien', true)->whereNotNull('resume')->where('analyse_le', '>=', today())->count());
     }
 
     /**
@@ -136,7 +134,7 @@ class Reprise
                 if ($envoyes) {
                     CourrielEnvoye::query()->firstOrCreate(['dossier' => $cle, 'uid' => $message['uid']], MessageMime::analyserEnvoye($message['brut']));
                 } else {
-                    $ranges += (int) $this->releve->ranger(['uid' => $message['uid'], 'brut' => $message['brut']], $cle, $config);
+                    $ranges += (int) $this->releve->ranger(['uid' => $message['uid'], 'brut' => $message['brut']], $cle, $config, avant: now());
                 }
             }
             $lus[$message['uid']] = true;
@@ -189,7 +187,7 @@ class Reprise
     /**
      * Avancement pour l'écran, le bilan et Donalde.
      *
-     * @return array{commencee: bool, terminee: bool, depuis: ?Carbon, total: int, lus: int, a_expliquer: int, sautes: int, boites: Collection<int, array{nom: string, depuis: Carbon, total: int, lus: int, terminee: bool}>}
+     * @return array{commencee: bool, terminee: bool, depuis: ?Carbon, total: int, lus: int, a_lire: int, sautes: int, boites: Collection<int, array{nom: string, depuis: Carbon, total: int, lus: int, terminee: bool}>}
      */
     public function etat(): array
     {
@@ -203,13 +201,24 @@ class Reprise
             'depuis' => $reprises->min('depuis'),
             'total' => $reprises->sum('total'),
             'lus' => $reprises->sum(fn (RepriseCourriels $r): int => $r->total - $r->restants),
-            'a_expliquer' => self::aExpliquer()->count(),
+            'a_lire' => self::aLire()->count(),
             'sautes' => $reprises->sum('sautes'),
             'boites' => $reprises->map(fn (RepriseCourriels $r): array => [
                 'nom' => (string) ($noms[$r->boite_mail_id] ?? 'Boîte principale'),
                 'depuis' => $r->depuis, 'total' => $r->total, 'lus' => $r->total - $r->restants, 'terminee' => $r->terminee_le !== null,
             ])->values(),
         ];
+    }
+
+    /**
+     * La relecture avance-t-elle encore ? Une boîte bloquée depuis des heures ne retient pas les autres.
+     */
+    public function avanceEncore(): bool
+    {
+        $etat = $this->etat();
+
+        return $etat['commencee'] && ! $etat['terminee']
+            && RepriseCourriels::query()->where('updated_at', '>', now()->subHours(self::HEURES_SANS_AVANCER))->exists();
     }
 
     /**
@@ -225,7 +234,7 @@ class Reprise
     /**
      * Anciens messages rangés, pas encore lus par Donalde.
      */
-    public static function aExpliquer(): Builder
+    public static function aLire(): Builder
     {
         return Courriel::query()->where('ancien', true)->whereNull('analyse_le')->where('analyse_essais', '<', Tri::ESSAIS_MAX);
     }

@@ -8,6 +8,7 @@ use Modules\Core\Services\Suivi;
 use Modules\Courriels\Contracts\BoiteMail;
 use Modules\Courriels\Models\BoiteMailConfig;
 use Modules\Courriels\Models\CourrielEnvoye;
+use Modules\Courriels\Services\AnciensCourriels;
 use Modules\Courriels\Services\Classement;
 use Modules\Courriels\Services\Releve;
 use Modules\Courriels\Services\Reponses;
@@ -26,7 +27,7 @@ class ReleverCourriels extends Command
 
     protected $description = 'Relève les nouveaux courriels du propriétaire et les fait classer et résumer par Donalde';
 
-    public function handle(BoiteMail $boite, Releve $releve, Tri $tri, Reponses $reponses, Suivi $suivi, Reprise $reprise, Classement $classement): int
+    public function handle(BoiteMail $boite, Releve $releve, Tri $tri, Reponses $reponses, Suivi $suivi, Reprise $reprise, Classement $classement, AnciensCourriels $anciens): int
     {
         if (! $boite->estConfiguree() && ! BoiteMailConfig::query()->where('actif', true)->exists()) {
             $this->warn('Boîte mail non configurée : renseignez « Boîte mail » dans la console d’administration ou dans Mail > Boîtes.');
@@ -56,11 +57,15 @@ class ReleverCourriels extends Command
         }
         $classement->mettreAJour();
         if (! $this->option('sans-resume')) {
-            // Ce qui a déjà reçu une réponse est noté avant d'expliquer la suite.
-            $this->info($analyses + $tri->trierAnciens(max(0, Tri::PAR_PASSAGE - $analyses)).' courriel(s) analysé(s).');
+            $lus = $tri->lireAnciens(tousLa: ! $reprise->avanceEncore());
+            $this->info("{$analyses} courriel(s) analysé(s)".($lus > 0 ? ", {$lus} ancien(s) lu(s) par groupes" : '').'.');
         }
 
         $reponses->rapprocher();
+        // Après le rapprochement : le résumé sait à quoi il a déjà été répondu.
+        if (! $this->option('sans-resume') && $anciens->resumer() !== null) {
+            $this->info('Résumé des anciens courriels écrit.');
+        }
         $suivi->signaler();
         CourrielEnvoye::query()->where('envoye_le', '<', now()->subDays(90))->delete();
 

@@ -62,6 +62,7 @@ final class Gestes
 
         // Courriels, messages, envois
         'lire_courriels' => 'Je parcours les courriels',
+        'resume_anciens_courriels' => 'Je relis le résumé de vos anciens mails',
         'lire_contenu_courriel' => 'Je lis le courriel',
         'traiter_courriel' => 'Je mets à jour le suivi du courriel',
         'traiter_proposition_courriel' => 'Je traite la proposition tirée du courriel',

@@ -332,8 +332,8 @@ class BilanDuMois
     {
         return match (true) {
             $c['releve_en_cours'] => 'Je relis encore les anciens mails : ce bilan se complétera.',
-            $c['a_expliquer'] > 1 => "{$c['a_expliquer']} mails de ce mois ne sont pas encore expliqués : ils sont comptés, sans être classés.",
-            $c['a_expliquer'] === 1 => 'Un mail de ce mois n’est pas encore expliqué : il est compté, sans être classé.',
+            $c['a_expliquer'] > 1 => "{$c['a_expliquer']} mails de ce mois ne sont pas encore lus par Donalde : ils sont comptés, sans être classés.",
+            $c['a_expliquer'] === 1 => 'Un mail de ce mois n’est pas encore lu par Donalde : il est compté, sans être classé.',
             default => null,
         };
     }

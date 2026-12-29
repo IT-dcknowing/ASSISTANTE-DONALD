@@ -37,8 +37,8 @@
                 </section>
             @endif
 
-            @if($courriel->analyse_le && ! empty($courriel->pieces_jointes) && $courriel->documents_lus === 0)
-                <form method="POST" action="{{ route('courriels.documents', $courriel) }}">@csrf<button class="btn btn-blanc btn-sm"><x-core::icone nom="donalde" taille="15" /> Lire les documents joints</button></form>
+            @if($courriel->analyse_le && ($courriel->explication === null || (! empty($courriel->pieces_jointes) && $courriel->documents_lus === 0)))
+                <form method="POST" action="{{ route('courriels.documents', $courriel) }}">@csrf<button class="btn btn-blanc btn-sm"><x-core::icone nom="donalde" taille="15" /> {{ match (true) { $courriel->explication !== null => 'Lire les documents joints', empty($courriel->pieces_jointes) => 'Expliquer ce mail', default => 'Expliquer ce mail et ses documents' } }}</button></form>
             @endif
 
             @foreach($courriel->propositions->where('statut', \Modules\Courriels\Enums\StatutProposition::Proposee) as $proposition)

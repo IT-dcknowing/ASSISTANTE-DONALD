@@ -8,6 +8,7 @@ use Modules\Courriels\Http\Controllers\MicrosoftOAuthController;
 
 Route::middleware(['auth', 'can:lire-courriels'])->prefix('courriels')->name('courriels.')->group(function () {
     Route::get('/', [CourrielsController::class, 'index'])->name('index');
+    Route::get('/anciens', [CourrielsController::class, 'anciens'])->name('anciens');
     Route::get('/{courriel}', [CourrielsController::class, 'show'])->whereNumber('courriel')->name('show');
     Route::post('/{courriel}/suivi', [CourrielsController::class, 'suivre'])->whereNumber('courriel')->name('suivi');
     Route::post('/{courriel}/documents', [CourrielsController::class, 'lireDocuments'])->whereNumber('courriel')->middleware('throttle:10,1')->name('documents');

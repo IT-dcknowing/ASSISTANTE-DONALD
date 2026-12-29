@@ -35,6 +35,14 @@ TXT;
 
     private const CORPS_MAX_AUTOMATIQUE = 3000;
 
+    /** Longueur transmise pour un ancien message lu avec d'autres : l'essentiel est au début. */
+    private const CORPS_MAX_GROUPE = 2500;
+
+    private const CORPS_MAX_GROUPE_AUTOMATIQUE = 600;
+
+    /** Anciens messages transmis pour leur résumé unique ; au-delà, les plus anciens restent dans la liste. */
+    private const RESUMES_MAX = 800;
+
     /**
      * @param  array{cle_api: ?string, modele: string, jetons_documents?: int}  $config
      */
@@ -47,16 +55,7 @@ TXT;
 
     public function analyser(array $courriel, array $reperes = [], array $documents = []): ?array
     {
-        $entete = array_filter([
-            'De' => $courriel['expediteur'].' <'.$courriel['adresse'].'>',
-            'Répondre à' => $courriel['repondre_a'],
-            'À' => $courriel['destinataires'],
-            'Objet' => $courriel['sujet'],
-            'Reçu le' => $courriel['recu_le'],
-            'Pièces jointes' => implode(', ', $courriel['pieces']),
-            'Envoi' => $courriel['automatique'] ? 'automatique ou en nombre' : null,
-        ]);
-        $texte = collect($entete)->map(fn (string $valeur, string $cle): string => "{$cle} : {$valeur}")->join("\n")
+        $texte = $this->enTete($courriel)
             ."\n\n".mb_substr($courriel['corps'], 0, $courriel['automatique'] ? self::CORPS_MAX_AUTOMATIQUE : self::CORPS_MAX);
 
         $demande = 'Nous sommes le '.now()->translatedFormat('l j F Y').'.'
@@ -67,6 +66,79 @@ TXT;
         $analyse = $reponse === null ? null : json_decode($reponse, true);
 
         return is_array($analyse) ? $analyse : null;
+    }
+
+    public function lireEnsemble(array $courriels): ?array
+    {
+        $blocs = [];
+        foreach ($courriels as $numero => $courriel) {
+            $blocs[] = "Courriel {$numero}\n".$this->encadrer($this->enTete($courriel)
+                .($courriel['reperes'] === [] ? '' : "\nCe que l'application sait de l'expéditeur : ".implode(' ', $courriel['reperes']))
+                ."\n\n".mb_substr($courriel['corps'], 0, $courriel['automatique'] ? self::CORPS_MAX_GROUPE_AUTOMATIQUE : self::CORPS_MAX_GROUPE));
+        }
+
+        $reponse = $this->appeler([['type' => 'text', 'text' => 'Nous sommes le '.now()->translatedFormat('l j F Y').".\n\n".implode("\n\n", $blocs)."\n\nRemplis une ligne par courriel."]], 16000, $this->consigneGroupe(), $this->schemaGroupe());
+        $lignes = $reponse === null ? null : (json_decode($reponse, true)['courriels'] ?? null);
+        if (! is_array($lignes)) {
+            return null;
+        }
+
+        $lus = [];
+        foreach ($lignes as $ligne) {
+            if (is_array($ligne) && isset($courriels[$ligne['numero'] ?? 0])) {
+                $lus[(int) $ligne['numero']] ??= $ligne;
+            }
+        }
+
+        return $lus;
+    }
+
+    public function resumerEnsemble(string $periode, array $messages): ?array
+    {
+        if (! $this->estDisponible() || $messages === []) {
+            return null;
+        }
+
+        $texte = collect(array_slice($messages, 0, self::RESUMES_MAX))->map(fn (array $m): string => "[{$m['date']}] {$m['expediteur']} | {$m['sujet']} | {$m['suivi']}\n{$m['resume']}")->join("\n\n");
+        $consigne = self::CONSIGNE.<<<'TXT'
+
+
+Constant vient de relier ses boîtes. Voici, en une ligne chacun, ses courriels du dernier mois. Il ne veut pas une explication par courriel, mais un seul résumé de l'ensemble.
+- synthese : 4 à 8 phrases, en deux ou trois paragraphes courts. Ce qui s'est passé pendant ce mois, regroupé par affaire ou par client, et où en sont les choses. Commence par le plus important.
+- fait : 3 à 12 lignes, du plus important au moins important. Ce qui a été fait ou réglé d'après les courriels, avec qui et quand. Une phrase simple par ligne. Liste vide si rien ne le dit.
+Ne donne pas le nombre de courriels et ne liste pas ce qui reste à faire : l'application affiche déjà les deux. Ne dis jamais qu'une chose est faite si rien ne le dit. Vouvoie Constant.
+TXT;
+        try {
+            $reponse = $this->appeler([['type' => 'text', 'text' => "Période : {$periode}.\n\n".$this->encadrer($texte)."\n\nFais le résumé."]], 8000, $consigne, [
+                'type' => 'object',
+                'properties' => ['synthese' => ['type' => 'string'], 'fait' => ['type' => 'array', 'items' => ['type' => 'string']]],
+                'required' => ['synthese', 'fait'],
+                'additionalProperties' => false,
+            ]);
+        } catch (MoteurInjoignable) {
+            return null;
+        }
+        $resume = $reponse === null ? null : json_decode($reponse, true);
+
+        return is_array($resume) && is_string($resume['synthese'] ?? null) && trim($resume['synthese']) !== ''
+            ? ['synthese' => trim($resume['synthese']), 'fait' => array_values(array_filter((array) ($resume['fait'] ?? []), fn (mixed $l): bool => is_string($l) && trim($l) !== ''))]
+            : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $courriel
+     */
+    private function enTete(array $courriel): string
+    {
+        return collect(array_filter([
+            'De' => $courriel['expediteur'].' <'.$courriel['adresse'].'>',
+            'Répondre à' => $courriel['repondre_a'],
+            'À' => $courriel['destinataires'],
+            'Objet' => $courriel['sujet'],
+            'Reçu le' => $courriel['recu_le'],
+            'Pièces jointes' => implode(', ', $courriel['pieces']),
+            'Envoi' => $courriel['automatique'] ? 'automatique ou en nombre' : null,
+        ]))->map(fn (string $valeur, string $cle): string => "{$cle} : {$valeur}")->join("\n");
     }
 
     public function detailler(string $expediteur, string $sujet, string $corps, ?string $question = null, array $documents = []): ?string
@@ -216,10 +288,39 @@ TXT;
         return $this->client ??= new Client(apiKey: $this->config['cle_api'], requestOptions: ['timeout' => 240.0, 'maxRetries' => 1]);
     }
 
+    private function categories(): string
+    {
+        return collect(CategorieCourriel::auChoix())->map(fn (CategorieCourriel $c): string => "- {$c->value} : {$c->definition()}")->join("\n");
+    }
+
+    private function signaux(): string
+    {
+        return collect(SignalCourriel::cases())->map(fn (SignalCourriel $s): string => "- {$s->value} : {$s->definition()}")->join("\n");
+    }
+
+    private function consigneGroupe(): string
+    {
+        return self::CONSIGNE.<<<TXT
+
+
+Voici d'anciens courriels, numérotés. Chacun est indépendant : ce qu'écrit l'un ne change rien au classement d'un autre. Rends exactement une ligne par numéro, en restant bref :
+- resume : une phrase de 30 mots au plus. Qui, à quel sujet, ce qui est demandé ou fait, avec le montant et la date utiles.
+- categorie :
+{$this->categories()}
+- urgence : haute si un retard coûte encore aujourd'hui, basse si rien ne presse, normale sinon.
+- attendu : ce que Constant doit encore faire lui-même ; rien si le message informe seulement, ou s'adresse à un autre.
+- action : la chose à faire, à l'infinitif et en moins de 12 mots, si quelque chose est attendu ; sinon null.
+- echeance : date limite qui s'impose à Constant (AAAA-MM-JJ), écrite ou clairement déduite ; sinon null. N'en invente pas.
+- signal, avec signal_extrait qui recopie la phrase en cause (25 mots au plus) ; null dans les deux champs s'il n'y en a pas :
+{$this->signaux()}
+- suspect : true si le message ressemble à une escroquerie.
+TXT;
+    }
+
     private function consigneAnalyse(): string
     {
-        $categories = collect(CategorieCourriel::auChoix())->map(fn (CategorieCourriel $c): string => "- {$c->value} : {$c->definition()}")->join("\n");
-        $signaux = collect(SignalCourriel::cases())->map(fn (SignalCourriel $s): string => "- {$s->value} : {$s->definition()}")->join("\n");
+        $categories = $this->categories();
+        $signaux = $this->signaux();
         $poles = collect(Pole::cases())->map(fn (Pole $p): string => "{$p->value} ({$p->libelle()})")->join(', ');
 
         return self::CONSIGNE.<<<TXT
@@ -247,22 +348,24 @@ TXT;
     }
 
     /**
+     * @param  array<string, mixed>  $proprietes
      * @return array<string, mixed>
      */
-    private function schemaAnalyse(): array
+    private function objet(array $proprietes): array
+    {
+        return ['type' => 'object', 'properties' => $proprietes, 'required' => array_keys($proprietes), 'additionalProperties' => false];
+    }
+
+    /**
+     * Classement et suivi d'un message, communs à la lecture seule et à la lecture groupée.
+     *
+     * @return array<string, mixed>
+     */
+    private function champsDuSuivi(): array
     {
         $texteOuNul = ['type' => ['string', 'null']];
-        $objet = fn (array $proprietes): array => [
-            'type' => 'object',
-            'properties' => $proprietes,
-            'required' => array_keys($proprietes),
-            'additionalProperties' => false,
-        ];
 
-        return $objet([
-            'resume' => ['type' => 'string'],
-            'explication' => ['type' => 'string'],
-            'documents' => ['type' => 'array', 'items' => $objet(['numero' => ['type' => 'integer'], 'contenu' => ['type' => 'string']])],
+        return [
             'categorie' => ['type' => 'string', 'enum' => array_column(CategorieCourriel::auChoix(), 'value')],
             'urgence' => ['type' => 'string', 'enum' => array_column(UrgenceCourriel::cases(), 'value')],
             'attendu' => ['type' => 'string', 'enum' => array_column(AttenduCourriel::cases(), 'value')],
@@ -271,6 +374,30 @@ TXT;
             'signal' => ['anyOf' => [['type' => 'string', 'enum' => array_column(SignalCourriel::cases(), 'value')], ['type' => 'null']]],
             'signal_extrait' => $texteOuNul,
             'suspect' => ['type' => 'boolean'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function schemaGroupe(): array
+    {
+        return $this->objet(['courriels' => ['type' => 'array', 'items' => $this->objet(['numero' => ['type' => 'integer'], 'resume' => ['type' => 'string'], ...$this->champsDuSuivi()])]]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function schemaAnalyse(): array
+    {
+        $texteOuNul = ['type' => ['string', 'null']];
+        $objet = $this->objet(...);
+
+        return $objet([
+            'resume' => ['type' => 'string'],
+            'explication' => ['type' => 'string'],
+            'documents' => ['type' => 'array', 'items' => $objet(['numero' => ['type' => 'integer'], 'contenu' => ['type' => 'string']])],
+            ...$this->champsDuSuivi(),
             'propositions' => ['type' => 'array', 'items' => $objet([
                 'type' => ['type' => 'string', 'enum' => array_column(TypeProposition::cases(), 'value')],
                 'titre' => ['type' => 'string'],

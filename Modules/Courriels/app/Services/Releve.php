@@ -2,6 +2,7 @@
 
 namespace Modules\Courriels\Services;
 
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -182,9 +183,11 @@ class Releve
             (int) config('courriels.releve.maximum', 100),
         );
 
+        // Première lecture d'une boîte : ce qu'elle contient déjà fait partie des anciens messages, résumés ensemble.
+        $avant = $dernierUid > 0 ? null : ($boiteConfig?->connectee_le ?? now());
         $nouveaux = 0;
         foreach ($messages as $message) {
-            $nouveaux += $this->ranger($message, $dossier, $boiteConfig) ? 1 : 0;
+            $nouveaux += $this->ranger($message, $dossier, $boiteConfig, $avant) ? 1 : 0;
             // Un doublon n'est pas rangé, mais il est vu : la relève suivante repart après lui.
             $boiteConfig?->forceFill(['dernier_uid' => max((int) $boiteConfig->dernier_uid, $message['uid'])])->saveQuietly();
         }
@@ -194,9 +197,10 @@ class Releve
 
     /**
      * @param  array{uid: int, brut: string}  $message
+     * @param  ?Carbon  $avant  reçu avant ce moment, un message est un ancien message
      * @return bool vrai si un nouveau courriel a été rangé
      */
-    public function ranger(array $message, string $dossier, ?BoiteMailConfig $boiteConfig): bool
+    public function ranger(array $message, string $dossier, ?BoiteMailConfig $boiteConfig, ?Carbon $avant = null): bool
     {
         if (Courriel::query()->where('dossier', $dossier)->where('uid', $message['uid'])->exists()) {
             return false;
@@ -224,7 +228,7 @@ class Releve
                 ...$donnees,
                 ...$place,
                 'recu_le' => $recuLe = $donnees['recu_le'] ?? now(),
-                'ancien' => $recuLe->lt(today()->subDays((int) config('courriels.analyse.jours', 7))),
+                'ancien' => $recuLe->lt($avant ?? today()->subDays((int) config('courriels.analyse.jours', 7))),
                 'extrait' => Str::limit((string) preg_replace('/\s+/u', ' ', $donnees['corps']), 290),
             ]);
         } catch (Throwable $exception) {

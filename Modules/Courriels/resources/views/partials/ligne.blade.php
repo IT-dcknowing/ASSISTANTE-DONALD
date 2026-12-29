@@ -25,7 +25,7 @@
         @if($courriel->signal || $courriel->suspect || $ouvert || $courriel->suivi !== \Modules\Courriels\Enums\SuiviCourriel::Aucun || $pieces || $courriel->analyse_le === null)
             <div class="flex flex-wrap items-center gap-1.5 mt-2">
                 @include('courriels::partials.etiquettes', ['sansCategorie' => true])
-                @if($courriel->analyse_le === null)<span class="badge b-neutre">Pas encore expliqué</span>@endif
+                @if($courriel->analyse_le === null)<span class="badge b-neutre">{{ $courriel->ancien ? 'Pas encore résumé' : 'Pas encore expliqué' }}</span>@endif
                 @if($pieces)<span class="aide inline-flex items-center gap-1 whitespace-nowrap"><x-core::icone nom="trombone" taille="14" /> {{ $pieces }} document{{ $pieces > 1 ? 's' : '' }}</span>@endif
             </div>
         @endif

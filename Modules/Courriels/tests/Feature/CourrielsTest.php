@@ -76,6 +76,16 @@ class CourrielsTest extends TestCase
                 return null;
             }
 
+            public function lireEnsemble(array $courriels): ?array
+            {
+                return null;
+            }
+
+            public function resumerEnsemble(string $periode, array $messages): ?array
+            {
+                return null;
+            }
+
             public function synthetiser(string $expediteur, array $messages): ?string
             {
                 return "Synthèse de {$expediteur} : ".count($messages).' message(s).';
@@ -101,11 +111,14 @@ class CourrielsTest extends TestCase
             ['uid' => 42, 'brut' => $this->brut('Banque <banque@exemple.test>', 'Relevé', 'Votre relevé est disponible.')],
         ]);
 
+        // Boîte déjà reliée : ce qui arrive ensuite est expliqué message par message.
+        Courriel::factory()->create(['uid' => 40, 'analyse_le' => now()]);
+
         $this->artisan('donald:courriels:relever')->assertSuccessful();
         $this->artisan('donald:courriels:relever')->assertSuccessful();
 
-        $this->assertSame(2, Courriel::query()->count());
-        $this->assertSame([null, 42], array_column($this->appels, 'dernierUid'));
+        $this->assertSame(3, Courriel::query()->count());
+        $this->assertSame([40, 42], array_column($this->appels, 'dernierUid'));
 
         $avis = Courriel::query()->where('uid', 41)->sole();
         $this->assertSame('dgi@exemple.test', $avis->expediteur_email);

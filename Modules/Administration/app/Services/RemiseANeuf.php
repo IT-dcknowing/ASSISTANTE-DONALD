@@ -40,7 +40,7 @@ class RemiseANeuf
     public const EFFACEES = [
         'Discussions, réflexions et groupes' => ['conversations', 'messages_donalde', 'groupes_discussions'],
         'Tâches et rendez-vous' => ['taches_taskflow', 'taches', 'evenements'],
-        'Courriels lus, résumés et propositions' => ['courriels', 'courriels_copies', 'courriel_propositions', 'courriels_envoyes', 'reprises_courriels', 'regles_courriels'],
+        'Courriels lus, résumés et propositions' => ['courriels', 'courriels_copies', 'courriel_propositions', 'courriels_envoyes', 'reprises_courriels', 'regles_courriels', 'resumes_anciens_courriels'],
         'Rangement des documents' => ['documents', 'dossiers_documents'],
         'Messages préparés ou envoyés' => ['envois', 'messages_whatsapp'],
         'Contacts, clients et missions' => ['contacts', 'tiers', 'tiers_interactions', 'missions'],
