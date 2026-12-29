@@ -36,7 +36,7 @@ Désactiver un module dans `modules_statuses.json` retire proprement son menu, s
 
 `Modules\Core\Services\Suivi` lit toutes les sources déclarées dans `Veilles` et décide quand en parler :
 
-- **aussitôt, une seule fois** pour ce qui ne peut pas attendre (rendez-vous dans la demi-heure, courriel urgent, alerte fiscale, sociale ou de paiement) ;
+- **aussitôt, une seule fois** pour ce qui ne peut pas attendre, vérifié toutes les 5 minutes, chaque minute pour les rendez-vous (rendez-vous dans la demi-heure, courriel urgent, alerte fiscale, sociale ou de paiement) ;
 - **en un seul rappel groupé**, à deux heures réglables (10h et 15h), pour ce qui traîne ; trois rappels au plus par point, puis il reste listé sans être répété ;
 - jamais pour un point réglé, reporté ou mis de côté.
 
@@ -68,7 +68,7 @@ Rien n'est exécuté sans un clic sur l'écran ou un ordre dans la discussion (`
 | **Contacts** | Carnet par relation, aiguillage vers WhatsApp/SMS/mail/appel | `preparer_message` (lien pré-rempli, jamais d'envoi) |
 | **Courriels** | Relève IMAP en lecture seule toutes les 10 min ; chaque message est lu une fois avec ses documents joints (PDF, images, Word, Excel, PowerPoint, texte) : résumé, explication complète, catégorie, urgence, ce qui est attendu, échéance, signal d'alerte, message suspect ; propositions à accepter ; demandes closes quand la réponse est vue dans les messages envoyés | `lire_courriels`, `lire_contenu_courriel`, `traiter_courriel`, `traiter_proposition_courriel` |
 | **Assistant** | Discussion écrite et vocale, mode mains libres, mémoire des conversations, voix clonée, consignes de prudence | Boucle d'outils (20 tours max) |
-| **Rituels** | Briefing 7h, relances toutes les 2h de 9h à 17h, rapport 18h30, préparation 21h ; envoi en notification et e-mail | — |
+| **Rituels** | Briefing 7h (fait la veille, réunions et décisions, programme, urgences), relances toutes les 2h de 9h à 17h, rapport 18h30 (fait, réunions, resté ouvert, reporté), préparation 21h ; envoi en notification | — |
 | **Integrations** | Webhook WhatsApp (propriétaire uniquement, signature vérifiée, notes vocales transcrites), TaskFlow (tâches, relances), suivi de l’équipe et rapport hebdomadaire (`donalde:equipe`), écran « Connexions » | `consulter_taskflow`, `creer_tache_taskflow`, `suivi_equipe` |
 
 | **Tiers** | Base clients, fournisseurs, prospects, partenaires (RCCM, NCC, contact, délai de paiement), historique des échanges, coordonnées bancaires chiffrées | `rechercher_tiers` |

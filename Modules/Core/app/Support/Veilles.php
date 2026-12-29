@@ -32,14 +32,18 @@ class Veilles
     /**
      * Une source en panne n'empêche pas de lire les autres.
      *
+     * @param  ?string  $seulement  clé d'une source ; toutes par défaut
      * @return list<PointAttention>
      */
-    public function points(): array
+    public function points(?string $seulement = null): array
     {
         uasort($this->sources, fn (array $a, array $b): int => $a['ordre'] <=> $b['ordre']);
 
         $points = [];
         foreach ($this->sources as $cle => $source) {
+            if ($seulement !== null && $cle !== $seulement) {
+                continue;
+            }
             try {
                 foreach ($this->container->make($source['classe'])->points() as $point) {
                     $point->source = $cle;

@@ -18,12 +18,19 @@ use Throwable;
 class VerifierRappelsAutonomes extends Command
 {
     protected $signature = 'donald:notifications:verifier
-        {--rappels : Envoie aussi le rappel groupé des points laissés sans suite}';
+        {--rappels : Envoie aussi le rappel groupé des points laissés sans suite}
+        {--source= : Ne vérifie que les alertes immédiates de cette source (« agenda »), sans appel à Claude}';
 
     protected $description = 'Émet les alertes et rappels autonomes de Donalde (tous modules)';
 
     public function handle(Suivi $suivi, AnalyseProactive $analyse, Alertes $alertes): int
     {
+        if (filled($source = $this->option('source'))) {
+            $this->etape(fn () => $this->info($suivi->signaler((string) $source).' alerte(s) émise(s).'));
+
+            return self::SUCCESS;
+        }
+
         $alertes->noterPassage();
 
         $this->etape(fn () => $this->info($suivi->signaler().' alerte(s) émise(s).'));

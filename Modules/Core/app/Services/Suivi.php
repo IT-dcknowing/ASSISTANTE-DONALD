@@ -128,16 +128,17 @@ class Suivi
     /**
      * Alertes immédiates, une seule fois par point.
      *
+     * @param  ?string  $source  ne lire que cette source de points ; toutes par défaut
      * @return int Nombre de points signalés
      */
-    public function signaler(): int
+    public function signaler(?string $source = null): int
     {
-        return $this->unSeulALaFois(fn (): int => $this->emettreAlertes());
+        return $this->unSeulALaFois(fn (): int => $this->emettreAlertes($source));
     }
 
-    private function emettreAlertes(): int
+    private function emettreAlertes(?string $source): int
     {
-        [$points, $etats] = $this->lire();
+        [$points, $etats] = $this->lire($source);
         $urgents = $points->filter(fn (PointAttention $p): bool => $p->immediat && $p->reporteAu === null && $etats->get($p->cle)?->dernier_rappel_le === null)->values();
 
         $proprietaire = $this->proprietaire();
@@ -231,9 +232,9 @@ class Suivi
      *
      * @return array{0: Collection<int, PointAttention>, 1: Collection<string, EtatPoint>}
      */
-    private function lire(): array
+    private function lire(?string $source = null): array
     {
-        $points = collect($this->veilles->points());
+        $points = collect($this->veilles->points($source));
         $etats = $points->pluck('cle')->chunk(500)
             ->flatMap(fn (Collection $cles) => EtatPoint::query()->whereIn('cle', $cles->all())->get())
             ->keyBy('cle');
