@@ -27,6 +27,7 @@ class VoletTest extends TestCase
     public function test_en_cours_montre_les_agents_un_par_un_et_les_taches_du_jour(): void
     {
         $this->travelTo(today()->setTime(9, 0));
+        config(['travaux.agent.simultanes' => 1]);
         $agent = Travail::factory()->enCours()->create(['titre' => 'Note fiscale']);
         $agent->noterEtape('outil', 'Consulte une page web');
         $agent->save();
@@ -46,6 +47,20 @@ class VoletTest extends TestCase
 
         // Volet fermé : les compteurs seuls.
         $this->getJson(route('assistant.volet', ['compteurs' => 1]))->assertOk()->assertJsonPath('html', null)->assertJsonPath('compteurs.agents', 1);
+    }
+
+    public function test_le_volet_dit_quand_le_serveur_ne_demarre_pas_les_agents(): void
+    {
+        Travail::factory()->create(['titre' => 'Étude des loyers']);
+        $this->actingAs($this->proprietaire());
+
+        $html = $this->getJson(route('assistant.volet'))->json('html');
+        $this->assertStringContainsString('Va démarrer', $html);
+        $this->assertStringNotContainsString('places sont prises', $html);
+        $this->assertStringNotContainsString('semble arrêtée', $html);
+
+        $this->travel(6)->minutes();
+        $this->assertStringContainsString('semble arrêtée', $this->getJson(route('assistant.volet'))->json('html'));
     }
 
     public function test_les_suggestions_se_reglent_dans_le_volet(): void

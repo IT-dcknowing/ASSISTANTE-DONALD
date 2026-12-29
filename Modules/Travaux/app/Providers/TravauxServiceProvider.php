@@ -69,6 +69,7 @@ class TravauxServiceProvider extends ModuleServiceProvider
         $travaux = Travail::query()->visiblesPar(auth()->user());
         $actifs = (clone $travaux)->whereIn('statut', [StatutTravail::EnCours, StatutTravail::EnAttente])->oldest('id')->get();
         $places = $this->app->make(PlacesAgents::class);
+        $placeLibre = $places->occupees() < $places->total();
 
         return [
             'auTravail' => $actifs->where('statut', StatutTravail::EnCours)->values(),
@@ -76,6 +77,9 @@ class TravauxServiceProvider extends ModuleServiceProvider
             'finis' => (clone $travaux)->whereNotIn('statut', [StatutTravail::EnCours, StatutTravail::EnAttente])
                 ->where('updated_at', '>=', now()->subWeek())->with('sorties')->latest('fin_at')->limit(5)->get(),
             'places' => $places->total(),
+            'placeLibre' => $placeLibre,
+            // Rien ne bouge depuis cinq minutes : la file d'attente du serveur est sans doute arrêtée.
+            'arretes' => $actifs->contains(fn (Travail $t): bool => ($t->statut === StatutTravail::EnCours || $placeLibre) && ($t->activite_at ?? $t->created_at)->lt(now()->subMinutes(5))),
         ];
     }
 

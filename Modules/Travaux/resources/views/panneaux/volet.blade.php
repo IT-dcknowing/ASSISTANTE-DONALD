@@ -2,6 +2,9 @@
 @php($nombre = $auTravail->count())
 <section aria-label="Agents">
     <h3 class="volet-titre">Agents <span>{{ $nombre === 0 ? 'aucun au travail' : $nombre.' au travail' }} · {{ $places }} place{{ $places > 1 ? 's' : '' }}</span></h3>
+    @if($arretes)
+        <p class="volet-annonce t-alerte !mt-1 !mb-2" role="status">Les agents n’avancent plus : la file d’attente du serveur semble arrêtée. Rien n’est perdu, ils reprennent dès qu’elle repart.</p>
+    @endif
     @forelse($auTravail->concat($enAttente) as $travail)
         @php($actif = $travail->statut === \Modules\Travaux\Enums\StatutTravail::EnCours)
         <details class="volet-ligne" data-cle="travail-{{ $travail->id }}" data-recherche="{{ $travail->titre }}">
@@ -9,7 +12,7 @@
                 <span class="{{ $actif ? 'rond-actif' : 'rond-attente' }}" aria-hidden="true"></span>
                 <span class="flex-1 min-w-0">
                     <b>{{ $travail->titre }}</b>
-                    <small><em>{{ $actif ? 'Au travail' : 'Attend une place' }}</em>@if($actif && $travail->derniereEtape()) · {{ $travail->derniereEtape() }}@endif</small>
+                    <small><em>{{ $actif ? 'Au travail' : ($placeLibre ? 'Va démarrer' : 'Attend une place') }}</em>@if($actif && $travail->derniereEtape()) · {{ $travail->derniereEtape() }}@endif</small>
                 </span>
                 <time>{{ $actif ? $travail->duree() : $travail->created_at->format('H\hi') }}</time>
             </summary>
@@ -21,7 +24,7 @@
                         @endforeach
                     </ol>
                 @else
-                    <p class="aide">Les {{ $places }} places sont prises : cet agent part tout seul dès qu’un autre a fini.</p>
+                    <p class="aide">{{ $placeLibre ? 'Cet agent démarre dans quelques secondes.' : ($places === 1 ? 'La seule place est prise' : 'Les '.$places.' places sont prises').' : cet agent part tout seul dès qu’un autre a fini.' }}</p>
                 @endif
                 <div class="flex flex-wrap gap-2">
                     <a href="{{ route('travaux.show', $travail) }}" class="btn btn-blanc btn-sm">Ouvrir</a>
