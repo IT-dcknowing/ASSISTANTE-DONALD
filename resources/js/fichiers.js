@@ -37,6 +37,7 @@ export function decrire(fichier) {
         probleme: null,
         url: null,
         apercu: MINIATURES.includes(fichier.type) ? URL.createObjectURL(fichier) : null,
+        vue: null, // S'ouvre à droite une fois envoyé.
         fichier,
     };
 }

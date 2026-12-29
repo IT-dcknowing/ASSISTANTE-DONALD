@@ -53,6 +53,7 @@
         'image' => '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5L5 20"/>',
         'tableau' => '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/>',
         'volet' => '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14.5 4v16M17.5 9h.01M17.5 12h.01"/>',
+        'agrandir' => '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>',
         'chevron' => '<path d="m6 9 6 6 6-6"/>',
         'points' => '<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>',
     ];

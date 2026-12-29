@@ -56,9 +56,12 @@
                 <div class="volet-detail">
                     @if($travail->erreur)<p class="text-sm text-alerte">{{ $travail->erreur }}</p>@endif
                     @foreach($travail->sorties as $fichier)
-                        <a href="{{ route('travaux.fichier', [$travail, $fichier]) }}" class="btn btn-or btn-sm justify-start max-w-full" download>
-                            <x-core::icone nom="telecharger" taille="15" /><span class="truncate">{{ $fichier->nom }}</span>
-                        </a>
+                        <div class="flex items-center gap-1 max-w-full">
+                            @if($vue = $fichier->pourLeVolet())
+                                <button type="button" class="btn btn-or btn-sm justify-start min-w-0" data-voir="{{ json_encode($vue) }}"><x-core::icone nom="oeil" taille="15" /><span class="truncate">{{ $fichier->nom }}</span></button>
+                            @endif
+                            <a href="{{ route('travaux.fichier', [$travail, $fichier]) }}" class="btn {{ $vue ? 'btn-texte btn-icone flex-none' : 'btn-or min-w-0' }} btn-sm" download data-navigation="complete" aria-label="Télécharger {{ $fichier->nom }}"><x-core::icone nom="telecharger" taille="15" />@unless($vue)<span class="truncate">{{ $fichier->nom }}</span>@endunless</a>
+                        </div>
                     @endforeach
                     @if(filled($travail->reponse))
                         <div class="reponse !text-sm">{!! \Illuminate\Support\Str::markdown(\Illuminate\Support\Str::limit($travail->reponse, 1200, '…', preserveWords: true), ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}</div>

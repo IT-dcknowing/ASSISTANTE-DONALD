@@ -9,6 +9,8 @@ const RYTHME_AGENTS = 5000;
 const RYTHME_REPOS = 30000;
 const RYTHME_FERME = 45000;
 
+const ZOOMS = [50, 75, 100, 125, 150, 200, 300];
+
 const coteACote = () => window.innerWidth >= LARGEUR_COTE_A_COTE;
 const simplifier = (texte) => texte.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
@@ -23,6 +25,8 @@ export default ({ url }) => {
     let minuteurAnnonce = null;
     let demande = 0;
     let dernier = '';
+    let pdf = null; // Hors de l'état réactif : objet technique du lecteur de PDF.
+    let ouvertures = 0;
     const deplies = new Set();
 
     return {
@@ -35,6 +39,11 @@ export default ({ url }) => {
         recherche: '',
         annonce: { texte: '', ok: true, lien: null },
         fichiersAgent: [],
+        fichiersDiscussion: [],
+        fichier: null,
+        zoom: 100,
+        ouverture: false,
+        erreurVue: '',
 
         init() {
             try {
@@ -52,6 +61,7 @@ export default ({ url }) => {
             clearTimeout(minuteur);
             clearTimeout(minuteurAnnonce);
             document.removeEventListener('visibilitychange', this.surVisibilite);
+            this.quitterFichier();
         },
 
         libelleBouton() {
@@ -60,6 +70,7 @@ export default ({ url }) => {
         },
 
         basculerVolet() {
+            this.quitterFichier();
             this.voletOuvert = !this.voletOuvert;
             this.garder();
             if (this.voletOuvert) this.releverVolet();
@@ -69,6 +80,8 @@ export default ({ url }) => {
         choisir(onglet) {
             if (this.onglet === onglet) return;
             this.onglet = onglet;
+            this.filtrer();
+            if (onglet === 'fichiers') return;
             dernier = '';
             this.$refs.volet.innerHTML = '<p class="aide px-4">Un instant…</p>';
             this.releverVolet();
@@ -76,6 +89,7 @@ export default ({ url }) => {
 
         /** Donalde vient de lancer un agent depuis la discussion : le montrer s'il y a la place. */
         agentLance() {
+            if (this.fichier) return; // Un fichier est en lecture : le compteur du bouton suffit.
             if (coteACote()) this.voletOuvert = true;
             this.garder();
             this.onglet = 'cours';
@@ -94,7 +108,8 @@ export default ({ url }) => {
         async releverVolet() {
             clearTimeout(minuteur);
             const moi = ++demande;
-            const parametres = new URLSearchParams(this.voletOuvert ? { onglet: this.onglet } : { compteurs: '1' });
+            const visible = this.voletOuvert && !this.fichier && this.onglet !== 'fichiers';
+            const parametres = new URLSearchParams(visible ? { onglet: this.onglet } : { compteurs: '1' });
             this.chargement = true;
             let actif = true;
             try {
@@ -114,7 +129,7 @@ export default ({ url }) => {
             if (moi !== demande) return;
             this.chargement = false;
             const auTravail = this.compteurs.agents + this.compteurs.attente > 0;
-            const rythme = !this.voletOuvert ? RYTHME_FERME : (auTravail && this.onglet === 'cours' ? RYTHME_AGENTS : RYTHME_REPOS);
+            const rythme = !visible ? RYTHME_FERME : (auTravail && this.onglet === 'cours' ? RYTHME_AGENTS : RYTHME_REPOS);
             if (actif) minuteur = setTimeout(() => (document.hidden ? null : this.releverVolet()), rythme);
         },
 
@@ -132,6 +147,70 @@ export default ({ url }) => {
             zone.scrollTop = position;
             this.filtrer();
             if (cle) zone.querySelector(`[data-cle="${CSS.escape(cle)}"] summary`)?.focus({ preventScroll: true });
+        },
+
+        /** Boutons « voir » des lignes rendues par le serveur (fichiers des agents). */
+        voirDepuis(evenement) {
+            const bouton = evenement.target.closest('[data-voir]');
+            if (bouton) this.ouvrirFichier(JSON.parse(bouton.dataset.voir));
+        },
+
+        fichiersTrouves() {
+            const mots = simplifier(this.recherche).split(/\s+/).filter(Boolean);
+            return this.fichiersDiscussion.filter((f) => mots.every((mot) => simplifier(f.nom).includes(mot)));
+        },
+
+        /** Ouvre un fichier à côté de la discussion, qui reste utilisable. */
+        async ouvrirFichier(fichier) {
+            if (!fichier?.vue) return;
+            this.quitterFichier();
+            const moi = ++ouvertures;
+            this.zoom = 100;
+            this.erreurVue = '';
+            this.ouverture = true;
+            this.fichier = { ...fichier };
+            this.voletOuvert = true;
+            if (fichier.vue !== 'pdf') return;
+            try {
+                // Le lecteur de PDF ne se charge qu'au premier PDF ouvert.
+                const { montrerPdf } = await import('./pdf');
+                await this.$nextTick();
+                if (moi !== ouvertures) return;
+                const ouvert = await montrerPdf(document.querySelector('#volet .vue-pdf'), document.querySelector('#volet .vue'), fichier.url, this.zoom);
+                if (moi !== ouvertures) {
+                    ouvert.detruire();
+                    return;
+                }
+                pdf = ouvert;
+                this.ouverture = false;
+            } catch (erreur) {
+                if (moi === ouvertures) this.echecVue(erreur?.name === 'PasswordException' ? 'Ce PDF est protégé par un mot de passe : téléchargez-le pour l’ouvrir.' : null);
+            }
+        },
+
+        echecVue(message = null) {
+            this.ouverture = false;
+            this.erreurVue = message ?? 'Ce fichier ne s’affiche pas ici. Téléchargez-le pour l’ouvrir.';
+        },
+
+        quitterFichier() {
+            ouvertures++;
+            pdf?.detruire();
+            pdf = null;
+            this.fichier = null;
+        },
+
+        retourListe() {
+            this.quitterFichier();
+            this.onglet = 'fichiers';
+            this.releverVolet();
+        },
+
+        /** @param {number} sens -1 réduit, 1 agrandit, 0 revient à la largeur du volet */
+        zoomer(sens) {
+            const rang = ZOOMS.indexOf(this.zoom) + sens;
+            this.zoom = sens === 0 ? 100 : ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, rang))];
+            pdf?.zoomer(this.zoom);
         },
 
         retenir(evenement) {

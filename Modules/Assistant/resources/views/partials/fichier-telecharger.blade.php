@@ -1,0 +1,1 @@
+<a class="fichier-telecharger" :href="fichier.url" :download="fichier.nom" data-navigation="complete" :aria-label="'Télécharger ' + fichier.nom" title="Télécharger"><x-core::icone nom="telecharger" taille="17" /></a>
