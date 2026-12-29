@@ -2,10 +2,16 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Integrations\Http\Controllers\ConnexionsController;
+use Modules\Integrations\Http\Controllers\EquipeController;
 use Modules\Integrations\Http\Controllers\SmsController;
 use Modules\Integrations\Http\Controllers\WhatsAppInterfaceController;
 
 Route::middleware('reserve-admin')->get('/connexions', ConnexionsController::class)->name('integrations.connexions');
+Route::middleware(['auth', 'can:suivre'])->prefix('equipe')->name('integrations.equipe')->group(function () {
+    Route::get('/', [EquipeController::class, 'index']);
+    Route::post('/relever', [EquipeController::class, 'relever'])->middleware('throttle:6,1')->name('.relever');
+    Route::post('/{employe}/relancer', [EquipeController::class, 'relancer'])->whereNumber('employe')->middleware('throttle:20,1')->name('.relancer');
+});
 Route::middleware(['auth', 'can:gerer-envois'])->post('/sms/envoyer', [SmsController::class, 'envoyer'])->name('integrations.sms.envoyer');
 Route::middleware(['auth', 'can:lire-courriels'])->prefix('whatsapp')->name('integrations.whatsapp.')->group(function () {
     Route::get('/', [WhatsAppInterfaceController::class, 'index'])->name('index');

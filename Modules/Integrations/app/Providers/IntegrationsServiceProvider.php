@@ -2,11 +2,14 @@
 
 namespace Modules\Integrations\Providers;
 
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Notifications\ChannelManager;
 use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
 use Modules\Core\Support\Veilles;
+use Modules\Integrations\Console\ReleverEquipe;
 use Modules\Integrations\Contracts\TaskFlow;
+use Modules\Integrations\Models\RapportEquipe;
 use Modules\Integrations\Notifications\CanalWhatsApp;
 use Modules\Integrations\Outils\AgirApplicationFlow;
 use Modules\Integrations\Outils\ConsulterTaskFlow;
@@ -16,8 +19,10 @@ use Modules\Integrations\Outils\EnvoyerWhatsAppTiers;
 use Modules\Integrations\Outils\GoogleDriveOutil;
 use Modules\Integrations\Outils\LireWhatsApp;
 use Modules\Integrations\Outils\ModifierTacheTaskFlow;
+use Modules\Integrations\Outils\SuivreEquipe;
 use Modules\Integrations\Outils\SupprimerTacheTaskFlow;
 use Modules\Integrations\Services\TaskFlowHttp;
+use Modules\Integrations\Veille\EquipeASuivre;
 use Modules\Integrations\Veille\WhatsAppASuivre;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
@@ -26,6 +31,11 @@ class IntegrationsServiceProvider extends ModuleServiceProvider
     protected string $name = 'Integrations';
 
     protected string $nameLower = 'integrations';
+
+    /** @var string[] */
+    protected array $commands = [
+        ReleverEquipe::class,
+    ];
 
     /** @var string[] */
     protected array $providers = [
@@ -51,17 +61,34 @@ class IntegrationsServiceProvider extends ModuleServiceProvider
 
         $this->app->make(Navigation::class)->ajouter('connexions', 'État des services', 'integrations.connexions', 'applications', 25, groupe: 'plateforme', autorisation: 'administrer', espace: Navigation::ESPACE_ADMINISTRATION);
         $this->app->make(Navigation::class)->ajouter('whatsapp', 'WhatsApp', 'integrations.whatsapp.index', 'telephone', 20, groupe: 'pilotage', autorisation: 'lire-courriels');
+        $this->app->make(Navigation::class)->ajouter('equipe', 'Équipe', 'integrations.equipe', 'utilisateurs', 19, groupe: 'pilotage', autorisation: 'suivre');
+        $this->app->make(Veilles::class)->ajouter('equipe', 'Équipe', EquipeASuivre::class, 24, externe: true);
         $this->app->make(Veilles::class)->ajouter('whatsapp', 'WhatsApp', WhatsAppASuivre::class, 22, externe: true);
         $this->app->make(Outils::class)->enregistrer(
             ConsulterTaskFlow::class,
             CreerTacheTaskFlow::class,
             ModifierTacheTaskFlow::class,
             SupprimerTacheTaskFlow::class,
+            SuivreEquipe::class,
             AgirApplicationFlow::class,
             EnvoyerSms::class,
             EnvoyerWhatsAppTiers::class,
             LireWhatsApp::class,
             GoogleDriveOutil::class,
         );
+    }
+
+    /**
+     * Relève toutes les heures en journée ; la même commande envoie le rapport de la
+     * semaine dès que l'heure réglée est passée.
+     */
+    protected function configureSchedules(Schedule $schedule): void
+    {
+        $schedule->command(ReleverEquipe::class)
+            ->cron('35 7-21 * * *')
+            ->timezone(config('app.timezone'))
+            ->withoutOverlapping()
+            ->name('donalde-equipe');
+        $schedule->command('model:prune', ['--model' => [RapportEquipe::class]])->dailyAt('03:20')->name('donalde-purge-rapports-equipe');
     }
 }

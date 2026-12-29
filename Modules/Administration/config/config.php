@@ -106,7 +106,7 @@ return [
             'icone' => 'applications',
             'champs' => [
                 'integrations.applications.taskflow.url' => ['libelle' => 'Adresse (https://…)', 'secret' => false],
-                'integrations.applications.taskflow.jeton' => ['libelle' => 'Jeton Sanctum', 'secret' => true],
+                'integrations.applications.taskflow.jeton' => ['libelle' => 'Jeton d’accès de Donalde', 'secret' => true],
             ],
         ],
         'cellflow' => [
@@ -147,11 +147,11 @@ return [
         ],
         'gpflow' => [
             'libelle' => 'GP-FLOW',
-            'description' => 'Gestion de la paie — accès complet (hors super admin).',
+            'description' => 'Pointages (arrivées, retards, absences) et paie. Donalde n’y lit que les pointages pour le rapport de l’équipe.',
             'icone' => 'applications',
             'champs' => [
                 'integrations.applications.gpflow.url' => ['libelle' => 'Adresse (https://…)', 'secret' => false],
-                'integrations.applications.gpflow.jeton' => ['libelle' => 'Jeton Sanctum', 'secret' => true],
+                'integrations.applications.gpflow.jeton' => ['libelle' => 'Jeton d’accès de Donalde', 'secret' => true],
             ],
         ],
         'sms_infobip' => [
