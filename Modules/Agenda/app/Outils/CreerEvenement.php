@@ -4,6 +4,7 @@ namespace Modules\Agenda\Outils;
 
 use Illuminate\Support\Carbon;
 use Modules\Agenda\Models\Evenement;
+use Modules\Agenda\Services\CreneauxLibres;
 use Modules\Core\Contracts\OutilDonalde;
 use Modules\Core\Enums\Pole;
 use Modules\Core\Models\AuditLog;
@@ -17,7 +18,7 @@ class CreerEvenement implements OutilDonalde
 
     public function description(): string
     {
-        return "Ajoute un rendez-vous ou un événement daté à l'agenda du bon pôle (« RDV banque NSIA jeudi 10h » → cabinet ou finances). Durée par défaut : 1 heure. Signale tout conflit avec un créneau protégé renvoyé par l'outil.";
+        return "Ajoute un rendez-vous ou un événement daté à l'agenda du bon pôle (« RDV banque NSIA jeudi 10h » → cabinet ou finances). Durée par défaut : 1 heure. Signale tout chevauchement renvoyé par l'outil. Pour une tâche existante, préfère planifier_taches.";
     }
 
     public function schema(): array
@@ -30,6 +31,8 @@ class CreerEvenement implements OutilDonalde
                 'debut' => ['type' => 'string', 'description' => 'Date et heure ISO 8601, fuseau Africa/Abidjan'],
                 'fin' => ['type' => 'string', 'description' => 'Facultatif'],
                 'lieu' => ['type' => 'string'],
+                'description' => ['type' => 'string'],
+                'toute_journee' => ['type' => 'boolean'],
                 'creneau_protege' => ['type' => 'boolean', 'description' => 'Vrai pour une routine fixe à protéger'],
             ],
             'required' => ['titre', 'pole', 'debut'],
@@ -38,13 +41,19 @@ class CreerEvenement implements OutilDonalde
 
     public function executer(array $parametres): array
     {
+        $journee = (bool) ($parametres['toute_journee'] ?? false);
         $debut = Carbon::parse($parametres['debut']);
+        if (isset($parametres['fin']) && Carbon::parse($parametres['fin'])->lt($debut)) {
+            return ['ok' => false, 'erreur' => 'La fin précède le début.'];
+        }
         $evenement = Evenement::query()->create([
             'titre' => $parametres['titre'],
             'pole' => Pole::from($parametres['pole']),
             'debut_at' => $debut,
-            'fin_at' => isset($parametres['fin']) ? Carbon::parse($parametres['fin']) : $debut->copy()->addHour(),
+            'fin_at' => isset($parametres['fin']) ? Carbon::parse($parametres['fin']) : ($journee ? $debut->copy() : $debut->copy()->addHour()),
             'lieu' => $parametres['lieu'] ?? null,
+            'description' => $parametres['description'] ?? null,
+            'toute_journee' => $journee,
             'creneau_protege' => (bool) ($parametres['creneau_protege'] ?? false),
             'source' => 'donalde',
         ]);
@@ -56,8 +65,9 @@ class CreerEvenement implements OutilDonalde
         return [
             'ok' => true,
             'id' => $evenement->id,
-            'resume' => sprintf('« %s » ajouté le %s (%s).', $evenement->titre, $evenement->debut_at->translatedFormat('l j F à H\hi'), $evenement->pole->court()),
+            'resume' => sprintf('« %s » ajouté le %s (%s).', $evenement->titre, $evenement->debut_at->translatedFormat($journee ? 'l j F' : 'l j F à H\hi'), $evenement->pole->court()),
             'conflits_creneaux_proteges' => $conflits->pluck('titre')->all(),
+            'chevauche' => $journee ? [] : CreneauxLibres::chevauchements($evenement->debut_at, $evenement->finEffective(), $evenement->id)->all(),
         ];
     }
 }

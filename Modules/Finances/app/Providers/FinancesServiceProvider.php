@@ -14,7 +14,16 @@ use Modules\Finances\Models\Mouvement;
 use Modules\Finances\Models\PaiementRecurrent;
 use Modules\Finances\Outils\AjouterPaiementRecurrent;
 use Modules\Finances\Outils\EnregistrerMouvement;
+use Modules\Finances\Outils\GererBudget;
+use Modules\Finances\Outils\GererPaiementRecurrent;
+use Modules\Finances\Outils\ListerMouvements;
+use Modules\Finances\Outils\ModifierMouvement;
+use Modules\Finances\Outils\ProposerTransfert;
 use Modules\Finances\Outils\SoldesTresorerie;
+use Modules\Finances\Outils\SupprimerLigneBudget;
+use Modules\Finances\Outils\SupprimerMouvement;
+use Modules\Finances\Outils\SupprimerPaiementRecurrent;
+use Modules\Finances\Outils\ValiderMouvement;
 use Modules\Finances\Services\Tresorerie;
 use Modules\Finances\Veille\FinancesASuivre;
 use Nwidart\Modules\Support\ModuleServiceProvider;
@@ -36,7 +45,11 @@ class FinancesServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         $this->app->make(Navigation::class)->ajouter('finances', 'Trésorerie', 'finances.index', 'finances', 50, true, groupe: 'finances');
-        $this->app->make(Outils::class)->enregistrer(EnregistrerMouvement::class, SoldesTresorerie::class, AjouterPaiementRecurrent::class);
+        $this->app->make(Outils::class)->enregistrer(
+            EnregistrerMouvement::class, SoldesTresorerie::class, AjouterPaiementRecurrent::class,
+            ListerMouvements::class, ModifierMouvement::class, ValiderMouvement::class, SupprimerMouvement::class, ProposerTransfert::class,
+            GererPaiementRecurrent::class, SupprimerPaiementRecurrent::class, GererBudget::class, SupprimerLigneBudget::class,
+        );
         $this->app->make(Panneaux::class)->ajouter('finances.echeances', 'finances::panneaux.echeances', fn (): array => [
             'paiements' => PaiementRecurrent::query()->where('actif', true)->where('prochaine_echeance', '<=', now()->addDays(10))->orderBy('prochaine_echeance')->limit(6)->get(),
         ], 30, 'laterale');

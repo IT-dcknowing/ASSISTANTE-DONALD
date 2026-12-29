@@ -4,6 +4,7 @@ namespace Modules\Agenda\Outils;
 
 use Illuminate\Support\Carbon;
 use Modules\Agenda\Models\Evenement;
+use Modules\Agenda\Services\CreneauxLibres;
 use Modules\Core\Contracts\OutilDonalde;
 use Modules\Core\Enums\Pole;
 use Modules\Core\Models\AuditLog;
@@ -58,13 +59,22 @@ class ModifierEvenement implements OutilDonalde
             $evenement->fin_at = Carbon::parse($parametres['fin']);
         }
 
+        if ($evenement->fin_at?->lt($evenement->debut_at)) {
+            return ['ok' => false, 'erreur' => 'La fin précède le début.'];
+        }
+        // Déplacé sur demande : le plan du jour automatique ne doit plus y toucher.
+        if ($evenement->source === Evenement::SOURCE_PLAN) {
+            $evenement->source = 'donalde';
+        }
+
         $evenement->save();
-        AuditLog::noter('evenement.modifie', $evenement, $parametres, 'donalde');
+        AuditLog::noter('evenement.modifie', $evenement, ['titre' => $evenement->titre] + $parametres, 'donalde');
 
         return [
             'ok' => true,
             'resume' => sprintf('« %s » : %s (%s).', $evenement->titre, $evenement->debut_at->translatedFormat('l j F à H\hi'), $evenement->pole->court()),
             'conflits_creneaux_proteges' => Evenement::conflitsProteges($evenement->debut_at, $evenement->finEffective(), $evenement->id)->pluck('titre')->all(),
+            'chevauche' => $evenement->toute_journee ? [] : CreneauxLibres::chevauchements($evenement->debut_at, $evenement->finEffective(), $evenement->id)->all(),
         ];
     }
 }

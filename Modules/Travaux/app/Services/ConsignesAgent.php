@@ -8,7 +8,7 @@ use Modules\Assistant\Services\ExecuteurOutils;
 /**
  * Prompt système et outils de l'application confiés à l'agent des travaux.
  *
- * Les outils « supprimer_* » et « envoyer_* » ne sont pas exposés : l'agent lit des fichiers et
+ * Les outils « supprimer_* », « valider_* », « annuler_* » et « envoyer_* » ne sont pas exposés : l'agent lit des fichiers et
  * des pages web (contenu externe) sans personne pour valider en direct ; une
  * instruction cachée dans un document ne doit jamais pouvoir effacer des données
  * ni écrire à quelqu'un. Les outils contrôlent aussi eux-mêmes qu'un ordre du
@@ -17,7 +17,7 @@ use Modules\Assistant\Services\ExecuteurOutils;
 class ConsignesAgent
 {
     /** Préfixes ou noms d'outils jamais transmis à l'agent. */
-    private const EXCLUS = ['supprimer_', 'envoyer_', 'lancer_travail'];
+    private const EXCLUS = ['supprimer_', 'envoyer_', 'valider_', 'annuler_', 'lancer_travail'];
 
     public const DOSSIER_ENTREES = '/mnt/session/uploads/';
 

@@ -8,6 +8,8 @@ use Modules\Agenda\Console\LireGoogleAgenda;
 use Modules\Agenda\Contracts\SynchroCalendrier;
 use Modules\Agenda\Jobs\SynchroniserEvenement;
 use Modules\Agenda\Models\Evenement;
+use Modules\Agenda\Outils\BilanAgenda;
+use Modules\Agenda\Outils\ChercherCreneaux;
 use Modules\Agenda\Outils\CreerEvenement;
 use Modules\Agenda\Outils\ListerAgenda;
 use Modules\Agenda\Outils\ModifierEvenement;
@@ -55,7 +57,7 @@ class AgendaServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         $this->app->make(Navigation::class)->ajouter('agenda', 'Agenda', 'agenda.index', 'agenda', 30, true, groupe: 'organisation');
-        $this->app->make(Outils::class)->enregistrer(CreerEvenement::class, ListerAgenda::class, ModifierEvenement::class, SupprimerEvenement::class);
+        $this->app->make(Outils::class)->enregistrer(CreerEvenement::class, ListerAgenda::class, ModifierEvenement::class, SupprimerEvenement::class, ChercherCreneaux::class, BilanAgenda::class);
         $this->app->make(Panneaux::class)->ajouter('agenda.jour', 'agenda::panneaux.jour', fn (): array => [
             'evenements' => Evenement::query()->entre(now()->startOfDay(), now()->endOfDay())->get(),
         ], 20, 'laterale');

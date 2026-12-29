@@ -9,7 +9,12 @@ use Modules\Core\Support\Panneaux;
 use Modules\Core\Support\Rubriques;
 use Modules\Core\Support\Veilles;
 use Modules\PlanDeMatch\Models\Routine;
+use Modules\PlanDeMatch\Outils\ConsulterPlan;
+use Modules\PlanDeMatch\Outils\EnregistrerElementPlan;
 use Modules\PlanDeMatch\Outils\PointerRoutine;
+use Modules\PlanDeMatch\Outils\SupprimerObjectif;
+use Modules\PlanDeMatch\Outils\SupprimerProjet;
+use Modules\PlanDeMatch\Outils\SupprimerRoutine;
 use Modules\PlanDeMatch\Veille\PlanASuivre;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
@@ -30,7 +35,10 @@ class PlanDeMatchServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         $this->app->make(Navigation::class)->ajouter('plan', 'Plan de match', 'plan.index', 'plan', 40, groupe: 'organisation');
-        $this->app->make(Outils::class)->enregistrer(PointerRoutine::class);
+        $this->app->make(Outils::class)->enregistrer(
+            PointerRoutine::class, ConsulterPlan::class, EnregistrerElementPlan::class,
+            SupprimerObjectif::class, SupprimerProjet::class, SupprimerRoutine::class,
+        );
         $this->app->make(Panneaux::class)->ajouter('plan.routines', 'plandematch::panneaux.routines', function (): array {
             $routines = Routine::query()->orderBy('heure_debut')->get()->filter->estPrevueLe(today())->values();
 

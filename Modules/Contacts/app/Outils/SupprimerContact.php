@@ -2,11 +2,15 @@
 
 namespace Modules\Contacts\Outils;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Modules\Contacts\Models\Contact;
-use Modules\Core\Contracts\OutilDonalde;
-use Modules\Core\Models\AuditLog;
+use Modules\Core\Support\OutilControle;
 
-class SupprimerContact implements OutilDonalde
+/**
+ * @extends OutilControle<Contact>
+ */
+class SupprimerContact extends OutilControle
 {
     public function nom(): string
     {
@@ -15,28 +19,36 @@ class SupprimerContact implements OutilDonalde
 
     public function description(): string
     {
-        return "Supprime définitivement un contact (identifiant obtenu via rechercher_contacts) quand l'utilisateur le demande.";
+        return 'Supprime définitivement un ou plusieurs contacts (identifiants obtenus via rechercher_contacts). Appelle dès que la suppression est demandée : l’outil agit aussitôt si l’ordre désigne clairement le contact, sinon il renvoie ce qu’il faut faire confirmer.';
     }
 
-    public function schema(): array
+    protected function noms(): array
     {
-        return [
-            'type' => 'object',
-            'properties' => ['id' => ['type' => 'integer']],
-            'required' => ['id'],
-        ];
+        return ['contact', 'contacts'];
     }
 
-    public function executer(array $parametres): array
+    protected function requete(): Builder
     {
-        $contact = Contact::query()->find($parametres['id']);
-        if (! $contact) {
-            return ['ok' => false, 'erreur' => 'Contact introuvable.'];
-        }
+        return Contact::query();
+    }
 
-        AuditLog::noter('contact.supprime', $contact, ['nom' => $contact->nom], 'donalde');
-        $contact->delete();
+    protected function titre(Model $element): string
+    {
+        return $element->nom;
+    }
 
-        return ['ok' => true, 'resume' => "Contact « {$contact->nom} » supprimé."];
+    protected function reperes(Model $element): string
+    {
+        return "{$element->civilite} {$element->nom} ".(Contact::RELATIONS[$element->relation] ?? '')." {$element->telephone} {$element->email}";
+    }
+
+    protected function journal(): string
+    {
+        return 'contact.supprime';
+    }
+
+    protected function agir(Model $element): void
+    {
+        $element->delete();
     }
 }

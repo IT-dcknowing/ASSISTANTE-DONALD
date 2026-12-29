@@ -4,8 +4,8 @@ namespace Modules\Assistant\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Agenda\Models\Evenement;
+use Modules\Assistant\Tests\Concerns\ParleADonalde;
 use Modules\Contacts\Models\Contact;
-use Modules\Core\Support\Outils;
 use Modules\Taches\Enums\StatutTache;
 use Modules\Taches\Models\Tache;
 use Modules\Tiers\Enums\StatutMission;
@@ -18,16 +18,8 @@ use Tests\TestCase;
  */
 class ActionsDirectesTest extends TestCase
 {
+    use ParleADonalde;
     use RefreshDatabase;
-
-    /**
-     * @param  array<string, mixed>  $parametres
-     * @return array<string, mixed>
-     */
-    private function outil(string $nom, array $parametres): array
-    {
-        return app(Outils::class)->get($nom)->executer($parametres);
-    }
 
     public function test_elle_modifie_et_supprime_une_tache(): void
     {
@@ -40,6 +32,7 @@ class ActionsDirectesTest extends TestCase
         $this->assertSame('Appeler NSIA', $tache->titre);
         $this->assertSame(StatutTache::Faite, $tache->statut);
 
+        $this->dit('Supprime la tâche Appeler NSIA');
         $this->assertTrue($this->outil('supprimer_tache', ['id' => $tache->id])['ok']);
         $this->assertSoftDeleted($tache);
         $this->assertFalse($this->outil('supprimer_tache', ['id' => $tache->id])['ok']);
@@ -47,7 +40,7 @@ class ActionsDirectesTest extends TestCase
 
     public function test_elle_deplace_un_rendez_vous_en_gardant_sa_duree_puis_l_annule(): void
     {
-        $evenement = Evenement::factory()->create(['debut_at' => '2026-12-10 10:00', 'fin_at' => '2026-12-10 11:30']);
+        $evenement = Evenement::factory()->create(['titre' => 'Visite banque', 'debut_at' => '2026-12-10 10:00', 'fin_at' => '2026-12-10 11:30']);
 
         $this->assertTrue($this->outil('modifier_evenement', ['id' => $evenement->id, 'debut' => '2026-12-11T15:00:00', 'lieu' => 'Plateau'])['ok']);
 
@@ -56,6 +49,8 @@ class ActionsDirectesTest extends TestCase
         $this->assertSame('2026-12-11 16:30', $evenement->fin_at->format('Y-m-d H:i'));
         $this->assertSame('Plateau', $evenement->lieu);
 
+        $this->travelTo('2026-12-09 09:00');
+        $this->dit('Annule le rendez-vous de vendredi à 15h');
         $this->assertTrue($this->outil('supprimer_evenement', ['id' => $evenement->id])['ok']);
         $this->assertModelMissing($evenement);
     }
@@ -74,6 +69,7 @@ class ActionsDirectesTest extends TestCase
         $this->assertSame('0700000000', Tiers::query()->find($client['id'])->telephone);
         $this->assertSame(StatutMission::Terminee, Mission::query()->find($mission['id'])->statut);
 
+        $this->dit('Supprime la mission Déclarations TVA, et supprime le client SOTRA');
         $this->assertTrue($this->outil('supprimer_mission', ['id' => $mission['id']])['ok']);
         $this->assertTrue($this->outil('supprimer_tiers', ['id' => $client['id']])['ok']);
         $this->assertSame(0, Tiers::query()->count());
@@ -90,6 +86,7 @@ class ActionsDirectesTest extends TestCase
         $this->outil('enregistrer_contact', ['id' => $cree['id'], 'email' => 'pasteur@exemple.test']);
         $this->assertSame('pasteur@exemple.test', Contact::query()->find($cree['id'])->email);
 
+        $this->dit('Supprime-moi le contact Kouassi');
         $this->assertTrue($this->outil('supprimer_contact', ['id' => $cree['id']])['ok']);
         $this->assertSame(0, Contact::query()->count());
     }

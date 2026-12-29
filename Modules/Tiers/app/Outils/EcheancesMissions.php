@@ -56,7 +56,7 @@ class EcheancesMissions implements OutilDonalde
                 'metier' => $m->type->libelle(),
                 'mission' => $m->titre(),
                 'objet' => $m->echeance_libelle,
-                'date' => $m->prochaine_echeance?->format('d/m/Y'),
+                'date' => $m->prochaine_echeance?->toDateString(),
                 'en_retard' => $m->enRetard(),
                 'responsable' => $m->responsable?->name,
             ])->all(),

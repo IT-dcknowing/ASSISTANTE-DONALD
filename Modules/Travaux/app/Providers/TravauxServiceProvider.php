@@ -7,6 +7,8 @@ use Modules\Core\Support\Outils;
 use Modules\Travaux\Console\RelancerTravaux;
 use Modules\Travaux\Contracts\MoteurAgent;
 use Modules\Travaux\Outils\LancerTravail;
+use Modules\Travaux\Outils\SuivreTravaux;
+use Modules\Travaux\Outils\SupprimerTravail;
 use Modules\Travaux\Services\AgentGere;
 use Modules\Travaux\Services\ConsignesAgent;
 use Modules\Travaux\Services\ReglagesAgent;
@@ -48,7 +50,7 @@ class TravauxServiceProvider extends ModuleServiceProvider
     {
         parent::boot();
 
-        $this->app->make(Outils::class)->enregistrer(LancerTravail::class);
+        $this->app->make(Outils::class)->enregistrer(LancerTravail::class, SuivreTravaux::class, SupprimerTravail::class);
     }
 
     protected function configureSchedules(Schedule $schedule): void

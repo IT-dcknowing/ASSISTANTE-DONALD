@@ -251,6 +251,11 @@ class FichiersDiscussionTest extends TestCase
 
         $this->reponses = [$appel()];
         $this->envoyer('Supprime cette tâche', conversation: $envoi['conversation']);
+        $this->assertModelExists($tache);
+
+        // Aucune tâche nommée : Donalde a montré laquelle, le « oui » suffit.
+        $this->reponses = [$appel()];
+        $this->envoyer('Oui', conversation: $envoi['conversation']);
         $this->assertNull(Tache::query()->find($tache->id));
     }
 

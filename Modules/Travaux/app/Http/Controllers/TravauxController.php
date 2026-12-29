@@ -11,14 +11,13 @@ use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Modules\Core\Models\AuditLog;
 use Modules\Travaux\Contracts\MoteurAgent;
-use Modules\Travaux\Enums\StatutTravail;
 use Modules\Travaux\Jobs\ExecuterTravail;
 use Modules\Travaux\Models\FichierTravail;
 use Modules\Travaux\Models\Travail;
+use Modules\Travaux\Services\AnnulationTravail;
 use Modules\Travaux\Services\ConduiteTravail;
 use Modules\Travaux\Services\ReglagesAgent;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use Throwable;
 
 class TravauxController extends Controller
 {
@@ -119,25 +118,11 @@ class TravauxController extends Controller
         ]);
     }
 
-    public function annuler(Travail $travail, MoteurAgent $moteur): RedirectResponse
+    public function annuler(Travail $travail, AnnulationTravail $annulation): RedirectResponse
     {
-        if ($travail->statut->estFini()) {
-            return back();
-        }
-
-        if ($travail->session_id !== null) {
-            try {
-                $moteur->interrompre($travail->session_id);
-            } catch (Throwable $exception) {
-                report($exception);
-            }
-        }
-
-        $travail->noterEtape('erreur', 'Travail annulé par l’utilisateur.');
-        $travail->fill(['statut' => StatutTravail::Annule, 'fin_at' => now()])->save();
-        AuditLog::noter('travail.annule', $travail);
-
-        return redirect()->route('travaux.show', $travail)->with('succes', 'Travail annulé.');
+        return $annulation->annuler($travail)
+            ? redirect()->route('travaux.show', $travail)->with('succes', 'Travail annulé.')
+            : back();
     }
 
     public function destroy(Travail $travail): RedirectResponse

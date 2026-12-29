@@ -13,6 +13,9 @@ use Modules\Core\Contracts\OutilDonalde;
  */
 class ConsulterMemoire implements OutilDonalde
 {
+    /** Caractères renvoyés par entrée ; au-delà, l'entrée n'a pas été lue en entier. */
+    public const EXTRAIT = 3500;
+
     public function __construct(private DepotMemoire $depot) {}
 
     public function nom(): string
@@ -60,11 +63,12 @@ class ConsulterMemoire implements OutilDonalde
             'ok' => true,
             'resume' => $entrees->count().' entrée(s) trouvée(s) en mémoire.',
             'resultats' => $entrees->map(fn ($e): array => [
+                'id' => $e->id,
                 'identifiant' => $e->identifiant,
                 'categorie' => $e->categorie?->nom,
                 'source' => $e->source ?? 'Générale',
                 'titre' => $e->titre,
-                'contenu' => Str::limit($e->contenu, 3500),
+                'contenu' => Str::limit($e->contenu, self::EXTRAIT),
             ])->all(),
         ];
     }

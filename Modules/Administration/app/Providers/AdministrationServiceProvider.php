@@ -5,6 +5,8 @@ namespace Modules\Administration\Providers;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 use Modules\Administration\Outils\ConsulterMemoire;
+use Modules\Administration\Outils\EnregistrerMemoire;
+use Modules\Administration\Outils\SupprimerMemoire;
 use Modules\Administration\Services\Coffre;
 use Modules\Administration\Services\Connexions;
 use Modules\Core\Enums\Role;
@@ -55,7 +57,7 @@ class AdministrationServiceProvider extends ModuleServiceProvider
             $navigation->ajouter($cle, $libelle, $route, $icone, $ordre, groupe: $groupe, autorisation: 'administrer', espace: Navigation::ESPACE_ADMINISTRATION);
         }
 
-        $this->app->make(Outils::class)->enregistrer(ConsulterMemoire::class);
+        $this->app->make(Outils::class)->enregistrer(ConsulterMemoire::class, EnregistrerMemoire::class, SupprimerMemoire::class);
 
         Gate::define('gerer-memoire', fn (User $utilisateur): bool => in_array($utilisateur->role, [Role::SuperAdmin, Role::Proprietaire], true) && $utilisateur->actif);
         $navigation->ajouter('memoire-ia', 'Mémoire IA', 'memoire.index', 'dossier', 85, groupe: 'systeme', autorisation: 'gerer-memoire');

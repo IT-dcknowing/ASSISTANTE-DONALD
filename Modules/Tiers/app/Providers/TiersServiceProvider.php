@@ -11,9 +11,12 @@ use Modules\Tiers\Models\Mission;
 use Modules\Tiers\Outils\EcheancesMissions;
 use Modules\Tiers\Outils\EnregistrerMission;
 use Modules\Tiers\Outils\EnregistrerTiers;
+use Modules\Tiers\Outils\NoterInteraction;
 use Modules\Tiers\Outils\RechercherTiers;
+use Modules\Tiers\Outils\SupprimerInteraction;
 use Modules\Tiers\Outils\SupprimerMission;
 use Modules\Tiers\Outils\SupprimerTiers;
+use Modules\Tiers\Outils\TraiterEcheanceMission;
 use Modules\Tiers\Veille\MissionsASuivre;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
@@ -39,7 +42,7 @@ class TiersServiceProvider extends ModuleServiceProvider
 
         $outils = $this->app->make(Outils::class);
         $outils->enregistrer(RechercherTiers::class);
-        $outils->enregistrer(EcheancesMissions::class, EnregistrerTiers::class, SupprimerTiers::class, EnregistrerMission::class, SupprimerMission::class);
+        $outils->enregistrer(EcheancesMissions::class, EnregistrerTiers::class, SupprimerTiers::class, EnregistrerMission::class, SupprimerMission::class, TraiterEcheanceMission::class, NoterInteraction::class, SupprimerInteraction::class);
 
         $this->app->make(Veilles::class)->ajouter('missions', 'Échéances clients', MissionsASuivre::class, 25, dansRituels: true);
 

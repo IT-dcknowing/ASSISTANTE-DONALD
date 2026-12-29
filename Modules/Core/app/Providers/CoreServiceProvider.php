@@ -26,6 +26,7 @@ use Modules\Core\Http\Middleware\ReserveAuxAdministrateurs;
 use Modules\Core\Models\AppareilAlerte;
 use Modules\Core\Models\Mesure;
 use Modules\Core\Models\Setting;
+use Modules\Core\Outils\GererReglages;
 use Modules\Core\Outils\PointsASuivre;
 use Modules\Core\Outils\TraiterPoint;
 use Modules\Core\Services\Alertes;
@@ -104,7 +105,7 @@ class CoreServiceProvider extends ModuleServiceProvider
      */
     private function installerSuivi(): void
     {
-        $this->app->make(Outils::class)->enregistrer(PointsASuivre::class, TraiterPoint::class);
+        $this->app->make(Outils::class)->enregistrer(PointsASuivre::class, TraiterPoint::class, GererReglages::class);
 
         $this->app->make(Panneaux::class)->ajouter('core.suivi', 'core::panneaux.suivi', fn (): array => [
             'points' => Gate::allows('suivre') ? $this->app->make(Suivi::class)->points() : collect(),

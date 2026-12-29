@@ -2,11 +2,15 @@
 
 namespace Modules\Tiers\Outils;
 
-use Modules\Core\Contracts\OutilDonalde;
-use Modules\Core\Models\AuditLog;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Modules\Core\Support\OutilControle;
 use Modules\Tiers\Models\Mission;
 
-class SupprimerMission implements OutilDonalde
+/**
+ * @extends OutilControle<Mission>
+ */
+class SupprimerMission extends OutilControle
 {
     public function nom(): string
     {
@@ -15,28 +19,41 @@ class SupprimerMission implements OutilDonalde
 
     public function description(): string
     {
-        return "Supprime définitivement une mission (identifiant obtenu via rechercher_tiers ou echeances_missions) quand l'utilisateur le demande. Pour une mission achevée, préfère enregistrer_mission avec le statut « terminee ».";
+        return 'Supprime définitivement une ou plusieurs missions (identifiants obtenus via rechercher_tiers ou echeances_missions). Appelle dès que la suppression est demandée : l’outil agit aussitôt si l’ordre désigne clairement la mission, sinon il renvoie ce qu’il faut faire confirmer. Pour une mission achevée, préfère enregistrer_mission avec le statut « terminee ».';
     }
 
-    public function schema(): array
+    protected function noms(): array
     {
-        return [
-            'type' => 'object',
-            'properties' => ['id' => ['type' => 'integer']],
-            'required' => ['id'],
-        ];
+        return ['mission', 'missions'];
     }
 
-    public function executer(array $parametres): array
+    protected function requete(): Builder
     {
-        $mission = Mission::query()->with('tiers')->find($parametres['id']);
-        if (! $mission) {
-            return ['ok' => false, 'erreur' => 'Mission introuvable.'];
-        }
+        return Mission::query()->with('tiers:id,raison_sociale,sigle');
+    }
 
-        AuditLog::noter('mission.supprimee', $mission, ['mission' => $mission->titre()], 'donalde');
-        $mission->delete();
+    protected function titre(Model $element): string
+    {
+        return $element->titre();
+    }
 
-        return ['ok' => true, 'resume' => "Mission « {$mission->titre()} » supprimée."];
+    protected function reperes(Model $element): string
+    {
+        return "{$element->titre()} {$element->type->libelle()} {$element->tiers->nomAffiche()} {$element->exercice}";
+    }
+
+    protected function decrire(Model $element): string
+    {
+        return "mission « {$element->titre()} » de {$element->tiers->nomAffiche()}";
+    }
+
+    protected function journal(): string
+    {
+        return 'mission.supprimee';
+    }
+
+    protected function agir(Model $element): void
+    {
+        $element->delete();
     }
 }

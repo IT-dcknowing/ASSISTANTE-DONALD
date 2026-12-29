@@ -36,6 +36,8 @@ class EnregistrerTiers implements OutilDonalde
                 + $proprietes
                 + [
                     'delai_paiement' => ['type' => 'integer', 'description' => 'En jours'],
+                    'regime_fiscal' => ['type' => 'string', 'enum' => array_keys(Tiers::REGIMES)],
+                    'mois_cloture' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 12, 'description' => 'Mois de clôture de l’exercice'],
                     'actif' => ['type' => 'boolean'],
                 ],
         ];
@@ -51,7 +53,7 @@ class EnregistrerTiers implements OutilDonalde
             return ['ok' => false, 'erreur' => 'La raison sociale est obligatoire pour une création.'];
         }
 
-        $tiers->fill(array_intersect_key($parametres, array_flip([...self::CHAMPS, 'delai_paiement', 'actif'])));
+        $tiers->fill(array_intersect_key($parametres, array_flip([...self::CHAMPS, 'delai_paiement', 'regime_fiscal', 'mois_cloture', 'actif'])));
         $tiers->type = TypeTiers::tryFrom((string) ($parametres['type'] ?? '')) ?? $tiers->type ?? TypeTiers::Client;
         $creation = ! $tiers->exists;
         $tiers->save();

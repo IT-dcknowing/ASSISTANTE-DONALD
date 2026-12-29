@@ -15,6 +15,8 @@ use Modules\Taches\Models\Tache;
 use Modules\Taches\Outils\CreerTache;
 use Modules\Taches\Outils\ListerTaches;
 use Modules\Taches\Outils\MettreAJourTache;
+use Modules\Taches\Outils\PlanifierTaches;
+use Modules\Taches\Outils\RestaurerTache;
 use Modules\Taches\Outils\SupprimerTache;
 use Modules\Taches\Services\PlanDuJour;
 use Modules\Taches\Veille\TachesASuivre;
@@ -43,7 +45,14 @@ class TachesServiceProvider extends ModuleServiceProvider
 
         $this->app->make(Navigation::class)->ajouter('taches', 'Tâches', 'taches.index', 'tache', 20, true, groupe: 'organisation');
 
-        $this->app->make(Outils::class)->enregistrer(CreerTache::class, ListerTaches::class, MettreAJourTache::class, SupprimerTache::class);
+        Tache::updated(function (Tache $tache): void {
+            if ($tache->wasChanged('statut') && ! $tache->statut->estOuverte()) {
+                PlanifierTaches::liberer($tache);
+            }
+        });
+        Tache::deleted(PlanifierTaches::liberer(...));
+
+        $this->app->make(Outils::class)->enregistrer(CreerTache::class, ListerTaches::class, MettreAJourTache::class, SupprimerTache::class, RestaurerTache::class, PlanifierTaches::class);
 
         $panneaux = $this->app->make(Panneaux::class);
         $panneaux->ajouter('taches.jour', 'taches::panneaux.jour', function (): array {

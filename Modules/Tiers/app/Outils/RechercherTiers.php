@@ -65,7 +65,7 @@ class RechercherTiers implements OutilDonalde
                 'regime_fiscal' => $t->regimeFiscal(),
                 'cloture_exercice' => $t->clotureExercice(),
                 'missions' => $t->missions->map(fn ($m): array => ['id' => $m->id, 'metier' => $m->type->libelle(), 'mission' => $m->titre(), 'statut' => $m->statut->libelle(), 'prochaine_echeance' => $m->prochaine_echeance?->format('d/m/Y'), 'objet' => $m->echeance_libelle])->all(),
-                'dernieres_interactions' => $t->interactions->map(fn ($i): array => ['date' => $i->date?->format('d/m/Y'), 'nature' => Tiers::NATURES[$i->nature] ?? $i->nature, 'resume' => $i->resume])->all(),
+                'dernieres_interactions' => $t->interactions->map(fn ($i): array => ['id' => $i->id, 'date' => $i->date?->format('d/m/Y'), 'nature' => Tiers::NATURES[$i->nature] ?? $i->nature, 'resume' => $i->resume])->all(),
             ])->all(),
         ];
     }

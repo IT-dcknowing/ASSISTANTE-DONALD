@@ -5,7 +5,6 @@ namespace Modules\Finances\Outils;
 use Illuminate\Support\Carbon;
 use Modules\Core\Contracts\OutilDonalde;
 use Modules\Core\Models\AuditLog;
-use Modules\Core\Support\Fcfa;
 use Modules\Finances\Enums\Nature;
 use Modules\Finances\Enums\Postes;
 use Modules\Finances\Models\Compte;
@@ -13,6 +12,8 @@ use Modules\Finances\Models\Mouvement;
 
 class EnregistrerMouvement implements OutilDonalde
 {
+    public function __construct(private ValiderMouvement $validation) {}
+
     public function nom(): string
     {
         return 'proposer_mouvement';
@@ -22,7 +23,7 @@ class EnregistrerMouvement implements OutilDonalde
     {
         $postes = 'Cabinet : '.implode(', ', Postes::pour('cabinet')).'. Perso : '.implode(', ', Postes::pour('perso')).'.';
 
-        return "Propose un mouvement de trésorerie en FCFA (« J'ai payé 25 000 de carburant en caisse »). Choisis le compte (caisse_cabinet, banque_boa, caisse_perso, banque_perso), le poste et la nature. Le mouvement reste « à valider » par l'utilisateur dans l'écran Finances. Postes : {$postes}";
+        return "Propose un mouvement de trésorerie en FCFA (« J'ai payé 25 000 de carburant en caisse »). Choisis le compte (caisse_cabinet, banque_boa, caisse_perso, banque_perso), le poste et la nature. Le mouvement reste « à valider » : propose de le valider ; sur le « oui » de l'utilisateur, appelle valider_mouvement. Postes : {$postes}";
     }
 
     public function schema(): array
@@ -61,11 +62,13 @@ class EnregistrerMouvement implements OutilDonalde
         ]);
 
         AuditLog::noter('mouvement.propose', $mouvement, $parametres, 'donalde');
+        $this->validation->annoncer($mouvement);
 
         return [
             'ok' => true,
+            'id' => $mouvement->id,
             'a_valider' => true,
-            'resume' => sprintf('%s %s sur %s (%s) proposé, en attente de validation dans Finances.', $mouvement->sens->libelle(), Fcfa::format($mouvement->montant), $compte->libelle, $mouvement->poste ?? 'sans poste'),
+            'resume' => 'Noté, à valider : '.$mouvement->load('compte')->enClair().'.',
             'lien' => route('finances.index'),
         ];
     }

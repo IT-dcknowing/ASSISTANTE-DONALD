@@ -64,7 +64,7 @@ class PlanDuJour
         $nombre = $gardes->count();
 
         if (! now()->isSunday()) {
-            foreach ($candidates->except($placees) as $tache) {
+            foreach ($candidates->except([...$placees, ...$this->planifieesSurDemande()]) as $tache) {
                 if ($nombre >= $maximum) {
                     break;
                 }
@@ -149,6 +149,16 @@ class PlanDuJour
     {
         return Evenement::query()->where('source', Evenement::SOURCE_PLAN)->whereNotNull('tache_id')
             ->whereBetween('debut_at', [today(), today()->endOfDay()])->orderBy('debut_at')->get();
+    }
+
+    /**
+     * Tâches que la personne a fait placer aujourd'hui ou plus tard : ne pas les placer une seconde fois.
+     *
+     * @return list<int>
+     */
+    private function planifieesSurDemande(): array
+    {
+        return Evenement::query()->rendezVous()->whereNotNull('tache_id')->where('debut_at', '>=', today())->pluck('tache_id')->unique()->values()->all();
     }
 
     /**

@@ -78,7 +78,7 @@ class FinancesController extends Controller
 
     public function valider(Mouvement $mouvement): RedirectResponse
     {
-        $mouvement->update(['valide' => true]);
+        $mouvement->valider();
         AuditLog::noter('mouvement.valide', $mouvement);
 
         return back()->with('succes', 'Mouvement validé.');
@@ -86,11 +86,7 @@ class FinancesController extends Controller
 
     public function destroyMouvement(Mouvement $mouvement): RedirectResponse
     {
-        if ($mouvement->transfert) {
-            Mouvement::query()->where('transfert', $mouvement->transfert)->delete();
-        } else {
-            $mouvement->delete();
-        }
+        $mouvement->retirer();
         AuditLog::noter('mouvement.supprime', $mouvement);
 
         return back()->with('succes', 'Mouvement retiré.');
