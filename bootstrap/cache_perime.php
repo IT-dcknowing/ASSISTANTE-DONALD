@@ -13,7 +13,7 @@
 
 return (static function (string $racine): bool {
     $caches = array_filter(array_merge(
-        [$racine.'/bootstrap/cache/config.php', $racine.'/bootstrap/cache/events.php'],
+        [$racine.'/bootstrap/cache/config.php', $racine.'/bootstrap/cache/events.php', $racine.'/bootstrap/cache/modules.php'],
         glob($racine.'/bootstrap/cache/routes-*.php') ?: [],
     ), is_file(...));
     if ($caches === []) {

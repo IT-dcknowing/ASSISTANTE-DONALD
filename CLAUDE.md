@@ -150,3 +150,4 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Chemins : administration et API sous `config('core.chemins.*')` (jamais `/admin` ni `/api` en dur) ; API mobile v1 dans le module Mobile, middleware `jeton-mobile`, réponses via API Resources.
 - Clés : catalogue `administration.catalogue` (surcharge la config) ou coffre libre `Coffre::lire('nom')` ; jamais de clé dans le code.
 - Rôles : `Modules\Core\Enums\Role` ; Gate `administrer` (super admin). Composer en root : `COMPOSER_ALLOW_SUPERUSER=1` (sinon le plugin de fusion des modules est désactivé).
+- Mise en ligne : `bash scripts/mettre-a-jour.sh` (code, bibliothèques, puis `donalde:mise-a-jour` : cache vidé, base, mémoire de base, cache refait, files relancées). `bootstrap/cache_perime.php` retire au démarrage un cache plus ancien que le code ou le `.env`.
