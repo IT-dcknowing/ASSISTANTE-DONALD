@@ -3,7 +3,7 @@
 <article class="ligne items-start">
     <span class="feu {{ $point->haute ? 'feu-rouge' : 'feu-orange' }} mt-2 flex-none"></span>
     <div class="flex-1 min-w-0">
-        <a href="{{ $point->lien }}" class="font-semibold leading-snug text-black no-underline hover:underline block">{{ $point->titre }}</a>
+        <a href="{{ $point->lien }}" @if($point->bouton) data-navigation="complete" data-sans-prechargement @endif class="font-semibold leading-snug text-black no-underline hover:underline block">{{ $point->titre }}</a>
         @if($point->detail)<p class="text-sm muted mt-1">{{ $point->detail }}</p>@endif
         @if($point->reporteAu)<p class="aide mt-1">Je vous en reparle {{ $point->reporteAu->translatedFormat('l j F') }}.</p>@endif
 
@@ -23,6 +23,9 @@
                     <button class="btn btn-blanc btn-sm">Remettre dans la liste</button>
                 </form>
             @else
+                @if($point->bouton)
+                    <a href="{{ $point->lien }}" class="btn btn-or btn-sm" data-navigation="complete" data-sans-prechargement>{{ $point->bouton }}</a>
+                @endif
                 @foreach($compact ? array_slice($point->actions, 0, 1) : $point->actions as $action)
                     <form method="POST" action="{{ route('core.suivi.agir') }}">
                         @csrf<input type="hidden" name="point" value="{{ $point->cle }}"><input type="hidden" name="action" value="{{ $action->cle }}">

@@ -7,6 +7,8 @@ namespace Modules\Courriels\Enums;
  */
 enum EtatBoite: string
 {
+    case EnAttente = 'en_attente';
+    case NonReglee = 'non_reglee';
     case AConnecter = 'a_connecter';
     case Connectee = 'connectee';
     case AReconnecter = 'a_reconnecter';
@@ -16,6 +18,8 @@ enum EtatBoite: string
     public function libelle(): string
     {
         return match ($this) {
+            self::EnAttente => 'En attente de configuration',
+            self::NonReglee => 'Pas encore possible',
             self::AConnecter => 'À connecter',
             self::Connectee => 'Connectée',
             self::AReconnecter => 'À reconnecter',
@@ -30,7 +34,23 @@ enum EtatBoite: string
             self::Connectee => 'b-ok',
             self::AReconnecter => 'b-alerte',
             self::AConnecter, self::AVerifier => 'b-attention',
-            self::EnPause => 'b-neutre',
+            self::EnPause, self::EnAttente, self::NonReglee => 'b-neutre',
         };
+    }
+
+    /**
+     * Le geste suivant revient-il au propriétaire ?
+     */
+    public function attendLeProprietaire(): bool
+    {
+        return in_array($this, [self::AConnecter, self::AReconnecter, self::AVerifier], true);
+    }
+
+    /**
+     * L'équipe technique doit-elle d'abord régler quelque chose ?
+     */
+    public function attendLEquipeTechnique(): bool
+    {
+        return in_array($this, [self::EnAttente, self::NonReglee], true);
     }
 }

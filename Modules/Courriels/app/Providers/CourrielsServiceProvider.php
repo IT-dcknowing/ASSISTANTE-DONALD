@@ -11,6 +11,7 @@ use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
 use Modules\Core\Support\Rubriques;
 use Modules\Core\Support\Veilles;
+use Modules\Courriels\Console\AttenteBoite;
 use Modules\Courriels\Console\ControlerConnexions;
 use Modules\Courriels\Console\EffacerBoite;
 use Modules\Courriels\Console\PreparerBoites;
@@ -20,6 +21,7 @@ use Modules\Courriels\Contracts\Resumeur;
 use Modules\Courriels\Enums\CategorieCourriel;
 use Modules\Courriels\Enums\SuiviCourriel;
 use Modules\Courriels\Models\Courriel;
+use Modules\Courriels\Outils\ConsulterComptesRelies;
 use Modules\Courriels\Outils\LireContenuCourriel;
 use Modules\Courriels\Outils\LireCourriels;
 use Modules\Courriels\Outils\TraiterCourriel;
@@ -42,6 +44,7 @@ class CourrielsServiceProvider extends ModuleServiceProvider
     protected array $commands = [
         ReleverCourriels::class,
         PreparerBoites::class,
+        AttenteBoite::class,
         EffacerBoite::class,
         ControlerConnexions::class,
     ];
@@ -79,7 +82,7 @@ class CourrielsServiceProvider extends ModuleServiceProvider
         Gate::define('effacer-boite-mail', fn (User $utilisateur): bool => in_array($utilisateur->role, [Role::Proprietaire, Role::SuperAdmin], true) && $utilisateur->actif);
 
         $this->app->make(Navigation::class)->ajouter('courriels', 'Mail', 'courriels.index', 'mail', 19, groupe: 'pilotage', autorisation: 'lire-courriels');
-        $this->app->make(Outils::class)->enregistrer(LireCourriels::class, LireContenuCourriel::class, TraiterCourriel::class, TraiterPropositionCourriel::class);
+        $this->app->make(Outils::class)->enregistrer(LireCourriels::class, LireContenuCourriel::class, TraiterCourriel::class, ConsulterComptesRelies::class, TraiterPropositionCourriel::class);
 
         $veilles = $this->app->make(Veilles::class);
         $veilles->ajouter('courriels', 'Courriels', CourrielsASuivre::class, 20, externe: true);
@@ -130,5 +133,12 @@ class CourrielsServiceProvider extends ModuleServiceProvider
             ->dailyAt('06:40')
             ->withoutOverlapping()
             ->name('donalde-connexions');
+
+        // Google coupe parfois un accès sans prévenir : le Drive, lui, n'est pas relu toutes les dix minutes.
+        $schedule->command(ControlerConnexions::class, ['--drive'])
+            ->hourlyAt(20)
+            ->withoutOverlapping()
+            ->runInBackground()
+            ->name('donalde-connexions-drive');
     }
 }

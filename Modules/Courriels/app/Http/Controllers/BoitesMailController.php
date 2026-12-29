@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\Core\Models\AuditLog;
+use Modules\Courriels\Enums\EtatBoite;
 use Modules\Courriels\Models\BoiteMailConfig;
 use Modules\Courriels\Services\ClientImap;
 use Modules\Courriels\Support\Fournisseur;
@@ -71,12 +72,38 @@ class BoitesMailController extends Controller
 
     public function basculer(BoiteMailConfig $boite): RedirectResponse
     {
-        if (! $boite->actif && ! $boite->aUnAcces()) {
+        if ($boite->en_attente || (! $boite->actif && ! $boite->aUnAcces())) {
             return back()->with('alerte', "« {$boite->libelle} » n’est pas encore connectée : le propriétaire le fait depuis sa page Connexions.");
         }
         $boite->update(['actif' => ! $boite->actif]);
 
         return back()->with('succes', $boite->actif ? "Boîte « {$boite->libelle} » activée." : "Boîte « {$boite->libelle} » mise en pause.");
+    }
+
+    public function attente(BoiteMailConfig $boite): RedirectResponse
+    {
+        if ($boite->etat() === EtatBoite::Connectee) {
+            return back()->with('alerte', "« {$boite->identifiant} » est connectée et marche : je n’y touche pas.");
+        }
+        $boite->mettreEnAttente();
+        AuditLog::noter('courriels.boite_en_attente', $boite, ['identifiant' => $boite->identifiant]);
+
+        return back()->with('succes', "« {$boite->identifiant} » est en attente de configuration : ni lecture, ni alerte, ni bouton pour le propriétaire.");
+    }
+
+    public function lever(Request $request, BoiteMailConfig $boite): RedirectResponse
+    {
+        $donnees = $request->validate([
+            'serveur' => ['required', 'string', 'regex:'.BoiteMailConfig::NOM_DE_SERVEUR],
+            'port' => ['required', 'integer', 'min:1', 'max:65535'],
+        ], ['serveur.regex' => 'Le serveur est un nom comme mail.exemple.com, sans https ni barre oblique.']);
+        if (! $boite->en_attente) {
+            return back()->with('alerte', "« {$boite->identifiant} » n’est pas en attente de configuration.");
+        }
+        $boite->leverAttente($donnees['serveur'], (int) $donnees['port']);
+        AuditLog::noter('courriels.boite_attente_levee', $boite, ['identifiant' => $boite->identifiant]);
+
+        return back()->with('succes', "« {$boite->identifiant} » : {$boite->etat()->libelle()}. {$boite->etatEnClair()}");
     }
 
     public function dossiers(Request $request): JsonResponse

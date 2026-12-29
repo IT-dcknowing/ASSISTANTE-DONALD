@@ -3,6 +3,7 @@
 namespace Modules\Courriels\Services;
 
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
@@ -63,9 +64,20 @@ class AccesOAuth
             $boite->forceFill(['oauth_refresh_token' => $suivante])->saveQuietly();
         }
 
+        // En mode Test, Google peut dire combien de temps l'autorisation tiendra encore ; s'il ne dit rien, on ne suppose rien.
+        $fin = self::finAnnoncee($reponse->json('refresh_token_expires_in'));
+        if ($fin !== null && ($boite->oauth_expire_le === null || $fin->diffInMinutes($boite->oauth_expire_le, true) > 60)) {
+            $boite->forceFill(['oauth_expire_le' => $fin])->saveQuietly();
+        }
+
         Cache::put($this->cle($boite), Crypt::encryptString($jeton), max(60, (int) $reponse->json('expires_in', 3600) - 600));
 
         return $jeton;
+    }
+
+    public static function finAnnoncee(mixed $secondes): ?Carbon
+    {
+        return is_numeric($secondes) && (int) $secondes > 0 ? now()->addSeconds((int) $secondes) : null;
     }
 
     public function oublier(BoiteMailConfig $boite): void

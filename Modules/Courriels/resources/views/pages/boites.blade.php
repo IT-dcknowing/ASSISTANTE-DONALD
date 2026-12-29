@@ -76,6 +76,8 @@
                         </div>
                     </div>
 
+                    @include('courriels::partials.attente-boite')
+
                     <div x-show="ouvert" x-cloak class="pt-2 border-t border-trait text-xs">
                         <p x-show="erreur" class="text-red-600 m-0" x-text="erreur"></p>
                         <div x-show="dossiers.length > 0" class="flex flex-wrap gap-1">

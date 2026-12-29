@@ -2,6 +2,7 @@
 
 namespace Modules\Agenda\Services;
 
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -65,6 +66,10 @@ class LectureGoogle
                 } catch (Throwable $exception) {
                     // Un calendrier en panne n'empêche pas de lire les autres.
                     $panne = $exception;
+                    if ($exception instanceof RequestException && $exception->response->status() === 401) {
+                        // Accès retiré avant la fin prévue du jeton : le prochain passage demande à Google ce qu'il en est.
+                        $comptes->oublier($compte);
+                    }
                     report($exception);
                 }
             }

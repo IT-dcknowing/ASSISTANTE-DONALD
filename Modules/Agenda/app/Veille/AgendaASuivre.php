@@ -6,6 +6,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Modules\Agenda\Models\Evenement;
 use Modules\Agenda\Services\LectureGoogle;
+use Modules\Agenda\Services\PlacesAgenda;
 use Modules\Core\Contracts\SourceDePoints;
 use Modules\Core\Contracts\SourceDeRappels;
 use Modules\Core\Models\Setting;
@@ -84,14 +85,16 @@ class AgendaASuivre implements SourceDePoints, SourceDeRappels
     }
 
     /**
-     * Sans cette alerte, un compte Google déconnecté ferait manquer des rendez-vous en silence.
+     * Google ne répond plus, sans avoir refusé l'accès : sans cette alerte, des rendez-vous manqueraient en
+     * silence. Un accès refusé est signalé aussitôt par ComptesAReconnecter, avec le bouton pour le compte.
      *
      * @return iterable<PointAttention>
      */
     private function googleMuet(): iterable
     {
         $depuis = Cache::get(LectureGoogle::PANNE);
-        if ($depuis === null || Carbon::createFromTimestamp((int) $depuis)->gt(now()->subHours(3))) {
+        if ($depuis === null || Carbon::createFromTimestamp((int) $depuis)->gt(now()->subHours(3))
+            || collect(app(PlacesAgenda::class)->etat())->contains('refusee', true)) {
             return;
         }
 
@@ -99,10 +102,10 @@ class AgendaASuivre implements SourceDePoints, SourceDeRappels
             cle: 'agenda-google:'.$depuis,
             titre: 'Je ne lis plus Google Agenda',
             lien: route('core.mes-connexions'),
-            detail: 'Les rendez-vous ajoutés dans Google ne me parviennent plus. Reconnectez Google Agenda depuis Connexions.',
+            detail: 'Google ne me répond pas depuis plusieurs heures : les rendez-vous ajoutés là-bas ne me parviennent plus. L’état de vos comptes est dans Connexions.',
             haute: true,
             immediat: true,
-            discret: 'Google Agenda est à reconnecter',
+            discret: 'Google Agenda ne répond plus',
         );
     }
 

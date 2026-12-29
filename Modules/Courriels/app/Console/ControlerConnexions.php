@@ -8,7 +8,8 @@ use Modules\Courriels\Services\ControleConnexions;
 
 class ControlerConnexions extends Command
 {
-    protected $signature = 'donalde:connexions';
+    protected $signature = 'donalde:connexions
+        {--drive : Ne contrôle que les Drive}';
 
     protected $description = 'Ouvre chaque boîte mail, agenda et Drive relié et dit ce qui marche, sans lire de message ni afficher de secret';
 
@@ -22,7 +23,7 @@ class ControlerConnexions extends Command
         });
 
         $pannes = 0;
-        foreach ($controle->controler() as $ligne) {
+        foreach (($this->option('drive') ? $controle->drives() : $controle->controler()) as $ligne) {
             $texte = str_pad($ligne['quoi'], 7).$ligne['adresse'].' : ';
             match ($ligne['ok']) {
                 true => $this->info($texte.'OK. '.$ligne['detail']),

@@ -31,6 +31,8 @@ use Modules\Courriels\Support\Fournisseur;
  * @property bool $acces_refuse
  * @property ?string $erreur
  * @property ?Carbon $erreur_le
+ * @property bool $en_attente
+ * @property ?Carbon $oauth_expire_le
  */
 #[Hidden(['mot_de_passe', 'oauth_refresh_token'])]
 class BoiteMailConfig extends Model
@@ -39,6 +41,12 @@ class BoiteMailConfig extends Model
 
     /** Au-delà, une boîte active qui n'a pas été lue est signalée. */
     public const HEURES_SILENCE = 6;
+
+    /** Une fin d'accès annoncée par Google est signalée à partir de là. */
+    public const HEURES_AVANT_FIN = 48;
+
+    /** Un nom d'hôte, ou « google » / « microsoft ». */
+    public const NOM_DE_SERVEUR = '/^(?=.{4,150}$)(google|microsoft|[a-z0-9-]+(\.[a-z0-9-]+)+)$/i';
 
     protected $table = 'boites_mail';
 
@@ -58,9 +66,11 @@ class BoiteMailConfig extends Model
         'acces_refuse',
         'erreur',
         'erreur_le',
+        'en_attente',
+        'oauth_expire_le',
     ];
 
-    protected $attributes = ['acces_refuse' => false];
+    protected $attributes = ['acces_refuse' => false, 'en_attente' => false];
 
     protected function casts(): array
     {
@@ -74,6 +84,8 @@ class BoiteMailConfig extends Model
             'connectee_le' => 'datetime',
             'acces_refuse' => 'boolean',
             'erreur_le' => 'datetime',
+            'en_attente' => 'boolean',
+            'oauth_expire_le' => 'datetime',
         ];
     }
 
@@ -90,7 +102,8 @@ class BoiteMailConfig extends Model
     public function etat(): EtatBoite
     {
         return match (true) {
-            ! $this->aUnAcces() => EtatBoite::AConnecter,
+            $this->en_attente => EtatBoite::EnAttente,
+            ! $this->aUnAcces() => Fournisseur::estRegle($this->fournisseur) ? EtatBoite::AConnecter : EtatBoite::NonReglee,
             $this->acces_refuse => EtatBoite::AReconnecter,
             ! $this->actif => EtatBoite::EnPause,
             $this->erreur !== null, $this->estMuette() => EtatBoite::AVerifier,
@@ -108,14 +121,32 @@ class BoiteMailConfig extends Model
         return $vue < now()->subHours(self::HEURES_SILENCE)->timestamp;
     }
 
+    /**
+     * Google a annoncé la fin de l'autorisation, et elle approche.
+     */
+    public function finitBientot(): bool
+    {
+        return filled($this->oauth_refresh_token) && ! $this->acces_refuse
+            && $this->oauth_expire_le?->lte(now()->addHours(self::HEURES_AVANT_FIN)) === true;
+    }
+
+    /**
+     * Ce qui se passe, ce qui manque et qui doit le faire. Lu par le propriétaire et par l'équipe technique.
+     */
     public function etatEnClair(): string
     {
         $lecture = $this->derniere_releve_at?->translatedFormat('j F à H\hi');
+        $chez = Fournisseur::libelle($this->fournisseur);
 
         return match ($this->etat()) {
-            EtatBoite::AConnecter => $lecture === null ? ($this->fournisseur === Fournisseur::MOT_DE_PASSE ? 'Prête : il ne manque que votre mot de passe.' : 'Prête : il ne manque que votre accord.') : "Déconnectée. Dernière lecture le {$lecture}.",
+            EtatBoite::EnAttente => 'L’équipe technique doit d’abord renseigner le serveur de cette adresse.',
+            EtatBoite::NonReglee => "L’équipe technique doit d’abord créer l’accès {$chez} de Donalde.",
+            EtatBoite::AConnecter => ($lecture === null ? '' : "Déconnectée, dernière lecture le {$lecture}. ").($this->fournisseur === Fournisseur::MOT_DE_PASSE
+                ? 'Il reste à taper le mot de passe de cette boîte.'
+                : "Il reste à cliquer sur « Connecter avec {$chez} », puis à accepter sur la page de {$chez}."),
             EtatBoite::EnPause => 'Mise en pause : je ne la lis pas.',
-            EtatBoite::Connectee => $lecture === null ? 'Connectée, première lecture en cours.' : "Dernière lecture le {$lecture}.",
+            EtatBoite::Connectee => ($lecture === null ? 'Connectée, première lecture en cours.' : "Dernière lecture le {$lecture}.")
+                .($this->oauth_expire_le === null ? '' : " {$chez} n’a donné l’accès que jusqu’au {$this->oauth_expire_le->translatedFormat('j F à H\hi')}."),
             EtatBoite::AReconnecter => ($this->erreur ?: 'L’accès a été refusé.').($lecture === null ? '' : " Dernière lecture le {$lecture}."),
             EtatBoite::AVerifier => trim(($this->erreur ?? '').' '.($lecture === null ? 'Elle n’a encore jamais été lue.' : "Dernière lecture le {$lecture}.")),
         };
@@ -138,7 +169,33 @@ class BoiteMailConfig extends Model
     {
         $this->forceFill([
             'mot_de_passe' => null, 'oauth_refresh_token' => null, 'actif' => false,
-            'acces_refuse' => false, 'erreur' => null, 'erreur_le' => null, 'connectee_le' => null,
+            'acces_refuse' => false, 'erreur' => null, 'erreur_le' => null, 'connectee_le' => null, 'oauth_expire_le' => null,
+        ])->save();
+    }
+
+    /**
+     * Le serveur n'est pas encore connu : ni lecture, ni alerte, ni bouton. Un
+     * mot de passe déjà saisi pour un autre serveur est oublié.
+     */
+    public function mettreEnAttente(): void
+    {
+        $this->forceFill(['en_attente' => true]);
+        $this->deconnecter();
+    }
+
+    /**
+     * Le serveur est connu : le propriétaire peut connecter l'adresse.
+     *
+     * @param  string  $serveur  nom du serveur entrant, ou « google » / « microsoft » si l'adresse est chez eux
+     */
+    public function leverAttente(string $serveur, int $port = 993): void
+    {
+        $serveur = mb_strtolower(trim($serveur));
+        $fournisseur = in_array($serveur, [Fournisseur::GOOGLE, Fournisseur::MICROSOFT], true) ? $serveur : Fournisseur::MOT_DE_PASSE;
+        $this->forceFill([
+            'en_attente' => false, 'fournisseur' => $fournisseur, 'dernier_uid' => null,
+            'serveur' => $fournisseur === Fournisseur::MOT_DE_PASSE ? $serveur : Fournisseur::serveur($fournisseur, $this->identifiant),
+            'port' => $fournisseur === Fournisseur::MOT_DE_PASSE ? $port : 993,
         ])->save();
     }
 
