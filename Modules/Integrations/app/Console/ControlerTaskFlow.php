@@ -11,6 +11,7 @@ use Modules\Integrations\Services\FichierEnv;
 use Modules\Integrations\Services\LiaisonFlowImpossible;
 use Modules\Integrations\Services\LiaisonTaskFlow;
 use Modules\Integrations\Services\TaskFlowBase;
+use Symfony\Component\Console\Question\ConfirmationQuestion;
 
 class ControlerTaskFlow extends Command
 {
@@ -78,7 +79,7 @@ class ControlerTaskFlow extends Command
         }
 
         $this->line("Le numéro {$numero} dans TASKFLOW est : {$resultat['nom']}.");
-        if (! $this->confirm('Est-ce bien le propriétaire de Donalde ? Donalde agira en son nom')) {
+        if (! $this->accord('Est-ce bien le propriétaire de Donalde ? Donalde agira en son nom')) {
             $this->warn('Rien n’a été écrit.');
 
             return self::FAILURE;
@@ -144,12 +145,18 @@ class ControlerTaskFlow extends Command
         $this->line("Dossier trouvé : {$choix[0]['dossier']}");
         if ($adresse !== '' && $memes === []) {
             $this->warn("Son adresse notée est {$this->adresseLisible($choix[0]['adresse'])}, pas {$adresse}.");
-            if (! $this->confirm('Est-ce quand même le bon TASKFLOW ?')) {
+            if (! $this->accord('Est-ce quand même le bon TASKFLOW ?')) {
                 return null;
             }
         }
 
         return $choix[0]['dossier'];
+    }
+
+    /** « oui » compte autant que « yes » ; toute autre réponse vaut non. */
+    private function accord(string $question): bool
+    {
+        return (bool) $this->output->askQuestion(new ConfirmationQuestion("{$question} (oui ou non)", false, '/^(o|oui|y|yes)$/i'));
     }
 
     private function adresseLisible(?string $adresse): string
