@@ -34,6 +34,7 @@ return [
             'champs' => [
                 'travaux.agent.actif' => ['libelle' => 'Agent actif (oui / non)', 'secret' => false],
                 'travaux.agent.recherche_web' => ['libelle' => 'Recherche web (oui / non)', 'secret' => false],
+                'travaux.agent.simultanes' => ['libelle' => 'Agents au travail en même temps (1 à 20)', 'secret' => false],
                 'travaux.agent.duree_max_minutes' => ['libelle' => 'Durée maximale d’un travail (minutes)', 'secret' => false],
                 'travaux.agent.budget_usd' => ['libelle' => 'Plafond de dépense par travail (dollars, 0 = sans plafond)', 'secret' => false],
             ],

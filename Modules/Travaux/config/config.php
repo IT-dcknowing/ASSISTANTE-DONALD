@@ -14,6 +14,8 @@ return [
         'recherche_web' => env('TRAVAUX_RECHERCHE_WEB', 'oui'),
         // Effort de réflexion du modèle pour les travaux (low, medium, high, xhigh, max).
         'effort' => env('TRAVAUX_EFFORT', 'high'),
+        // Agents au travail en même temps ; les travaux suivants attendent qu'une place se libère.
+        'simultanes' => env('TRAVAUX_SIMULTANES', 5),
         // Au-delà, le travail est interrompu (minutes).
         'duree_max_minutes' => env('TRAVAUX_DUREE_MAX', 120),
         // Plafond de dépense par travail, en dollars US (prix publics Anthropic). 0 = sans plafond.
@@ -33,7 +35,8 @@ return [
     'suivi' => [
         // Intervalle entre deux relevés de l'avancement (secondes).
         'intervalle' => (int) env('TRAVAUX_INTERVALLE', 5),
-        // Durée d'un passage dans la file d'attente avant de se relancer (secondes) :
+        // Durée d'un passage dans la file d'attente avant de se relancer (secondes) ; il s'arrête
+        // plus tôt dès qu'autre chose attend, pour que plusieurs agents avancent avec un seul processus :
         // à garder sous le « retry_after » de la file (90 s par défaut).
         'passage_secondes' => (int) env('TRAVAUX_PASSAGE', 50),
         // Incidents de communication consécutifs tolérés avant d'abandonner.

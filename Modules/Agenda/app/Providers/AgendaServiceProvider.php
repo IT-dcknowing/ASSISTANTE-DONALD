@@ -21,6 +21,8 @@ use Modules\Core\Console\VerifierRappelsAutonomes;
 use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
 use Modules\Core\Support\Panneaux;
+use Modules\Core\Support\Previsions;
+use Modules\Core\Support\Prevu;
 use Modules\Core\Support\Rubriques;
 use Modules\Core\Support\Veilles;
 use Nwidart\Modules\Support\ModuleServiceProvider;
@@ -64,6 +66,15 @@ class AgendaServiceProvider extends ModuleServiceProvider
         ], 20, 'laterale');
 
         $this->app->make(Veilles::class)->ajouter('agenda', 'Agenda', AgendaASuivre::class, 10);
+        $this->app->make(Previsions::class)->ajouter('agenda', 'Agenda', 'agenda', fn (Carbon $debut, Carbon $fin): iterable => Evenement::query()->entre($debut, $fin)->limit(100)->get()
+            ->map(fn (Evenement $e): Prevu => new Prevu(
+                titre: $e->titre,
+                // Un événement commencé la veille compte pour aujourd'hui.
+                quand: $e->debut_at->copy()->max($debut),
+                lien: route('agenda.index'),
+                detail: $e->source === Evenement::SOURCE_PLAN ? 'Créneau réservé par Donalde' : $e->lieu,
+                touteLaJournee: $e->toute_journee || $e->debut_at->lt($debut->copy()->startOfDay()),
+            )));
 
         Evenement::saved(function (Evenement $evenement): void {
             if ($evenement->wasChanged('synchronise_at') || ! $this->app->make(SynchroCalendrier::class)->estConfiguree()) {

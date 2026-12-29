@@ -33,6 +33,14 @@ class ReglagesAgent
         return $dollars > 0 ? (int) round($dollars * 100) : null;
     }
 
+    /**
+     * Nombre d'agents au travail en même temps ; les suivants attendent une place.
+     */
+    public function simultanes(): int
+    {
+        return min(20, max(1, (int) config('travaux.agent.simultanes', 5)));
+    }
+
     public function effort(): string
     {
         $effort = strtolower((string) config('travaux.agent.effort', 'high'));

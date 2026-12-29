@@ -5,6 +5,7 @@ namespace Modules\Assistant\Services;
 use Anthropic\Client;
 use Anthropic\Core\FileParam;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Modules\Assistant\Models\Conversation;
@@ -31,6 +32,10 @@ class EspaceAnalyse
     private const OCTETS_MAX = 100_000_000;
 
     private const PRODUITS_MAX = 20;
+
+    private const ATELIER = 'donalde_atelier.py';
+
+    private const PARLE_DE_DOCUMENTS = '/\b(pdf|excel|xlsx?|word|docx?|powerpoint|pptx?|html|csv|fichiers?|documents?|rapports?|tableaux?|tableurs?|classeurs?|pr[ée]sentations?|graphiques?|pages?|sites?|styles?|design\w*|maquettes?|mise en page|factures?|devis|affiches?|bilans?|suivi|plaquettes?|lettres?|courriers?)\b/iu';
 
     private const COMPETENCES = ['docx', 'pdf', 'pptx', 'xlsx'];
 
@@ -107,6 +112,41 @@ class EspaceAnalyse
             if ($pieces !== ($message->pieces ?? [])) {
                 $message->update(['pieces' => $pieces]);
             }
+        }
+    }
+
+    /**
+     * Dépose l'atelier de mise en page (code Python de l'application) quand la
+     * discussion parle de documents ; une seule copie sert toutes les discussions.
+     *
+     * @param  Collection<int, Message>  $messages
+     */
+    public function atelier(Client $client, Collection $messages, bool $refaire = false): ?string
+    {
+        $demandes = $messages->where('role', 'user')->reverse()->take(6)->pluck('contenu')->join(' ');
+        if (preg_match(self::PARLE_DE_DOCUMENTS, $demandes) !== 1) {
+            return null;
+        }
+
+        $chemin = module_path('Assistant', 'resources/atelier/'.self::ATELIER);
+        $cle = 'donald.atelier.'.sha1_file($chemin);
+        $connu = $refaire ? null : Cache::get($cle);
+        if ($connu !== null) {
+            return $connu;
+        }
+
+        try {
+            $depot = $client->files->upload(
+                file: FileParam::fromString((string) file_get_contents($chemin), self::ATELIER, 'text/x-python'),
+                expiresInSeconds: self::DUREE_DEPOT,
+            );
+            Cache::put($cle, $depot->id, self::DUREE_DEPOT - 2 * self::MARGE);
+
+            return $depot->id;
+        } catch (Throwable $exception) {
+            Log::warning('Donalde : atelier de mise en page non déposé', ['message' => $exception->getMessage()]);
+
+            return null;
         }
     }
 

@@ -90,6 +90,8 @@ autorestart=true
 stopwaitsecs=3600
 ```
 
+Agents (module Travaux) : ils travaillent chez Anthropic ; la file ne fait que relever leur avancement et répondre à leurs outils. Un seul processus suit donc plusieurs agents à tour de rôle. Leur nombre se règle par « Agents au travail en même temps » dans la console (ou `TRAVAUX_SIMULTANES`, 5 par défaut). Un second processus (`numprocs=2` et `process_name=%(program_name)s_%(process_num)02d`) est facultatif : il évite qu'un gros fichier en cours de dépôt retarde les e-mails.
+
 ## 5. Mise à jour
 
 ```bash

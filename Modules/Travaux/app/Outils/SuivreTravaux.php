@@ -2,6 +2,7 @@
 
 namespace Modules\Travaux\Outils;
 
+use Illuminate\Database\Eloquent\Builder;
 use Modules\Core\Contracts\OutilDonalde;
 use Modules\Core\Support\ContexteOutils;
 use Modules\Travaux\Models\FichierTravail;
@@ -40,7 +41,7 @@ class SuivreTravaux implements OutilDonalde
             return $this->annuler((int) ($parametres['id'] ?? 0));
         }
 
-        $travaux = Travail::query()->with('sorties')->latest()->limit(15)->get();
+        $travaux = $this->travaux()->with('sorties')->latest()->limit(15)->get();
 
         return [
             'ok' => true,
@@ -58,6 +59,18 @@ class SuivreTravaux implements OutilDonalde
     }
 
     /**
+     * Dans une discussion, chacun ne voit que ses travaux (le propriétaire, tous).
+     *
+     * @return Builder<Travail>
+     */
+    private function travaux(): Builder
+    {
+        $auteur = $this->contexte->auteur();
+
+        return Travail::query()->when($auteur !== null, fn (Builder $q) => $q->visiblesPar($auteur));
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function annuler(int $id): array
@@ -66,7 +79,7 @@ class SuivreTravaux implements OutilDonalde
             return ['ok' => false, 'erreur' => 'Un travail ne s’annule que sur demande, dans la discussion.'];
         }
 
-        $travail = Travail::query()->find($id);
+        $travail = $this->travaux()->find($id);
         if ($travail === null) {
             return ['ok' => false, 'erreur' => 'Travail introuvable.'];
         }

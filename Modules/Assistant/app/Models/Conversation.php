@@ -5,6 +5,7 @@ namespace Modules\Assistant\Models;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Modules\Core\Enums\Role;
 
@@ -13,13 +14,14 @@ use Modules\Core\Enums\Role;
  * @property ?string $titre
  * @property string $canal
  * @property ?int $user_id Compte qui a ouvert la discussion (vide : ancienne discussion ou rituel)
+ * @property ?int $groupe_id Groupe où elle est rangée
  * @property ?string $conteneur Espace d'analyse de la discussion chez Anthropic
  */
 class Conversation extends Model
 {
     protected $table = 'conversations';
 
-    protected $fillable = ['titre', 'canal', 'user_id'];
+    protected $fillable = ['titre', 'canal', 'user_id', 'groupe_id'];
 
     protected $hidden = ['conteneur'];
 
@@ -37,6 +39,14 @@ class Conversation extends Model
         }
 
         $requete->where('user_id', $utilisateur->id);
+    }
+
+    /**
+     * @return BelongsTo<GroupeDiscussions, $this>
+     */
+    public function groupe(): BelongsTo
+    {
+        return $this->belongsTo(GroupeDiscussions::class, 'groupe_id');
     }
 
     /**

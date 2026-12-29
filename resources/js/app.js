@@ -2,6 +2,8 @@ import { demarrerAlertes } from './alertes';
 import Alpine from 'alpinejs';
 import { EcouteContinue, ecouteEnCours, reconnaissanceDisponible, messageErreurMicro } from './voix';
 import donaldeDiscussion from './discussion';
+import listeDiscussions from './groupes';
+import voletTaches from './volet';
 import { enregistreurReunion, reunionDirecte, reunionAttente } from './reunion';
 import { travailSuivi } from './travail';
 import { demarrerNavigation, fermetureAutomatique } from './navigation';
@@ -11,6 +13,8 @@ import { suivreClavier } from './ecran';
 window.Alpine = Alpine;
 Alpine.store('reunion', enregistreurReunion());
 Alpine.data('donaldeDiscussion', donaldeDiscussion);
+Alpine.data('listeDiscussions', listeDiscussions);
+Alpine.data('voletTaches', voletTaches);
 Alpine.data('reunionDirecte', reunionDirecte);
 Alpine.data('reunionAttente', reunionAttente);
 Alpine.data('travailSuivi', travailSuivi);
@@ -73,7 +77,7 @@ document.addEventListener('click', (evenement) => {
         enCours.arreter();
         return;
     }
-    const champ = bouton.closest('form')?.querySelector('input[name="message"], textarea[name="message"]');
+    const champ = bouton.closest('form')?.querySelector('input[name="message"], textarea[name="message"], textarea[name="consigne"]');
     if (!champ) return;
     let avant = null;
     const joindre = (debut, suite) => [debut, suite].filter((t) => t && t.trim()).join(' ');

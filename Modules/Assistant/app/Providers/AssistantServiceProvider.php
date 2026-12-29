@@ -10,6 +10,7 @@ use Modules\Assistant\Contracts\MoteurDonalde;
 use Modules\Assistant\Contracts\SyntheseVocale;
 use Modules\Assistant\Contracts\Transcription;
 use Modules\Assistant\Outils\GererDiscussions;
+use Modules\Assistant\Outils\LireStyleSite;
 use Modules\Assistant\Outils\SupprimerDiscussion;
 use Modules\Assistant\Services\Consignes;
 use Modules\Assistant\Services\EspaceAnalyse;
@@ -72,7 +73,7 @@ class AssistantServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         $this->app->make(Navigation::class)->ajouter('assistant', 'Parler à Donalde', 'assistant.index', 'donalde', 15, groupe: 'pilotage');
-        $this->app->make(Outils::class)->enregistrer(GererDiscussions::class, SupprimerDiscussion::class);
+        $this->app->make(Outils::class)->enregistrer(GererDiscussions::class, SupprimerDiscussion::class, LireStyleSite::class);
 
         // Renommer ou supprimer une discussion : réservé au propriétaire de Donalde.
         Gate::define('gerer-conversations', fn (User $utilisateur): bool => $utilisateur->role === Role::Proprietaire && $utilisateur->actif);
