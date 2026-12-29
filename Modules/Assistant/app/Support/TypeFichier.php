@@ -56,6 +56,14 @@ final class TypeFichier
     }
 
     /**
+     * Page web, à ouvrir dans l'aperçu isolé.
+     */
+    public static function estPage(string $nom): bool
+    {
+        return in_array(self::extension($nom), ['html', 'htm'], true);
+    }
+
+    /**
      * Extension gardée sur le disque privé : seulement si elle est connue.
      */
     public static function extensionSure(string $nom): string

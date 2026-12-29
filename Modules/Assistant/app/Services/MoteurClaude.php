@@ -103,11 +103,13 @@ class MoteurClaude implements MoteurDonalde
         if ($avecFichiers) {
             $this->suivi?->etape('Donalde ouvre vos fichiers');
         }
+        $atelier = null;
         if ($essai['espace']) {
             $this->espace->deposer($client, $enregistres, $essai['neuf']);
+            $atelier = $this->espace->atelier($client, $enregistres, $essai['neuf']);
         }
 
-        $messages = $this->messages($enregistres, $message, $essai);
+        $messages = $this->messages($enregistres, $message, $essai, $atelier);
         $systeme = [
             ['type' => 'text', 'text' => $this->consignes->systeme($essai['espace']), 'cacheControl' => ['type' => 'ephemeral']],
             ['type' => 'text', 'text' => trim($this->consignes->contexte().($consigne ? "\n\nConsigne pour cette réponse : {$consigne}" : ''))],
@@ -249,9 +251,10 @@ class MoteurClaude implements MoteurDonalde
      *
      * @param  Collection<int, Message>  $enregistres
      * @param  array{visibles: bool, espace: bool, neuf: bool}  $essai
+     * @param  ?string  $atelier  Atelier de mise en page déposé dans l'espace d'analyse
      * @return list<array{role: string, content: string|list<array<string, mixed>>}>
      */
-    private function messages(Collection $enregistres, string $message, array $essai): array
+    private function messages(Collection $enregistres, string $message, array $essai, ?string $atelier = null): array
     {
         $blocs = $this->pieces->blocs($enregistres, $essai['visibles'], $essai['espace']);
 
@@ -293,8 +296,12 @@ class MoteurClaude implements MoteurDonalde
             array_unshift($historique, ['role' => 'user', 'content' => '[Discussion ouverte par l’application]']);
         }
 
-        // Point de cache sur le message en cours : les tours d'outils ne repaient pas l'historique.
         $fin = array_key_last($historique);
+        if ($atelier !== null) {
+            array_unshift($historique[$fin]['content'], ['type' => 'container_upload', 'fileID' => $atelier]);
+        }
+
+        // Point de cache sur le message en cours : les tours d'outils ne repaient pas l'historique.
         $bloc = array_key_last($historique[$fin]['content']);
         $historique[$fin]['content'][$bloc]['cacheControl'] = ['type' => 'ephemeral'];
 
