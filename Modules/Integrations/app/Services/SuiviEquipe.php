@@ -32,6 +32,12 @@ class SuiviEquipe
         return $this->taskFlow->estConfigure();
     }
 
+    /** Une relance passe par la messagerie de TASKFLOW, fermée en lecture seule. */
+    public function peutRelancer(): bool
+    {
+        return $this->estConfigure() && ! $this->taskFlow->lectureSeule();
+    }
+
     /**
      * Relève la semaine en cours. Une panne de TASKFLOW laisse la dernière photo
      * intacte et remonte à l'appelant.
@@ -123,6 +129,10 @@ class SuiviEquipe
      */
     public function relancer(int $employeId): array
     {
+        if (! $this->peutRelancer()) {
+            return ['ok' => false, 'message' => $this->estConfigure() ? TaskFlow::MESSAGE_LECTURE_SEULE : 'TASKFLOW n’est pas connecté.'];
+        }
+
         $employe = collect($this->semaine()?->donnees['employes'] ?? [])->firstWhere('id', $employeId);
         if ($employe === null || $employe['en_retard'] === []) {
             return ['ok' => false, 'message' => 'Aucune tâche en retard connue pour cette personne.'];
@@ -357,6 +367,7 @@ class SuiviEquipe
     private function raison(Throwable $exception): string
     {
         return match (true) {
+            $exception instanceof LectureFlowImpossible => $exception->getMessage(),
             $exception instanceof RequestException && in_array($exception->response->status(), [401, 403], true) => 'le jeton est refusé ou expiré',
             $exception instanceof RequestException => "réponse {$exception->response->status()} de l’application",
             default => 'l’application est injoignable',

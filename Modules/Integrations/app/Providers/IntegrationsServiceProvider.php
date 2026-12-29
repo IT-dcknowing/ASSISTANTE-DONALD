@@ -7,6 +7,7 @@ use Illuminate\Notifications\ChannelManager;
 use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
 use Modules\Core\Support\Veilles;
+use Modules\Integrations\Console\ControlerTaskFlow;
 use Modules\Integrations\Console\ReleverEquipe;
 use Modules\Integrations\Contracts\TaskFlow;
 use Modules\Integrations\Models\RapportEquipe;
@@ -21,6 +22,9 @@ use Modules\Integrations\Outils\LireWhatsApp;
 use Modules\Integrations\Outils\ModifierTacheTaskFlow;
 use Modules\Integrations\Outils\SuivreEquipe;
 use Modules\Integrations\Outils\SupprimerTacheTaskFlow;
+use Modules\Integrations\Services\BaseFlow;
+use Modules\Integrations\Services\ClientFlow;
+use Modules\Integrations\Services\TaskFlowBase;
 use Modules\Integrations\Services\TaskFlowHttp;
 use Modules\Integrations\Veille\EquipeASuivre;
 use Modules\Integrations\Veille\WhatsAppASuivre;
@@ -35,6 +39,7 @@ class IntegrationsServiceProvider extends ModuleServiceProvider
     /** @var string[] */
     protected array $commands = [
         ReleverEquipe::class,
+        ControlerTaskFlow::class,
     ];
 
     /** @var string[] */
@@ -47,7 +52,10 @@ class IntegrationsServiceProvider extends ModuleServiceProvider
     {
         parent::register();
 
-        $this->app->bind(TaskFlow::class, TaskFlowHttp::class);
+        // L'API de TASKFLOW si elle est réglée, sinon sa base en lecture seule.
+        $this->app->bind(TaskFlow::class, fn ($app): TaskFlow => ! $app->make(ClientFlow::class)->estConfiguree('taskflow') && $app->make(BaseFlow::class)->estConfiguree('taskflow')
+            ? $app->make(TaskFlowBase::class)
+            : $app->make(TaskFlowHttp::class));
 
         // Canal « whatsapp » pour les notifications (rituels) : propriétaire uniquement.
         $this->app->afterResolving(ChannelManager::class, function (ChannelManager $canaux, $app): void {

@@ -41,6 +41,9 @@ class ModifierTacheTaskFlow implements OutilDonalde
         if (! $this->taskFlow->estConfigure()) {
             return ['ok' => false, 'resume' => "TASKFLOW n'est pas encore connecté."];
         }
+        if ($this->taskFlow->lectureSeule()) {
+            return ['ok' => false, 'resume' => TaskFlow::MESSAGE_LECTURE_SEULE];
+        }
 
         if ($this->contexte->ordreDuProprietaire() === null) {
             return ['ok' => false, 'resume' => 'Une tâche TASKFLOW ne se modifie que sur l’ordre du propriétaire, dans la discussion.'];

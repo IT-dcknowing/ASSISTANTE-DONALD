@@ -7,6 +7,7 @@ use Illuminate\View\View;
 use Modules\Agenda\Contracts\SynchroCalendrier;
 use Modules\Assistant\Contracts\MoteurDonalde;
 use Modules\Assistant\Contracts\SyntheseVocale;
+use Modules\Integrations\Contracts\TaskFlow;
 use Modules\Integrations\Services\WhatsApp;
 
 /**
@@ -14,7 +15,7 @@ use Modules\Integrations\Services\WhatsApp;
  */
 class ConnexionsController extends Controller
 {
-    public function __invoke(MoteurDonalde $moteur, SyntheseVocale $voix, SynchroCalendrier $calendrier, WhatsApp $whatsApp): View
+    public function __invoke(MoteurDonalde $moteur, SyntheseVocale $voix, SynchroCalendrier $calendrier, WhatsApp $whatsApp, TaskFlow $taskFlow): View
     {
         $connexions = [
             ['nom' => 'Cerveau Claude', 'role' => 'Compréhension, rédaction, appels d’outils', 'actif' => $moteur->estConfigure()],
@@ -24,11 +25,12 @@ class ConnexionsController extends Controller
             ['nom' => 'E-mail', 'role' => 'Envoi des briefings et rapports', 'actif' => config('mail.default') !== 'log'],
         ];
 
-        foreach (config('integrations.applications', []) as $application) {
+        foreach (config('integrations.applications', []) as $cle => $application) {
+            $lecture = $cle === 'taskflow' && $taskFlow->lectureSeule();
             $connexions[] = [
                 'nom' => $application['nom'],
-                'role' => $application['role'].($application['disponible'] ? '' : ' · bientôt'),
-                'actif' => $application['disponible'] && filled($application['url']) && filled($application['jeton']),
+                'role' => $application['role'].($application['disponible'] ? '' : ' · bientôt').($lecture ? ' · lecture seule' : ''),
+                'actif' => $lecture || ($application['disponible'] && filled($application['url']) && filled($application['jeton'])),
             ];
         }
 
