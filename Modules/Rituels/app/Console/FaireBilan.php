@@ -4,30 +4,30 @@ namespace Modules\Rituels\Console;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
-use Modules\Courriels\Models\Courriel;
 use Modules\Courriels\Services\Reprise;
 use Modules\Rituels\Models\Bilan;
+use Modules\Rituels\Services\BilanDesActions;
 use Modules\Rituels\Services\BilanDuMois;
 use Modules\Rituels\Services\EnvoiBilan;
 
 /**
- * Sans mois : fait ce qui manque. Le bilan du mois terminé, dans les premiers
- * jours du suivant (même si le serveur était arrêté le 1er), et un premier bilan
- * quand les anciens mails sont relus.
+ * Sans mois : fait le récapitulatif du mois terminé, une fois, dans les premiers
+ * jours du suivant, même si le serveur était arrêté le 1er. En cours de mois, rien
+ * ne se fait tout seul : le propriétaire peut le demander quand il veut.
  */
 class FaireBilan extends Command
 {
     protected $signature = 'donalde:bilan {mois? : Mois à refaire, AAAA-MM (sans envoi par mail)}';
 
-    protected $description = 'Fait le bilan du mois : mails, tâches et planning proposé';
+    protected $description = 'Fait le bilan du mois : tâches, plans d’action, réunions, mails et planning proposé';
 
     /** Jours laissés au rattrapage du bilan de fin de mois. */
     private const RATTRAPAGE = 15;
 
-    /** Si des mails restent sans explication, le premier bilan ne les attend pas au-delà. */
+    /** Jours pendant lesquels il attend des mails du mois pas encore relus ou expliqués ; ensuite il se fait sans eux, en le disant. */
     private const ATTENTE_JOURS = 3;
 
-    public function handle(BilanDuMois $bilans, EnvoiBilan $envoi, Reprise $reprise): int
+    public function handle(BilanDuMois $bilans, EnvoiBilan $envoi, Reprise $reprise, BilanDesActions $actions): int
     {
         if (($mois = $this->argument('mois')) !== null) {
             if (preg_match('/^20\d\d-(0[1-9]|1[0-2])$/', $mois) !== 1) {
@@ -47,8 +47,9 @@ class FaireBilan extends Command
             }
         }
 
-        foreach ($this->aFaire($reprise) as [$mois, $origine]) {
-            $bilan = $bilans->produire($mois, $origine);
+        $mois = now()->startOfMonth()->subMonth();
+        if ($this->estAFaire($mois, $reprise, $actions)) {
+            $bilan = $bilans->produire($mois, Bilan::FIN_DE_MOIS);
             $resultat = $envoi->adresse() !== null ? $envoi->envoyer($bilan) : null;
             $this->line($bilan->titre().' fait.'.($resultat !== null ? ' '.$resultat['message'] : ''));
         }
@@ -56,36 +57,19 @@ class FaireBilan extends Command
         return self::SUCCESS;
     }
 
-    /**
-     * @return list<array{0: Carbon, 1: string}>
-     */
-    private function aFaire(Reprise $reprise): array
+    private function estAFaire(Carbon $mois, Reprise $reprise, BilanDesActions $actions): bool
     {
-        $etat = $reprise->etat();
-        if ($etat['commencee'] && ! $etat['terminee']) {
-            return [];
+        $fin = $mois->copy()->endOfMonth();
+        if (now()->day > self::RATTRAPAGE || Bilan::query()->firstWhere('mois', $mois->format('Y-m'))?->enCoursDeMois() === false) {
+            return false;
         }
-        if ($etat['a_expliquer'] > 0 && Reprise::termineeDepuis()?->gt(now()->subDays(self::ATTENTE_JOURS)) === true) {
-            return [];
-        }
-
-        $aFaire = [];
-        $precedent = now()->startOfMonth()->subMonth();
-        if (now()->day <= self::RATTRAPAGE && $this->aDesMails($precedent)) {
-            $bilan = Bilan::query()->firstWhere('mois', $precedent->format('Y-m'));
-            if ($bilan === null || $bilan->enCoursDeMois()) {
-                $aFaire[] = [$precedent, Bilan::FIN_DE_MOIS];
+        if (now()->day <= self::ATTENTE_JOURS) {
+            $etat = $reprise->etat();
+            if (($etat['commencee'] && ! $etat['terminee']) || Reprise::aExpliquer()->whereBetween('recu_le', [$mois, $fin])->exists()) {
+                return false;
             }
         }
-        if ($aFaire === [] && $etat['commencee'] && Bilan::query()->doesntExist() && $this->aDesMails(now()->startOfMonth())) {
-            $aFaire[] = [now()->startOfMonth(), Bilan::PREMIER];
-        }
 
-        return $aFaire;
-    }
-
-    private function aDesMails(Carbon $mois): bool
-    {
-        return Courriel::query()->whereBetween('recu_le', [$mois, $mois->copy()->endOfMonth()])->exists();
+        return $actions->existe($mois, $fin);
     }
 }

@@ -20,8 +20,6 @@ use Illuminate\Support\Carbon;
  */
 class Bilan extends Model
 {
-    public const PREMIER = 'premier';
-
     public const FIN_DE_MOIS = 'fin_de_mois';
 
     public const DEMANDE = 'demande';

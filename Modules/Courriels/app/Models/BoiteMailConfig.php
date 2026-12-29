@@ -114,11 +114,22 @@ class BoiteMailConfig extends Model
         return match (true) {
             $this->en_attente => EtatBoite::EnAttente,
             ! $this->aUnAcces() => Fournisseur::estRegle($this->fournisseur) ? EtatBoite::AConnecter : EtatBoite::NonReglee,
+            $this->estInachevee() => EtatBoite::AFinir,
             $this->acces_refuse => EtatBoite::AReconnecter,
             ! $this->actif => EtatBoite::EnPause,
             $this->erreur !== null, $this->estMuette() => EtatBoite::AVerifier,
             default => EtatBoite::Connectee,
         };
+    }
+
+    /**
+     * Un mot de passe a été saisi, mais l'adresse ne s'est encore jamais ouverte :
+     * sa configuration n'est pas finie, ce n'est pas une panne à signaler.
+     */
+    public function estInachevee(): bool
+    {
+        return filled($this->mot_de_passe) && ($this->acces_refuse || $this->erreur !== null)
+            && $this->connectee_le === null && $this->derniere_releve_at === null;
     }
 
     /**
@@ -154,6 +165,7 @@ class BoiteMailConfig extends Model
             EtatBoite::AConnecter => ($lecture === null ? '' : "Déconnectée, dernière lecture le {$lecture}. ").($this->fournisseur === Fournisseur::MOT_DE_PASSE
                 ? 'Il reste à taper le mot de passe de cette boîte.'
                 : "Il reste à cliquer sur « Connecter avec {$chez} », puis à accepter sur la page de {$chez}."),
+            EtatBoite::AFinir => 'Cette adresse ne s’est encore jamais ouverte : son serveur, son adresse ou son mot de passe reste à confirmer.'.(filled($this->erreur) ? " Réponse du serveur : {$this->erreur}" : ''),
             EtatBoite::EnPause => 'Mise en pause : je ne la lis pas.',
             EtatBoite::Connectee => ($lecture === null ? 'Connectée, première lecture en cours.' : "Dernière lecture le {$lecture}.")
                 .($this->oauth_expire_le === null ? '' : " {$chez} n’a donné l’accès que jusqu’au {$this->oauth_expire_le->translatedFormat('j F à H\hi')}."),

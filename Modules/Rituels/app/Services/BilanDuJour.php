@@ -27,7 +27,7 @@ class BilanDuJour
     private const TACHES_MAX = 12;
 
     /** Gestes du journal cités en une ligne, au singulier et au pluriel. */
-    private const GESTES = [
+    public const GESTES = [
         'tache.creee' => ['tâche créée', 'tâches créées'],
         'evenement.cree' => ['rendez-vous ajouté', 'rendez-vous ajoutés'],
         'evenement.modifie' => ['rendez-vous modifié', 'rendez-vous modifiés'],
@@ -204,7 +204,7 @@ class BilanDuJour
         return [$jour->copy()->startOfDay(), $jour->copy()->endOfDay()];
     }
 
-    private static function accorder(int $nombre, string $un, string $plusieurs): string
+    public static function accorder(int $nombre, string $un, string $plusieurs): string
     {
         return $nombre === 0 ? '' : $nombre.' '.($nombre === 1 ? $un : $plusieurs);
     }

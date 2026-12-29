@@ -109,6 +109,7 @@ class ReleveEtEffacementTest extends TestCase
     {
         $this->boite('bonne@cabinet.test');
         $refusee = $this->boite('refusee@cabinet.test');
+        $refusee->forceFill(['connectee_le' => now()->subDay()])->save();
         $this->contenus(['refusee@cabinet.test' => new AccesRefuse('Adresse ou mot de passe refusé par le serveur.')]);
 
         app(Releve::class)->releverTout();

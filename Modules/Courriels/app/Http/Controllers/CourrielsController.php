@@ -231,16 +231,6 @@ class CourrielsController extends Controller
         return back()->with('succes', $nouveaux === 0 ? 'Aucun nouveau courriel.' : "{$nouveaux} nouveau(x) courriel(s).");
     }
 
-    /**
-     * Relit les boîtes plus loin en arrière, deux mois au plus ; le planificateur fait le travail par petits lots.
-     */
-    public function remonter(Reprise $reprise): RedirectResponse
-    {
-        $depuis = $reprise->remonterJusqua(Reprise::debutMaximal());
-
-        return back()->with('succes', "Je relis vos mails depuis le {$depuis->translatedFormat('j F')}, par petits lots.");
-    }
-
     public function synthetiser(Request $request, Resumeur $resumeur): RedirectResponse
     {
         $donnees = $request->validate([

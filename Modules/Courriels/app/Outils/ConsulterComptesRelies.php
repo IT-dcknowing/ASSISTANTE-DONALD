@@ -52,8 +52,8 @@ class ConsulterComptesRelies implements OutilDonalde
 
         $boutons = array_map(fn (array $c): array => ['libelle' => "Reconnecter {$c['adresse']}", 'url' => $c['lien']], $coupures);
         foreach ($comptes as $compte) {
-            if ($compte['etat'] === EtatBoite::AConnecter || $compte['boite']->finitBientot()) {
-                $boutons[] = ['libelle' => ($compte['etat'] === EtatBoite::AConnecter ? 'Connecter ' : 'Reconnecter ').$compte['boite']->identifiant, 'url' => route('core.mes-connexions.reconnecter', ['compte', $compte['boite']->id])];
+            if (in_array($compte['etat'], [EtatBoite::AConnecter, EtatBoite::AFinir], true) || $compte['boite']->finitBientot()) {
+                $boutons[] = ['libelle' => ($compte['boite']->finitBientot() ? 'Reconnecter ' : 'Connecter ').$compte['boite']->identifiant, 'url' => route('core.mes-connexions.reconnecter', ['compte', $compte['boite']->id])];
             }
         }
 

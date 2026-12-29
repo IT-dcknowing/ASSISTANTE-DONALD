@@ -1,8 +1,11 @@
 @php
     use Illuminate\Support\Carbon;
+    use Modules\Rituels\Services\BilanDesActions;
     use Modules\Rituels\Services\BilanDuMois;
 
-    $c = $bilan?->contenu;
+    $c = $bilan === null ? null : $bilan->contenu + BilanDesActions::VIDE;
+    $retards = collect($c['taches_ouvertes'] ?? [])->where('retard', true)->count();
+    $finis = collect($c['projets'] ?? [])->where('fini', true)->count();
     $jour = fn (?string $d, string $format = 'j M'): string => $d === null ? '' : preg_replace('/\b1 (?=\p{L})/u', '1er ', Carbon::parse($d)->translatedFormat($format));
     $moisCle = $mois->format('Y-m');
     $enCours = $mois->isSameMonth(now());
@@ -37,9 +40,9 @@
             <h2 class="text-xl m-0">Pas encore de bilan pour ce mois</h2>
             <p class="mt-2 max-w-[60ch]">
                 @if($reprise['commencee'] && ! $reprise['terminee'])
-                    Je relis encore vos anciens mails ({{ $reprise['lus'] }} sur {{ $reprise['total'] }}). Le premier bilan se fera tout seul ensuite. Vous pouvez aussi l’avoir maintenant, il sera incomplet.
+                    Je relis encore vos anciens mails ({{ $reprise['lus'] }} sur {{ $reprise['total'] }}). Le bilan se fera tout seul à la fin du mois. Vous pouvez aussi l’avoir maintenant, il sera incomplet.
                 @else
-                    Il se fait tout seul à la fin du mois. Vous pouvez aussi l’avoir maintenant.
+                    Il se fait tout seul à la fin de chaque mois : tâches, plans d’action, réunions et mails. Vous pouvez aussi l’avoir maintenant.
                 @endif
             </p>
             <form method="POST" action="{{ route('bilans.faire') }}" class="mt-4">@csrf<input type="hidden" name="mois" value="{{ $moisCle }}"><button class="btn btn-or">Faire le bilan {{ $enCours ? 'maintenant' : 'de ce mois' }}</button></form>
@@ -47,11 +50,11 @@
     @else
         <dl class="carte grid grid-cols-2 md:grid-cols-5 mb-5 overflow-hidden">
             @foreach([
-                ['Mails reçus', $c['recus'], $c['automatiques'].' automatique'.($c['automatiques'] > 1 ? 's' : ''), 'col-span-2 md:col-span-1 bg-or'],
-                ['Urgents', count($c['urgents']), ($n = collect($c['urgents'])->where('suivi', 'a_traiter')->count()) ? $n.' encore à traiter' : 'aucun en attente', ''],
-                ['Traités', count($c['traites']), 'répondus ou réglés', ''],
-                ['Non traités', count($c['non_traites']), 'attendent un retour', ''],
-                ['Tâches faites', count($c['taches_faites']), 'dans l’application', ''],
+                ['Tâches faites', count($c['taches_faites']), $c['taches_creees'].' ajoutée'.($c['taches_creees'] > 1 ? 's' : '').' ce mois-ci', 'col-span-2 md:col-span-1 bg-or'],
+                ['Restent à faire', count($c['taches_ouvertes']), $retards ? $retards.' en retard' : 'aucune en retard', ''],
+                ['Projets suivis', count($c['projets']), $finis ? $finis.' terminé'.($finis > 1 ? 's' : '') : 'en cours', ''],
+                ['Mails reçus', $c['recus'], $c['automatiques'].' automatique'.($c['automatiques'] > 1 ? 's' : ''), ''],
+                ['Mails à traiter', count($c['non_traites']), ($n = collect($c['non_traites'])->where('urgent', true)->count()) ? $n.' urgent'.($n > 1 ? 's' : '') : 'aucun urgent', ''],
             ] as [$libelle, $nombre, $precision, $classe])
                 <div class="p-4 md:p-5 border-trait {{ $loop->first ? 'max-md:border-b' : 'md:border-l' }} {{ in_array($loop->index, [2, 4], true) ? 'max-md:border-l' : '' }} {{ in_array($loop->index, [1, 2], true) ? 'max-md:border-b' : '' }} {{ $classe }}">
                     <dt class="text-[13px] font-semibold">{{ $libelle }}</dt>
@@ -74,9 +77,46 @@
                     <form method="POST" action="{{ route('bilans.faire') }}" class="mt-4">@csrf<input type="hidden" name="mois" value="{{ $moisCle }}"><button class="btn btn-blanc btn-sm"><x-core::icone nom="report" taille="15" /> Mettre à jour ce bilan</button></form>
                 </section>
 
+                @foreach([
+                    ['Ce qui a été fait', $c['taches_faites'], 'Aucune tâche notée comme faite ce mois-ci.', true],
+                    ['Ce qui reste à faire', $c['taches_ouvertes'], 'Aucune tâche ne reste ouverte.', true],
+                ] as [$titre, $taches, $vide, $ouvert])
+                    <details class="carte group" @if($ouvert) open @endif>
+                        <summary class="flex items-center gap-3 p-5 md:px-6 cursor-pointer list-none"><h2 class="text-xl m-0">{{ $titre }}</h2><span class="aide">{{ count($taches) }}</span><span class="ml-auto transition-transform group-open:rotate-180"><x-core::icone nom="chevron" /></span></summary>
+                        <ul class="border-t border-trait list-none p-0 m-0 text-sm">
+                            @forelse($taches as $t)
+                                <li class="px-5 md:px-6 py-3 border-b border-trait last:border-b-0 flex items-baseline gap-3">
+                                    <span class="flex-1 min-w-0"><b class="block [overflow-wrap:anywhere]">{{ $t['titre'] }}</b><span class="aide">{{ $t['pole'] }}</span></span>
+                                    @if($t['retard'] ?? false)<span class="badge b-alerte flex-none">En retard, {{ $jour($t['le']) }}</span>@else<span class="aide flex-none">{{ $t['le'] === null ? 'Sans date' : $jour($t['le']) }}</span>@endif
+                                </li>
+                            @empty
+                                <li class="aide px-5 md:px-6 py-4">{{ $vide }}</li>
+                            @endforelse
+                            @if($loop->last && $c['taches_reportees'])<li class="aide px-5 md:px-6 py-3 border-t border-trait">{{ $c['taches_reportees'] }} tâche{{ $c['taches_reportees'] > 1 ? 's remises' : ' remise' }} à plus tard pendant le mois.</li>@endif
+                        </ul>
+                    </details>
+                @endforeach
+
+                @if($c['projets'] !== [] || $c['objectifs'] !== [])
+                    <section class="carte p-5 md:p-6">
+                        <h2 class="text-xl m-0">Plans d’action</h2>
+                        <div class="mt-2 divide-y divide-trait">
+                            @foreach($c['projets'] as $p)
+                                <div class="py-3.5 last:pb-0">
+                                    <div class="flex flex-wrap items-center gap-2"><h3 class="text-base font-bold m-0">{{ $p['titre'] }}</h3><span class="badge {{ $p['fini'] ? 'b-ok' : 'b-neutre' }}">{{ $p['etat'] }}</span><span class="aide">{{ $p['pole'] }}</span></div>
+                                    @if($p['suite'])<p class="text-sm mt-1 mb-0">Prochaine action : {{ $p['suite'] }}@if($p['suite_le']), <span @class(['font-bold text-alerte' => $p['retard']])>{{ $p['retard'] ? 'prévue le '.$jour($p['suite_le'], 'j F').', dépassée' : 'le '.$jour($p['suite_le'], 'j F') }}</span>@endif</p>@elseif(! $p['fini'] && $p['etat'] === 'Actif')<p class="aide mt-1 mb-0">Prochaine action pas encore fixée.</p>@endif
+                                </div>
+                            @endforeach
+                            @foreach($c['objectifs'] as $o)
+                                <div class="py-3.5 last:pb-0"><div class="flex flex-wrap items-center gap-2"><h3 class="text-base font-bold m-0">{{ $o['titre'] }}</h3><span class="badge {{ $o['fini'] ? 'b-ok' : 'b-neutre' }}">Objectif {{ mb_strtolower($o['etat']) }}</span><span class="aide">{{ $o['pole'] }}@if($o['avant']), pour le {{ $jour($o['avant'], 'j F Y') }}@endif</span></div></div>
+                            @endforeach
+                        </div>
+                    </section>
+                @endif
+
                 @if($c['sujets'] !== [])
                     <section class="carte p-5 md:p-6">
-                        <h2 class="text-xl m-0">Ce qui s’est dit</h2>
+                        <h2 class="text-xl m-0">Les sujets du mois</h2>
                         <div class="mt-2 divide-y divide-trait">
                             @foreach($c['sujets'] as $s)
                                 <div class="py-3.5 last:pb-0"><h3 class="text-base font-bold m-0">{{ $s['titre'] }}</h3><p class="text-sm mt-1 mb-0">{{ $s['dit'] }}</p>@if($s['etat'])<p class="text-sm mt-1 mb-0 text-gris">{{ $s['etat'] }}</p>@endif</div>
@@ -86,9 +126,9 @@
                 @endif
 
                 @foreach([
-                    ['Non traités', $c['non_traites'], 'Tout a eu une réponse.', true],
-                    ['Urgents', $c['urgents'], 'Aucun mail urgent ce mois-ci.', false],
-                    ['Traités', $c['traites'], 'Aucun mail réglé ce mois-ci.', false],
+                    ['Mails à traiter', $c['non_traites'], 'Tout a eu une réponse.', false],
+                    ['Mails urgents', $c['urgents'], 'Aucun mail urgent ce mois-ci.', false],
+                    ['Mails traités', $c['traites'], 'Aucun mail réglé ce mois-ci.', false],
                 ] as [$titre, $mails, $vide, $ouvert])
                     <details class="carte group" @if($ouvert) open @endif>
                         <summary class="flex items-center gap-3 p-5 md:px-6 cursor-pointer list-none"><h2 class="text-xl m-0">{{ $titre }}</h2><span class="aide">{{ count($mails) }}</span><span class="ml-auto transition-transform group-open:rotate-180"><x-core::icone nom="chevron" /></span></summary>
@@ -147,17 +187,38 @@
                     @endforelse
                 </section>
 
-                <section class="carte p-5">
-                    <h2 class="text-xl m-0">Dans l’application</h2>
-                    <ul class="mt-3 grid gap-2 list-none p-0 m-0 text-sm">
-                        @forelse($c['taches_faites'] as $t)
-                            <li class="flex items-baseline gap-2"><x-core::icone nom="check" taille="14" class="self-center" /><span class="flex-1 min-w-0">{{ $t['titre'] }}</span><span class="aide flex-none">{{ $jour($t['le']) }}</span></li>
-                        @empty
-                            <li class="aide">Aucune tâche notée comme faite ce mois-ci.</li>
-                        @endforelse
-                    </ul>
-                    <p class="aide mt-3 mb-0">{{ count($c['taches_ouvertes']) }} tâche{{ count($c['taches_ouvertes']) > 1 ? 's' : '' }} encore ouverte{{ count($c['taches_ouvertes']) > 1 ? 's' : '' }}{{ $c['reunions_tenues'] ? ', '.$c['reunions_tenues'].' rendez-vous sur la période' : '' }}.</p>
-                </section>
+                @if($c['reunions'] !== [])
+                    <section class="carte p-5">
+                        <h2 class="text-xl m-0">Réunions et rendez-vous</h2>
+                        <ul class="mt-3 grid gap-2.5 list-none p-0 m-0 text-sm">
+                            @foreach(array_slice($c['reunions'], 0, 30) as $r)
+                                <li><span class="flex items-baseline gap-2"><b class="flex-1 min-w-0">{{ $r['titre'] }}</b><span class="aide flex-none">{{ $jour($r['le']) }}</span></span>@foreach(array_slice($r['decisions'], 0, 3) as $d)<span class="block mt-0.5">Décidé : {{ $d }}</span>@endforeach</li>
+                            @endforeach
+                        </ul>
+                        @if(count($c['reunions']) > 30)<p class="aide mt-3 mb-0">Et {{ count($c['reunions']) - 30 }} de plus, dans l’agenda.</p>@endif
+                    </section>
+                @endif
+
+                @foreach([
+                    ['Échéances clients traitées', array_map(fn ($m) => ['titre' => $m['client'], 'sous' => $m['titre'], 'droite' => $jour($m['le'])], $c['missions'])],
+                    ['Travaux rendus par Donalde', array_map(fn ($t) => ['titre' => $t['titre'], 'sous' => null, 'droite' => $jour($t['le'])], $c['travaux'])],
+                    ['Habitudes', array_map(fn ($h) => ['titre' => $h['titre'], 'sous' => null, 'droite' => $h['tenus'].' jour'.($h['tenus'] > 1 ? 's' : '').' sur '.$h['prevus']], $c['habitudes'])],
+                ] as [$titre, $lignes])
+                    @if($lignes !== [])
+                        <section class="carte p-5">
+                            <h2 class="text-xl m-0">{{ $titre }}</h2>
+                            <ul class="mt-3 grid gap-2 list-none p-0 m-0 text-sm">
+                                @foreach($lignes as $l)
+                                    <li class="flex items-baseline gap-3"><span class="flex-1 min-w-0"><b class="block">{{ $l['titre'] }}</b>@if($l['sous'])<span class="aide">{{ $l['sous'] }}</span>@endif</span><span class="aide flex-none">{{ $l['droite'] }}</span></li>
+                                @endforeach
+                            </ul>
+                        </section>
+                    @endif
+                @endforeach
+
+                @if($c['aussi'] !== [])
+                    <section class="carte p-5"><h2 class="text-xl m-0">Aussi ce mois-ci</h2><p class="text-sm mt-2 mb-0">{{ ucfirst(implode(', ', $c['aussi'])) }}.</p></section>
+                @endif
 
                 @if($c['clients'] !== [])
                     <section class="carte p-5">

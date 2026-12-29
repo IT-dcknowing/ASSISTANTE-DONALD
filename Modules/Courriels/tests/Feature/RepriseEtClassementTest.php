@@ -18,6 +18,7 @@ use Modules\Courriels\Models\CourrielEnvoye;
 use Modules\Courriels\Models\RegleCourriel;
 use Modules\Courriels\Models\RepriseCourriels;
 use Modules\Courriels\Services\Classement;
+use Modules\Courriels\Services\Releve;
 use Modules\Courriels\Services\Reprise;
 use Modules\Courriels\Services\Tri;
 use Modules\Tiers\Models\Tiers;
@@ -154,7 +155,7 @@ class RepriseEtClassementTest extends TestCase
         return collect(range(1, 12))->mapWithKeys(fn (int $n): array => [100 + $n => '2026-12-'.sprintf('%02d', $n * 2).' 09:00'])->all() + [50 => '2026-11-20 09:00'];
     }
 
-    public function test_une_boite_deja_lue_est_reprise_depuis_le_premier_du_mois_par_petits_lots_et_sans_doublon(): void
+    public function test_une_boite_deja_lue_est_reprise_sur_un_mois_par_petits_lots_et_sans_doublon(): void
     {
         $this->boite($this->decembre());
         // Boîte reliée depuis longtemps : les deux derniers messages sont déjà rangés.
@@ -188,18 +189,42 @@ class RepriseEtClassementTest extends TestCase
         $this->assertTrue(app(Reprise::class)->etat()['terminee']);
     }
 
-    public function test_la_reprise_ne_remonte_jamais_a_plus_de_deux_mois(): void
+    public function test_un_mois_est_relu_une_seule_fois_puis_seuls_les_nouveaux_mails(): void
     {
-        $this->assertSame('2026-12-01', Reprise::debutParDefaut()->toDateString());
-        $this->assertSame('2026-11-01', $this->travelTo(Carbon::parse('2026-12-08'), fn () => Reprise::debutParDefaut()->toDateString()));
+        $this->assertSame('2026-11-29', Reprise::debut()->toDateString());
+        $this->assertSame('2026-02-28', $this->travelTo(Carbon::parse('2026-03-31'), fn () => Reprise::debut()->toDateString()));
 
-        $this->boite($this->decembre() + [10 => '2026-10-15 09:00', 20 => '2026-10-30 09:00']);
-        $this->relever(5);
-        $this->actingAs($this->proprietaire())->post(route('courriels.remonter'))->assertRedirect();
-        $this->relever(5);
+        $dates = $this->decembre() + [60 => '2026-11-28 09:00', 61 => '2026-11-29 09:00'];
+        $this->boite($dates);
+        $this->relever(6);
+        $this->assertEqualsCanonicalizing([61, ...range(101, 112)], Courriel::query()->pluck('uid')->all());
+        $this->assertTrue(app(Reprise::class)->etat()['terminee']);
 
-        $this->assertSame('2026-10-29', RepriseCourriels::query()->where('dossier', 'INBOX')->sole()->depuis->toDateString());
-        $this->assertEqualsCanonicalizing([20, 50, ...range(101, 112)], Courriel::query()->pluck('uid')->all());
+        // Des semaines plus tard, seuls les messages arrivés depuis sont lus, même après une longue coupure.
+        $this->telecharges = [];
+        $this->travelTo(Carbon::parse('2027-02-20 10:00'));
+        $this->boite($dates + [113 => '2027-01-03 09:00', 114 => '2027-02-19 09:00']);
+        $this->relever(4);
+
+        $this->assertSame([], $this->telecharges);
+        $this->assertSame(15, Courriel::query()->count());
+        $this->assertSame('2026-11-29', RepriseCourriels::query()->where('dossier', 'INBOX')->sole()->depuis->toDateString());
+        $this->assertCount(15, $this->expliques);
+        $this->assertSame($this->expliques, array_unique($this->expliques));
+    }
+
+    public function test_un_mail_sans_identifiant_recu_par_deux_boites_n_est_explique_qu_une_fois(): void
+    {
+        $brut = fn (string $texte): string => "From: Awa <awa@alpha.test>\r\nTo: moi@exemple.test\r\nSubject: Pièces\r\nDate: Mon, 28 Dec 2026 09:00:00 +0000\r\n\r\n{$texte}\r\n";
+        $autre = BoiteMailConfig::query()->create(['fournisseur' => 'dck', 'libelle' => 'Autre', 'serveur' => 'mail.exemple.test', 'port' => 993, 'identifiant' => 'autre@exemple.test', 'actif' => false]);
+        $releve = app(Releve::class);
+
+        $this->assertTrue($releve->ranger(['uid' => 1, 'brut' => $brut('Bonjour')], 'INBOX', null));
+        $this->assertFalse($releve->ranger(['uid' => 7, 'brut' => $brut('Bonjour')], $autre->dossierCle(), $autre));
+        $this->assertTrue($releve->ranger(['uid' => 8, 'brut' => $brut('Autre texte')], $autre->dossierCle(), $autre));
+
+        app(Tri::class)->trierEnAttente();
+        $this->assertCount(2, $this->expliques);
     }
 
     public function test_un_message_illisible_est_saute_apres_trois_essais(): void

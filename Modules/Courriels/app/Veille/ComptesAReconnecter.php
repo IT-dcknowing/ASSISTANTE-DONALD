@@ -40,7 +40,7 @@ class ComptesAReconnecter implements SourceDePoints
         }
 
         foreach (BoiteMailConfig::query()->where('actif', true)->where('en_attente', false)->where('acces_refuse', false)->get() as $boite) {
-            if (! $boite->aUnAcces()) {
+            if (! $boite->aUnAcces() || $boite->estInachevee()) {
                 continue;
             }
             if ($boite->finitBientot()) {
