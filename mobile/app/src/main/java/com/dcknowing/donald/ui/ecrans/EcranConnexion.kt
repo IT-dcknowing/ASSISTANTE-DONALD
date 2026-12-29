@@ -82,7 +82,7 @@ fun EcranConnexion(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // En-tête Donald : pastille noire + D or + signature cabinet
+        // En-tête Donalde : pastille noire + D or + signature cabinet
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -98,7 +98,7 @@ fun EcranConnexion(
                 Text("D", color = OrDonald, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
             }
             Column {
-                Text("Donald", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = NoirDonald)
+                Text("Donalde", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = NoirDonald)
                 Text("Assistante générale IA · DC-KNOWING", fontSize = 13.sp, color = GrisTexte)
             }
         }

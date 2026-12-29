@@ -24,7 +24,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 /**
- * Courriels du propriétaire, regroupés par expéditeur, avec les résumés de Donald.
+ * Courriels du propriétaire, regroupés par expéditeur, avec les résumés de Donalde.
  */
 class CourrielsController extends Controller
 {
@@ -90,7 +90,7 @@ class CourrielsController extends Controller
     }
 
     /**
-     * Suivi dans Donald : traité, remis à traiter ou reclassé. La boîte réelle n'est pas modifiée.
+     * Suivi dans Donalde : traité, remis à traiter ou reclassé. La boîte réelle n'est pas modifiée.
      */
     public function suivre(Request $request, Courriel $courriel, Decisions $decisions): RedirectResponse
     {
@@ -184,7 +184,7 @@ class CourrielsController extends Controller
         ])->values()->all());
 
         if ($synthese === null) {
-            return back()->with('alerte', 'Donald ne peut pas rédiger la synthèse : le cerveau Claude n’est pas branché ou ne répond pas.');
+            return back()->with('alerte', 'Donalde ne peut pas rédiger la synthèse : le cerveau Claude n’est pas branché ou ne répond pas.');
         }
 
         return redirect()->route('courriels.index', ['periode' => $periode])

@@ -7,7 +7,7 @@ use InvalidArgumentException;
 use Modules\Core\Contracts\OutilDonalde;
 
 /**
- * Registre des outils de Donald, alimenté par les modules.
+ * Registre des outils de Donalde, alimenté par les modules.
  */
 class Outils
 {

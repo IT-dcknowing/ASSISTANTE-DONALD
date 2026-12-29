@@ -7,7 +7,7 @@ Ce document résume **exactement où nous en sommes** et liste les **actions con
 ## 1. État actuel (Ce qui est déjà terminé et fonctionnel)
 
 - **Serveur & Code (`main` sur GitHub)** :
-  - Interface web complète (`https://donald.dc-knowing.com`), accueil dynamique de Donald, pièces jointes `Ctrl+V` / `+` (Excel, Word, PDF, images, audio, vidéo), arrêt vocal instantané.
+  - Interface web complète (`https://donald.dc-knowing.com`), accueil dynamique de Donalde, pièces jointes `Ctrl+V` / `+` (Excel, Word, PDF, images, audio, vidéo), arrêt vocal instantané.
   - Notifications autonomes toutes les 15 min (`donald:notifications:verifier`).
   - **Google Cloud (`assistante-donald`)** : Google Calendar API, Google Drive API, Gmail API activées ; URI de redirection `https://donald.dc-knowing.com/google/oauth/callback` et `http://127.0.0.1:8006/google/oauth/callback` configurées ; boutons « Connecter en 1 clic » disponibles côté Admin (`/mes-connexions`) et Super Admin (`/console-dck/connexions?section=google`).
   - **E-mails (Réception IMAP)** : Boîte `Mail DCK` (`constant.keyman@dcknowing.com`, `mail.dc-knowing.com:993`, `INBOX`) active, pièces jointes extraites et téléchargeables, filtres par boîte et par date.
@@ -29,14 +29,14 @@ Ce document résume **exactement où nous en sommes** et liste les **actions con
 3. Cliquer sur **Ajouter un numéro de téléphone** (*Add phone number*) :
    - Pays : **Côte d’Ivoire (`+225`)**
    - Numéro : **`01 70 51 89 67`**
-   - Nom d’affichage : **`DC-KNOWING`** (ou **`Donald DC-KNOWING`**)
+   - Nom d’affichage : **`DC-KNOWING`** (ou **`Donalde DC-KNOWING`**)
    - Demander au propriétaire le **code SMS/appel à 6 chiffres** reçu sur `01 70 51 89 67` et valider.
 4. Ouvrir **Meta Developers** (`https://developers.facebook.com/apps/1605814641153096/whatsapp-business/wa-dev-console/`) :
    - Vérifier que le WABA sélectionné est `dc knowing` (`1696334155070994`) avec le nouveau numéro actif.
    - Générer un **Jeton d’accès permanent** (System User Token dans Meta Business Settings) et noter le nouveau **Phone Number ID**.
    - Dans **Webhooks** de l’app Meta (`1605814641153096`) :
      - URL de rappel : `https://donald.dc-knowing.com/passerelle/webhooks/whatsapp`
-     - Jeton de vérification : identique à celui de Donald (`Console Super Admin › Connexions › 5. WhatsApp & SMS`)
+     - Jeton de vérification : identique à celui de Donalde (`Console Super Admin › Connexions › 5. WhatsApp & SMS`)
      - Abonner le champ **`messages`**.
    - Basculer l’application Meta en mode **Live (Publiée)**.
 5. Mettre à jour dans **`https://donald.dc-knowing.com/console-dck/connexions?section=whatsapp&sous=whatsapp`** :
@@ -51,8 +51,8 @@ Ce document résume **exactement où nous en sommes** et liste les **actions con
 
 ### Action C — Tests finaux à valider et rapporter
 1. **WhatsApp sortant** : envoyer un message depuis `https://donald.dc-knowing.com/whatsapp` vers `2250777183932` (et vérifier la réception sur le téléphone).
-2. **WhatsApp entrant** : répondre depuis le téléphone vers `+225 01 70 51 89 67` et vérifier que le message apparaît dans `/whatsapp` et que Donald peut le lire.
-3. **E-mail sortant** : demander à Donald d’envoyer un e-mail, confirmer, et vérifier la réception.
+2. **WhatsApp entrant** : répondre depuis le téléphone vers `+225 01 70 51 89 67` et vérifier que le message apparaît dans `/whatsapp` et que Donalde peut le lire.
+3. **E-mail sortant** : demander à Donalde d’envoyer un e-mail, confirmer, et vérifier la réception.
 4. **Mobile Android** : installer l’APK mis à jour (`app-debug.apk` ou version publiée sur `/console-dck/application-mobile`) et vérifier l’animation d’accueil Concept 2 + connexion + discussions.
 
 ---

@@ -25,7 +25,7 @@ class RituelNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Donald · '.$this->rapport->titre)
+            ->subject('Donalde · '.$this->rapport->titre)
             ->view('rituels::mails.rapport', ['rapport' => $this->rapport->pour($notifiable)]);
     }
 

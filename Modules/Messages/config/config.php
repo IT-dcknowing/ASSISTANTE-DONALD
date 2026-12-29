@@ -4,7 +4,7 @@ return [
     'name' => 'Messages',
 
     /*
-    | Adresse de réponse des e-mails envoyés par Donald (celle du propriétaire).
+    | Adresse de réponse des e-mails envoyés par Donalde (celle du propriétaire).
     | Réglable depuis la console d'administration (catalogue « E-mail (SMTP) »).
     | À défaut, l'adresse d'expédition sert aussi d'adresse de réponse.
     */

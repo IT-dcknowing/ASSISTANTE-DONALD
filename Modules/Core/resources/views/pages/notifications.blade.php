@@ -1,5 +1,5 @@
 <x-core::layouts.app titre="Notifications">
-    <x-core::titre surtitre="Notifications" titre="Ce que Donald vous a signalé">
+    <x-core::titre surtitre="Notifications" titre="Ce que Donalde vous a signalé">
         <x-slot:actions>
             <form method="POST" action="{{ route('core.notifications.lues') }}">@csrf<button class="btn btn-blanc btn-sm"><x-core::icone nom="check" /> Tout marquer comme lu</button></form>
         </x-slot:actions>

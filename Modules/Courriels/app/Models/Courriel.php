@@ -53,7 +53,7 @@ class Courriel extends Model
     /** @use HasFactory<CourrielFactory> */
     use HasFactory;
 
-    /** Périodes proposées à l'écran et à Donald (clé => nombre de jours). */
+    /** Périodes proposées à l'écran et à Donalde (clé => nombre de jours). */
     public const PERIODES = ['jour' => 0, 'semaine' => 7, 'mois' => 30];
 
     protected $fillable = [
@@ -120,7 +120,7 @@ class Courriel extends Model
 
     /**
      * Courriels sur lesquels le propriétaire a une décision à prendre : demande
-     * ouverte, ou proposition récente de Donald.
+     * ouverte, ou proposition récente de Donalde.
      *
      * @param  Builder<self>  $requete
      */
@@ -184,7 +184,7 @@ class Courriel extends Model
     }
 
     /**
-     * Clé de ce courriel dans le suivi général de Donald.
+     * Clé de ce courriel dans le suivi général de Donalde.
      */
     public function clePoint(): string
     {
@@ -197,7 +197,7 @@ class Courriel extends Model
     }
 
     /**
-     * Résumé de Donald, ou à défaut le début du message.
+     * Résumé de Donalde, ou à défaut le début du message.
      */
     public function apercu(): string
     {

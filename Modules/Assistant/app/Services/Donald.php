@@ -10,7 +10,7 @@ use Modules\Assistant\Models\Message;
 use Modules\Core\Support\ContexteOutils;
 
 /**
- * Point d'entrée unique pour parler à Donald, quel que soit le canal
+ * Point d'entrée unique pour parler à Donalde, quel que soit le canal
  * (application, WhatsApp, rituels).
  */
 class Donald

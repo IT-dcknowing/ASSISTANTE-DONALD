@@ -1,5 +1,5 @@
 <x-core::layouts.app titre="Missions">
-    <x-core::titre surtitre="Portefeuille du cabinet" titre="Missions clients" sous="Comptabilité, fiscalité, audit, paie… : qui suit quoi, et les prochaines échéances. Donald les rappelle dans le briefing du matin.">
+    <x-core::titre surtitre="Portefeuille du cabinet" titre="Missions clients" sous="Comptabilité, fiscalité, audit, paie… : qui suit quoi, et les prochaines échéances. Donalde les rappelle dans le briefing du matin.">
         <x-slot:actions><a href="{{ route('tiers.create', ['type' => 'client']) }}" class="btn btn-or"><x-core::icone nom="plus" /> Nouveau client</a></x-slot:actions>
     </x-core::titre>
 

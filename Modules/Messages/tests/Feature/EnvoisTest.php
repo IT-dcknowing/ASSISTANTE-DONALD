@@ -194,7 +194,7 @@ class EnvoisTest extends TestCase
             ->assertOk()
             ->assertSee('Brouillon')
             ->assertSee('Valider et envoyer')
-            ->assertSee('Activité de Donald')
+            ->assertSee('Activité de Donalde')
             ->assertDontSee('Ancien refus');
 
         $this->post(route('messages.valider', $envoi), [

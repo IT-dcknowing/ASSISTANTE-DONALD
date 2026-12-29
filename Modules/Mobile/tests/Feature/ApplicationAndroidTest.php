@@ -59,7 +59,7 @@ class ApplicationAndroidTest extends TestCase
         $this->get(route('mobile.telecharger'))->assertOk()->assertSee('v1.0.0')->assertDontSee('Empreinte SHA-256');
         $this->get(route('mobile.telecharger.fichier'))->assertOk()
             ->assertHeader('Content-Type', 'application/vnd.android.package-archive')
-            ->assertDownload('assistante-donald-1.0.0.apk');
+            ->assertDownload('assistante-donalde-1.0.0.apk');
         $this->assertSame(1, $version->fresh()->telechargements);
 
         $this->getJson(route('api.v1.version', ['code_version' => 0]))->assertOk()->assertJsonPath('derniere.version', '1.0.0')->assertJsonPath('mise_a_jour', false);

@@ -103,7 +103,7 @@ class Decisions
     }
 
     /**
-     * Remet le message dans « À traiter », même si Donald n'y voyait rien à
+     * Remet le message dans « À traiter », même si Donalde n'y voyait rien à
      * faire. La réponse déjà vue reste notée, pour ne pas le reclore aussitôt.
      */
     public function rouvrir(Courriel $courriel): void

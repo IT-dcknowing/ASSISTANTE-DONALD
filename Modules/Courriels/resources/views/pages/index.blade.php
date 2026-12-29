@@ -1,5 +1,5 @@
 <x-core::layouts.app titre="Mail">
-    <x-core::titre surtitre="Boîte mail" titre="Vos courriels" sous="Donald lit vos boîtes mail toutes les 10 minutes, sans rien y envoyer, déplacer ni supprimer. Il classe et résume chaque message, repère ce qu’on attend de vous et propose la suite.">
+    <x-core::titre surtitre="Boîte mail" titre="Vos courriels" sous="Donalde lit vos boîtes mail toutes les 10 minutes, sans rien y envoyer, déplacer ni supprimer. Elle classe et résume chaque message, repère ce qu’on attend de vous et propose la suite.">
         <x-slot:actions>
             @if($configuree)
                 <form method="POST" action="{{ route('courriels.relever') }}">@csrf<button class="btn btn-or btn-sm"><x-core::icone nom="report" taille="15" /> Relever maintenant</button></form>
@@ -32,7 +32,7 @@
         </div>
     @endif
 
-    {{-- Classement de Donald : ce qui attend un retour, puis les catégories présentes --}}
+    {{-- Classement de Donalde : ce qui attend un retour, puis les catégories présentes --}}
     <div class="flex flex-wrap items-center gap-2 mb-3">
         <a href="{{ route('courriels.index', array_filter(['boite' => $boiteActive, 'a_traiter' => $aTraiter ? null : 1, 'periode' => $periode])) }}" class="seg {{ $aTraiter ? 'actif' : '' }}">À traiter @if($nombreATraiter)<span class="badge b-or">{{ $nombreATraiter }}</span>@endif</a>
         @foreach(\Modules\Courriels\Enums\CategorieCourriel::cases() as $c)
@@ -83,7 +83,7 @@
 
                 @if(session('synthese.expediteur') === $email)
                     <div class="p-5 border-b border-trait bg-or-pale">
-                        <p class="micro mb-2">Synthèse de Donald</p>
+                        <p class="micro mb-2">Synthèse de Donalde</p>
                         <p class="text-sm whitespace-pre-line">{{ session('synthese.texte') }}</p>
                     </div>
                 @endif

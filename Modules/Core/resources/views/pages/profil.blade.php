@@ -1,5 +1,5 @@
 <x-core::layouts.app titre="Profil">
-    <x-core::titre surtitre="Identité" titre="Profils" sous="Gérez votre profil personnel et celui de votre assistante Donald, section par section, avec vos photos." />
+    <x-core::titre surtitre="Identité" titre="Profils" sous="Gérez votre profil personnel et celui de votre assistante Donalde, section par section, avec vos photos." />
 
     <div class="grid lg:grid-cols-2 gap-6 items-start">
         {{-- Section 1 : Profil de l'utilisateur (KEYMAN Constant) --}}
@@ -37,7 +37,7 @@
             <button class="btn btn-or w-full">Enregistrer mon profil</button>
         </form>
 
-        {{-- Section 2 : Profil de Donald --}}
+        {{-- Section 2 : Profil de Donalde --}}
         <form method="POST" action="{{ route('core.profil.donald') }}" enctype="multipart/form-data" class="carte p-6 flex flex-col gap-5">
             @csrf @method('PUT')
             <div class="flex items-center gap-4">
@@ -59,17 +59,17 @@
             <x-core::champ nom="bio" libelle="Présentation courte" type="textarea" rows="3" :valeur="$donald['bio']" />
 
             <div>
-                <label class="micro block mb-1.5" for="photo-donald">Photo de Donald (JPG, PNG, WebP · 2 Mo max)</label>
+                <label class="micro block mb-1.5" for="photo-donald">Photo de Donalde (JPG, PNG, WebP · 2 Mo max)</label>
                 <input id="photo-donald" type="file" name="photo" accept="image/*" class="saisie text-xs">
                 @error('photo')<p class="text-xs text-alerte mt-1">{{ $message }}</p>@enderror
                 @if($donald['avatar'])
                     <label class="flex items-center gap-2 text-xs mt-2">
-                        <input type="checkbox" name="retirer_photo" value="1" class="accent-black"> Retirer la photo actuelle de Donald
+                        <input type="checkbox" name="retirer_photo" value="1" class="accent-black"> Retirer la photo actuelle de Donalde
                     </label>
                 @endif
             </div>
 
-            <button class="btn btn-noir w-full">Enregistrer le profil de Donald</button>
+            <button class="btn btn-noir w-full">Enregistrer le profil de Donalde</button>
         </form>
     </div>
 </x-core::layouts.app>

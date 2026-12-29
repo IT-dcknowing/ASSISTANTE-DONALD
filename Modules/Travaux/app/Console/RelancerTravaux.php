@@ -15,7 +15,7 @@ class RelancerTravaux extends Command
 {
     protected $signature = 'donald:travaux:relancer';
 
-    protected $description = 'Relance le suivi des travaux longs de Donald restés sans activité';
+    protected $description = 'Relance le suivi des travaux longs de Donalde restés sans activité';
 
     public function handle(): int
     {

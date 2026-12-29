@@ -8,7 +8,7 @@ use Modules\Assistant\Contracts\SyntheseVocale;
 use Modules\Core\Models\Mesure;
 
 /**
- * Voix clonée de Donald via ElevenLabs (voir la commande donalde:voix:cloner).
+ * Voix clonée de Donalde via ElevenLabs (voir la commande donalde:voix:cloner).
  * Les audios sont mis en cache sur disque pour ne pas payer deux fois la même phrase.
  */
 class SyntheseElevenLabs implements SyntheseVocale

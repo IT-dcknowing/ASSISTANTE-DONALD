@@ -1,4 +1,4 @@
-# API mobile Donald — v1
+# API mobile Donalde — v1
 
 Base : `https://<domaine>/<DONALDE_CHEMIN_API>/v1` (par défaut `/passerelle/v1`).
 Format JSON ; envoyer `Accept: application/json`. Dates ISO 8601, montants en FCFA entiers, fuseau `Africa/Abidjan`.
@@ -34,7 +34,7 @@ Seule l'empreinte SHA-256 du jeton est stockée : stockez-le côté Android dans
 | GET / POST | `/taches?filtre=jour\|ouvertes\|faites`, `/taches` | Liste, création `{titre, pole, priorite, echeance_at?, description?, interlocuteur?}` |
 | GET / PUT / DELETE | `/taches/{id}` | Détail, modification, suppression |
 | POST | `/taches/{id}/basculer`, `/taches/{id}/reporter {echeance?}` | Faite / à faire, report |
-| POST | `/donalde {texte, conversation_id?}` | Parler à Donald (20/min) ; renvoie `reponse` et `actions` proposées |
+| POST | `/donalde {texte, conversation_id?}` | Parler à Donalde (20/min) ; renvoie `reponse` et `actions` proposées |
 
 Erreurs de saisie : `422 {message, errors: {champ: [..]}}`.
 

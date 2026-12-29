@@ -93,7 +93,7 @@ class CoreServiceProvider extends ModuleServiceProvider
     }
 
     /**
-     * Suivi autonome : panneau d'accueil, outils de Donald et rubrique des
+     * Suivi autonome : panneau d'accueil, outils de Donalde et rubrique des
      * rituels. Les points des modules qui ont déjà leur rubrique n'y sont pas répétés.
      */
     private function installerSuivi(): void

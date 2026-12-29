@@ -22,7 +22,7 @@ class ProfilTest extends TestCase
             ->get(route('core.profil'))
             ->assertOk()
             ->assertSee($user->name)
-            ->assertSee('Donald');
+            ->assertSee('Donalde');
 
         $this->actingAs($user)
             ->put(route('core.profil.utilisateur'), [
@@ -39,7 +39,7 @@ class ProfilTest extends TestCase
 
         $this->actingAs($user)
             ->put(route('core.profil.donald'), [
-                'nom' => 'Donald',
+                'nom' => 'Donalde',
                 'fonction' => 'Assistante générale IA',
                 'bio' => 'Toujours prête.',
                 'photo' => UploadedFile::fake()->image('donald.png', 200, 200),

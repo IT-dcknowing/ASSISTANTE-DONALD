@@ -205,16 +205,17 @@ class SuiviCourrielsTest extends TestCase
 
     public function test_les_vieux_courriels_le_plafond_du_jour_et_les_messages_de_donald_ne_coutent_rien(): void
     {
-        config(['courriels.analyse.maximum_par_jour' => 2, 'mail.from.address' => 'donald@exemple.test']);
+        config(['courriels.analyse.maximum_par_jour' => 3, 'mail.from.address' => 'donald@exemple.test']);
         $this->lecteur($this->analyse());
         Courriel::factory()->create(['recu_le' => now()->subDays(20)]);
-        Courriel::factory()->create(['expediteur_email' => 'donald@exemple.test', 'sujet' => 'Donald · Briefing du mardi']);
+        Courriel::factory()->create(['expediteur_email' => 'donald@exemple.test', 'sujet' => 'Donalde · Briefing du mardi']);
+        Courriel::factory()->create(['expediteur_email' => 'donald@exemple.test', 'sujet' => 'Donald · Briefing du lundi']);
         Courriel::factory()->count(4)->create(['recu_le' => now()->subHours(3)]);
 
         $this->app->make(Tri::class)->trierEnAttente();
         $this->app->make(Tri::class)->trierEnAttente();
 
-        $this->assertCount(1, $this->lectures, 'Le briefing compte dans les deux du jour, sans appel.');
+        $this->assertCount(1, $this->lectures, 'Les deux briefings, ancien et nouveau nom, comptent dans les trois du jour, sans appel.');
     }
 
     public function test_la_correction_du_classement_sert_de_repere_pour_l_expediteur(): void
@@ -443,7 +444,7 @@ class SuiviCourrielsTest extends TestCase
         $this->get(route('courriels.show', $attendu))->assertForbidden();
         $this->post(route('courriels.suivi', $attendu), ['action' => 'traite'])->assertForbidden();
         $this->get(route('core.suivi'))->assertForbidden();
-        $this->get(route('core.aujourdhui'))->assertOk()->assertDontSee('Donald a relevé');
+        $this->get(route('core.aujourdhui'))->assertOk()->assertDontSee('Donalde a relevé');
     }
 
     public function test_le_contenu_brut_n_entre_pas_dans_la_discussion(): void

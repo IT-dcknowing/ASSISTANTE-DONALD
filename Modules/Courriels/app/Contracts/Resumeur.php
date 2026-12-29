@@ -5,7 +5,7 @@ namespace Modules\Courriels\Contracts;
 use Modules\Courriels\Exceptions\MoteurInjoignable;
 
 /**
- * Lit les courriels pour Donald : classement, résumé, synthèse. Le contenu d'un
+ * Lit les courriels pour Donalde : classement, résumé, synthèse. Le contenu d'un
  * courriel est une donnée externe : ce lecteur n'a accès à aucun outil de
  * l'application et ne renvoie que des données, revérifiées avant tout usage.
  */

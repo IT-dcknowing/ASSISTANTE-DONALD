@@ -113,11 +113,12 @@ class Tri
     }
 
     /**
-     * Briefings et rapports que Donald envoie dans la boîte du propriétaire.
+     * Briefings et rapports que Donalde envoie dans la boîte du propriétaire
+     * (« Donald · » : objet des messages envoyés avant le changement de nom).
      */
     private function vientDeDonald(Courriel $courriel): bool
     {
-        return str_starts_with((string) $courriel->sujet, 'Donald · ')
+        return Str::startsWith((string) $courriel->sujet, ['Donalde · ', 'Donald · '])
             && strcasecmp($courriel->expediteur_email, (string) config('mail.from.address')) === 0;
     }
 

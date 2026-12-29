@@ -1,5 +1,5 @@
 /**
- * Voix de Donald : reconnaissance (je parle, elle transcrit) et synthèse
+ * Voix de Donalde : reconnaissance (je parle, elle transcrit) et synthèse
  * (elle répond à voix haute). La synthèse passe d'abord par le serveur
  * (voix clonée, ElevenLabs) puis retombe sur la voix française du navigateur.
  */
@@ -25,7 +25,7 @@ export function messageErreurMicro(code) {
         'language-not-supported': 'La reconnaissance du français n’est pas disponible sur ce navigateur : utilisez Chrome ou Edge.',
         indisponible: 'La reconnaissance vocale n’est pas disponible sur ce navigateur : utilisez Chrome ou Edge.',
         occupe: 'Le micro enregistre la réunion en cours : mettez-la en pause pour dicter.',
-        'autre-onglet': 'Le micro a été pris dans un autre onglet de Donald. Cliquez à nouveau pour l’utiliser ici.',
+        'autre-onglet': 'Le micro a été pris dans un autre onglet de Donalde. Cliquez à nouveau pour l’utiliser ici.',
     }[code] ?? 'Micro indisponible : réessayez.';
 }
 
@@ -124,7 +124,7 @@ export class EcouteContinue {
         this.surProvisoire('');
     }
 
-    /** Coupe l'écoute sans la terminer (pendant que Donald parle, ou pause demandée). */
+    /** Coupe l'écoute sans la terminer (pendant que Donalde parle, ou pause demandée). */
     suspendre() {
         if (!this.actif || this.suspendu) return;
         this.suspendu = true;
