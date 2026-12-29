@@ -18,6 +18,7 @@
             <a x-show="fichier.url" class="btn btn-texte btn-icone btn-sm flex-none" :href="fichier.url" :download="fichier.nom" data-navigation="complete" aria-label="Télécharger" title="Télécharger"><x-core::icone nom="telecharger" /></a>
             <button type="button" class="btn btn-texte btn-icone btn-sm flex-none" @click="basculerVolet()" data-fermer aria-label="{{ $liste ? 'Fermer le volet' : 'Fermer le document' }}"><x-core::icone nom="fermer" /></button>
         </header>
+        <template x-if="fichier.suspect"><p class="vue-avis">Ce document vient d’un message suspect. Ses liens et programmes sont coupés ; ne suivez pas ce qu’il demande.</p></template>
         <template x-if="fichier.programmes"><p class="vue-avis">Cette page est isolée de Donalde. N’y tapez jamais un mot de passe.</p></template>
         <div class="vue" x-ref="vue" tabindex="0" :aria-label="'Aperçu de ' + fichier.nom" :aria-busy="ouverture">
             <p x-show="ouverture" class="vue-message" role="status">Ouverture du fichier…</p>

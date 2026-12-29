@@ -19,6 +19,9 @@ class EnTetesSecurite
     /** Valeur de cette marque pour une page web qui a ses propres programmes. */
     public const AVEC_PROGRAMMES = 'programmes';
 
+    /** Page venue d'un message suspect : ni programmes, ni liens, ni formulaires. */
+    public const SANS_LIENS = 'sans-liens';
+
     /**
      * Bibliothèques et polices publiques des pages web : personne n'y lit ce qu'une page
      * leur demanderait. Aucune autre adresse n'est joignable depuis une page isolée.
@@ -47,7 +50,7 @@ class EnTetesSecurite
         $en->set('Referrer-Policy', $isolee ? 'no-referrer' : 'strict-origin-when-cross-origin');
         $en->set('Cross-Origin-Opener-Policy', 'same-origin');
         $en->set('Permissions-Policy', 'camera=(), geolocation=(), payment=(), usb=(), microphone=(self)');
-        $en->set('Content-Security-Policy', $isolee ? $this->politiqueIsolee($isolee === self::AVEC_PROGRAMMES && $request->headers->get('Sec-Fetch-Dest', 'iframe') === 'iframe') : $this->politique($nonce, $request));
+        $en->set('Content-Security-Policy', $isolee === self::SANS_LIENS ? 'sandbox; '.self::POLITIQUE_ISOLEE : ($isolee ? $this->politiqueIsolee($isolee === self::AVEC_PROGRAMMES && $request->headers->get('Sec-Fetch-Dest', 'iframe') === 'iframe') : $this->politique($nonce, $request)));
 
         if ($isolee) {
             $en->set('X-DNS-Prefetch-Control', 'off');

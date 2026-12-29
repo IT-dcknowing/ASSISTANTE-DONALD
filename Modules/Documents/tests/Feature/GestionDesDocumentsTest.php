@@ -198,6 +198,19 @@ class GestionDesDocumentsTest extends TestCase
         $this->get(route('memoire.documents.fichier', $document))->assertOk()->assertDownload('un.pdf');
     }
 
+    public function test_une_page_d_un_message_suspect_s_ouvre_sans_programmes_ni_liens(): void
+    {
+        $courriel = $this->courriel('lot.html', ['suspect' => true]);
+        Storage::disk('local')->put($courriel->pieces_jointes[0]['chemin'], '<html><head></head><body><script>1</script><a href="https://exemple.test">Lot</a></body></html>');
+
+        foreach ([route('courriels.piece', [$courriel, 0]), route('memoire.documents.fichier', Document::query()->sole())] as $url) {
+            $this->getJson($url.'?vue=1')->assertOk()->assertJson(['vue' => 'page', 'programmes' => false, 'suspect' => true]);
+            $politique = (string) $this->get($url.'?apercu=1')->assertOk()->headers->get('Content-Security-Policy');
+            $this->assertStringStartsWith('sandbox;', $politique);
+            $this->assertStringNotContainsString('allow-scripts', $politique);
+        }
+    }
+
     public function test_les_documents_sont_reserves_au_proprietaire(): void
     {
         $this->courriel('un.pdf');

@@ -41,7 +41,7 @@
                     @endif
 
                     @if($espace === \Modules\Documents\Enums\Espace::AClasser && $documents->isNotEmpty())
-                        <p class="muted text-sm">Glissez un document sur un espace à gauche, ou touchez la flèche. Les suivants du même expéditeur iront au même endroit.</p>
+                        <p class="muted text-sm">Glissez un document sur un espace à gauche, ou touchez « Déplacer » (la flèche). Les suivants du même expéditeur iront au même endroit.</p>
                     @endif
 
                     @forelse($parMois as $mois => $lot)
@@ -67,9 +67,10 @@
                 <p class="muted text-sm break-words" x-text="choisi?.nom"></p>
                 <label class="champ"><span class="etiquette">Où le ranger</span>
                     <select name="cible" class="saisie" required>
+                        <option value="">Choisir…</option>
                         @foreach(\Modules\Documents\Enums\Espace::cases() as $e)
                             <optgroup label="{{ $e->libelle() }}">
-                                <option value="{{ $e->value }}">{{ $e->libelle() }}</option>
+                                <option value="{{ $e->value }}">{{ $e->libelle() }}{{ ($dossiers[$e->value] ?? []) === [] ? '' : ' (sans dossier)' }}</option>
                                 @foreach($dossiers[$e->value] ?? [] as $d)<option value="{{ $e->value }}:{{ $d['id'] }}">{{ $e->libelle() }} › {{ $d['nom'] }}</option>@endforeach
                             </optgroup>
                         @endforeach

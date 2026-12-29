@@ -145,7 +145,7 @@ class CourrielsController extends Controller
     {
         $piece = ($courriel->pieces_jointes ?? [])[$index] ?? abort(404);
 
-        return $vues->servir($request, (string) ($piece['chemin'] ?? ''), (string) ($piece['nom'] ?? 'document'), (string) ($piece['type'] ?? ''));
+        return $vues->servir($request, (string) ($piece['chemin'] ?? ''), (string) ($piece['nom'] ?? 'document'), (string) ($piece['type'] ?? ''), $courriel->suspect);
     }
 
     public function relever(Releve $releve, BoiteMail $boite, Tri $tri, Reponses $reponses): RedirectResponse

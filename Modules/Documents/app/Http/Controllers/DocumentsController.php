@@ -54,7 +54,7 @@ class DocumentsController extends Controller
 
     public function fichier(Request $request, Document $document, VueFichier $vues): Response
     {
-        return $vues->servir($request, $document->chemin, $document->nom, (string) $document->mime);
+        return $vues->servir($request, $document->chemin, $document->nom, (string) $document->mime, $document->suspect);
     }
 
     /**

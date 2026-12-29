@@ -48,16 +48,18 @@ class VueFichier
     /**
      * Répond à une demande de fichier : « vue=1 » décrit comment l'ouvrir à droite,
      * « apercu=1 » le montre, sinon il se télécharge.
+     *
+     * @param  bool  $suspect  Vient d'un message suspect : la page se montre sans programmes ni liens
      */
-    public function servir(Request $request, string $chemin, string $nom, string $mime): Response
+    public function servir(Request $request, string $chemin, string $nom, string $mime, bool $suspect = false): Response
     {
         $disque = Storage::disk('local');
         abort_unless($chemin !== '' && $disque->exists($chemin), 404);
 
         if ($request->boolean('vue')) {
-            return response()->json($this->decrire($chemin, $nom, $mime, $request->url()));
+            return response()->json($this->decrire($chemin, $nom, $mime, $request->url(), $suspect));
         }
-        if ($request->boolean('apercu') && ($reponse = $this->reponse($request, $chemin, $nom, $mime)) !== null) {
+        if ($request->boolean('apercu') && ($reponse = $this->reponse($request, $chemin, $nom, $mime, $suspect)) !== null) {
             return $reponse;
         }
 
@@ -69,9 +71,9 @@ class VueFichier
     }
 
     /**
-     * @return array{nom: string, vue: ?string, url: string, voir: ?string, page: ?string, programmes: bool}
+     * @return array{nom: string, vue: ?string, url: string, voir: ?string, page: ?string, programmes: bool, suspect: bool}
      */
-    public function decrire(string $chemin, string $nom, string $mime, string $url): array
+    public function decrire(string $chemin, string $nom, string $mime, string $url, bool $suspect = false): array
     {
         $vue = self::de($nom, $mime, Storage::disk('local')->size($chemin));
         $voir = in_array($vue, ['image', 'page'], true) ? $url.'?apercu=1' : null;
@@ -83,14 +85,15 @@ class VueFichier
             'url' => $url,
             'voir' => $voir,
             'page' => $web ? $voir : null,
-            'programmes' => $web && self::aDesProgrammes((string) Storage::disk('local')->get($chemin)),
+            'programmes' => $web && ! $suspect && self::aDesProgrammes((string) Storage::disk('local')->get($chemin)),
+            'suspect' => $suspect,
         ];
     }
 
     /**
      * Aperçu dans la page : image, ou page isolée. Null quand ce fichier n'en a pas.
      */
-    public function reponse(Request $request, string $chemin, string $nom, string $mime): ?Response
+    public function reponse(Request $request, string $chemin, string $nom, string $mime, bool $suspect = false): ?Response
     {
         $disque = Storage::disk('local');
         $entetes = ['X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, max-age=86400'];
@@ -103,10 +106,10 @@ class VueFichier
             return null;
         }
 
-        $isolement = true;
+        $isolement = $suspect ? EnTetesSecurite::SANS_LIENS : true;
         if (TypeFichier::estPage($nom)) {
             $page = (string) $disque->get($chemin);
-            if (self::aDesProgrammes($page)) {
+            if (! $suspect && self::aDesProgrammes($page)) {
                 $isolement = EnTetesSecurite::AVEC_PROGRAMMES;
                 // Un lien suivi dans le cadre y remplacerait la page par une erreur : il ne fait rien.
                 $page = (string) preg_replace('/<head\b[^>]*>/i', '$0<base target="_blank">', $page, 1);
