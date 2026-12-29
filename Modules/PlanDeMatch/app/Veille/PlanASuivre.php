@@ -45,6 +45,18 @@ class PlanASuivre implements SourceDePoints
                         'echeance' => today()->addDay()->setTime(17, 0)->toIso8601String(),
                         'description' => "Projet « {$projet->intitule} ».",
                     ], 'tache')],
+                    echeance: $projet->prochaine_action_le,
+                );
+            }
+
+            if ($signal === 'vert' && $projet->prochaine_action_le->lte(today()->addDays(10))) {
+                yield new PointAttention(
+                    cle: "projet-proche:{$projet->id}:{$projet->prochaine_action_le->format('Ymd')}",
+                    titre: "Projet « {$projet->intitule} » : {$projet->prochaine_action}",
+                    lien: route('plan.index'),
+                    detail: 'Prévu le '.$projet->prochaine_action_le->translatedFormat('l j F'),
+                    echeance: $projet->prochaine_action_le,
+                    aVenir: true,
                 );
             }
         }
@@ -59,6 +71,7 @@ class PlanASuivre implements SourceDePoints
                 lien: route('plan.index'),
                 detail: 'Manquée la dernière fois : ne jamais manquer deux fois de suite'.($routine->creneau() ? ' ('.$routine->creneau().')' : ''),
                 actions: [ActionProposee::parOutil('pointer', 'C’est fait aujourd’hui', 'pointer_routine', ['id' => $routine->id, 'fait' => true])],
+                echeance: today(),
             );
         }
     }

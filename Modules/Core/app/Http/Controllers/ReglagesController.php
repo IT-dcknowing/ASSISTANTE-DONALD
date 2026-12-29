@@ -12,21 +12,48 @@ use Modules\Core\Models\Setting;
 class ReglagesController extends Controller
 {
     /**
-     * Réglages modifiables, avec leur valeur par défaut.
+     * Rendez-vous automatiques de Donalde : chacun a ses heures et peut être coupé.
      *
-     * @return array<string, array{libelle: string, defaut: string, type: string, aide?: string}>
+     * @var array<string, array{titre: string, icone: string, aide: string}>
+     */
+    public const RENDEZ_VOUS = [
+        'briefing' => ['titre' => 'Briefing du matin', 'icone' => 'soleil', 'aide' => 'Ce qui a été fait hier, le programme du jour et les urgences.'],
+        'relance' => ['titre' => 'Relances', 'icone' => 'message', 'aide' => 'Dans la journée : ce qui reste ouvert.'],
+        'rapport' => ['titre' => 'Rapport du soir', 'icone' => 'rapports', 'aide' => 'Ce qui est fait, ce qui reste et ce qui est reporté.'],
+        'preparation' => ['titre' => 'Préparation du lendemain', 'icone' => 'agenda', 'aide' => 'Les rendez-vous et les tâches de demain.'],
+        'rappel_matin' => ['titre' => 'Rappel de ce qui traîne, le matin', 'icone' => 'eclair', 'aide' => 'Une seule alerte pour tout ce qui attend votre retour.'],
+        'rappel_apres_midi' => ['titre' => 'Rappel de ce qui traîne, l’après-midi', 'icone' => 'eclair', 'aide' => 'Le même rappel, plus tard dans la journée.'],
+        'equipe' => ['titre' => 'Rapport de l’équipe', 'icone' => 'utilisateurs', 'aide' => 'Chaque semaine, quand TaskFlow est relié.'],
+    ];
+
+    public const JOURS = ['1' => 'Lundi', '2' => 'Mardi', '3' => 'Mercredi', '4' => 'Jeudi', '5' => 'Vendredi', '6' => 'Samedi', '7' => 'Dimanche'];
+
+    /**
+     * Réglages modifiables, avec leur valeur par défaut. Types : time (HH:MM),
+     * number (entier), bool (1 ou 0), jour (1 = lundi … 7 = dimanche).
+     *
+     * @return array<string, array{libelle: string, defaut: string, type: string, rdv?: string, champ?: string}>
      */
     public static function definitions(): array
     {
         return [
-            'rituels.briefing' => ['libelle' => 'Briefing du matin', 'defaut' => '07:00', 'type' => 'time'],
-            'rituels.relance_debut' => ['libelle' => 'Première relance', 'defaut' => '09:00', 'type' => 'time'],
-            'rituels.relance_fin' => ['libelle' => 'Dernière relance', 'defaut' => '17:00', 'type' => 'time'],
-            'rituels.relance_intervalle' => ['libelle' => 'Intervalle des relances (heures)', 'defaut' => '2', 'type' => 'number'],
-            'rituels.rapport' => ['libelle' => 'Rapport du soir', 'defaut' => '18:30', 'type' => 'time'],
-            'rituels.preparation' => ['libelle' => 'Préparation du lendemain', 'defaut' => '21:00', 'type' => 'time'],
-            'suivi.rappel_matin' => ['libelle' => 'Rappel de ce qui traîne (matin)', 'defaut' => '10:00', 'type' => 'time'],
-            'suivi.rappel_apres_midi' => ['libelle' => 'Rappel de ce qui traîne (après-midi)', 'defaut' => '15:00', 'type' => 'time'],
+            'rituels.briefing_actif' => ['libelle' => 'Briefing du matin, activé', 'defaut' => '1', 'type' => 'bool', 'rdv' => 'briefing'],
+            'rituels.briefing' => ['libelle' => 'Briefing du matin', 'defaut' => '07:00', 'type' => 'time', 'rdv' => 'briefing', 'champ' => 'Heure'],
+            'rituels.relance_actif' => ['libelle' => 'Relances, activées', 'defaut' => '1', 'type' => 'bool', 'rdv' => 'relance'],
+            'rituels.relance_debut' => ['libelle' => 'Première relance', 'defaut' => '09:00', 'type' => 'time', 'rdv' => 'relance', 'champ' => 'Première'],
+            'rituels.relance_fin' => ['libelle' => 'Dernière relance', 'defaut' => '17:00', 'type' => 'time', 'rdv' => 'relance', 'champ' => 'Dernière'],
+            'rituels.relance_intervalle' => ['libelle' => 'Intervalle des relances (heures)', 'defaut' => '2', 'type' => 'number', 'rdv' => 'relance', 'champ' => 'Toutes les (heures)'],
+            'rituels.rapport_actif' => ['libelle' => 'Rapport du soir, activé', 'defaut' => '1', 'type' => 'bool', 'rdv' => 'rapport'],
+            'rituels.rapport' => ['libelle' => 'Rapport du soir', 'defaut' => '18:30', 'type' => 'time', 'rdv' => 'rapport', 'champ' => 'Heure'],
+            'rituels.preparation_actif' => ['libelle' => 'Préparation du lendemain, activée', 'defaut' => '1', 'type' => 'bool', 'rdv' => 'preparation'],
+            'rituels.preparation' => ['libelle' => 'Préparation du lendemain', 'defaut' => '21:00', 'type' => 'time', 'rdv' => 'preparation', 'champ' => 'Heure'],
+            'suivi.rappel_matin_actif' => ['libelle' => 'Rappel de ce qui traîne (matin), activé', 'defaut' => '1', 'type' => 'bool', 'rdv' => 'rappel_matin'],
+            'suivi.rappel_matin' => ['libelle' => 'Rappel de ce qui traîne (matin)', 'defaut' => '10:00', 'type' => 'time', 'rdv' => 'rappel_matin', 'champ' => 'Heure'],
+            'suivi.rappel_apres_midi_actif' => ['libelle' => 'Rappel de ce qui traîne (après-midi), activé', 'defaut' => '1', 'type' => 'bool', 'rdv' => 'rappel_apres_midi'],
+            'suivi.rappel_apres_midi' => ['libelle' => 'Rappel de ce qui traîne (après-midi)', 'defaut' => '15:00', 'type' => 'time', 'rdv' => 'rappel_apres_midi', 'champ' => 'Heure'],
+            'equipe.rapport_actif' => ['libelle' => 'Rapport hebdomadaire de l’équipe, activé', 'defaut' => '1', 'type' => 'bool', 'rdv' => 'equipe'],
+            'equipe.rapport_jour' => ['libelle' => 'Jour du rapport de l’équipe', 'defaut' => (string) config('integrations.equipe.envoi_jour', 5), 'type' => 'jour', 'rdv' => 'equipe', 'champ' => 'Jour'],
+            'equipe.rapport_heure' => ['libelle' => 'Heure du rapport de l’équipe', 'defaut' => (string) config('integrations.equipe.envoi_heure', '18:30'), 'type' => 'time', 'rdv' => 'equipe', 'champ' => 'Heure'],
             'suivi.delai_reponse' => ['libelle' => 'Rappeler un message sans réponse après (heures)', 'defaut' => '48', 'type' => 'number'],
             'suivi.delai_relance' => ['libelle' => 'Proposer de relancer un destinataire muet après (jours)', 'defaut' => '4', 'type' => 'number'],
             'agenda.rappel_minutes' => ['libelle' => 'Prévenir avant un rendez-vous (minutes)', 'defaut' => '30', 'type' => 'number'],
@@ -40,6 +67,24 @@ class ReglagesController extends Controller
         ];
     }
 
+    public static function valeur(string $cle): string
+    {
+        return (string) Setting::lire($cle, self::definitions()[$cle]['defaut']);
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    public static function regle(string $type): array
+    {
+        return match ($type) {
+            'time' => ['required', 'date_format:H:i'],
+            'bool' => ['required', 'boolean'],
+            'jour' => ['required', 'integer', 'between:1,7'],
+            default => ['required', 'integer', 'min:0'],
+        };
+    }
+
     public function index(): View
     {
         $reglages = [];
@@ -49,6 +94,7 @@ class ReglagesController extends Controller
 
         return view('core::pages.reglages', [
             'reglages' => $reglages,
+            'rendezVous' => self::RENDEZ_VOUS,
             'journal' => AuditLog::query()->depuisRemiseANeuf()->with('utilisateur:id,name')->latest()->limit(15)->get(),
         ]);
     }
@@ -58,9 +104,7 @@ class ReglagesController extends Controller
         $regles = [];
         foreach (self::definitions() as $cle => $definition) {
             $champ = str_replace('.', '__', $cle);
-            $regles[$champ] = $definition['type'] === 'time'
-                ? ['required', 'date_format:H:i']
-                : ['required', 'integer', 'min:0'];
+            $regles[$champ] = self::regle($definition['type']);
         }
 
         $donnees = $request->validate($regles);

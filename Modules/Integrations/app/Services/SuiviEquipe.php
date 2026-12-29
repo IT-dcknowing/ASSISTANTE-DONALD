@@ -8,7 +8,9 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Modules\Core\Enums\Role;
+use Modules\Core\Http\Controllers\ReglagesController;
 use Modules\Core\Models\AuditLog;
+use Modules\Core\Models\Setting;
 use Modules\Core\Notifications\RappelAutonomeNotification;
 use Modules\Integrations\Contracts\TaskFlow;
 use Modules\Integrations\Models\RapportEquipe;
@@ -84,7 +86,7 @@ class SuiviEquipe
      */
     public function envoyerSiDu(RapportEquipe $rapport): bool
     {
-        if ($rapport->envoye_le !== null || now()->lt($this->momentEnvoi($rapport->semaine_du))) {
+        if (! Setting::actif('equipe.rapport_actif') || $rapport->envoye_le !== null || now()->lt($this->momentEnvoi($rapport->semaine_du))) {
             return false;
         }
 
@@ -186,8 +188,8 @@ class SuiviEquipe
 
     private function momentEnvoi(Carbon $lundi): Carbon
     {
-        $jour = min(7, max(1, (int) config('integrations.equipe.envoi_jour', 5)));
-        [$heure, $minute] = array_pad(array_map(intval(...), explode(':', (string) config('integrations.equipe.envoi_heure', '18:30'))), 2, 0);
+        $jour = min(7, max(1, (int) ReglagesController::valeur('equipe.rapport_jour')));
+        [$heure, $minute] = array_pad(array_map(intval(...), explode(':', ReglagesController::valeur('equipe.rapport_heure'))), 2, 0);
 
         return $lundi->copy()->startOfWeek()->addDays($jour - 1)->setTime($heure, $minute);
     }
