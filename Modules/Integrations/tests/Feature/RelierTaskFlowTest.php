@@ -51,15 +51,15 @@ class RelierTaskFlowTest extends TestCase
         $this->taskflow('www/ancien', 'https://vieux.exemple.test');
         $bon = $this->taskflow('www/mon taskflow', 'https://tacheflux.exemple.test/');
 
-        $this->artisan('donalde:taskflow', ['numero' => '318', '--adresse' => 'https://tacheflux.exemple.test'])
+        $this->artisan('donalde:taskflow', ['numero' => '25', '--adresse' => 'https://tacheflux.exemple.test'])
             ->expectsOutputToContain($bon)
-            ->expectsOutputToContain('Le numéro 318 dans TASKFLOW est : Compte 318.')
+            ->expectsOutputToContain('Le numéro 25 dans TASKFLOW est : Compte 25.')
             ->expectsConfirmation(self::QUESTION, 'yes')
             ->expectsOutputToContain('La liaison marche.')
             ->assertSuccessful();
 
         $env = $this->env();
-        $this->assertSame([$bon, '318', 'lire,ecrire', 'https://tacheflux.exemple.test', $this->php()], [$env['TASKFLOW_DOSSIER'], $env['TASKFLOW_COMPTE_ID'], $env['TASKFLOW_DROITS'], $env['TASKFLOW_ADRESSE'], $env['TASKFLOW_PHP']]);
+        $this->assertSame([$bon, '25', 'lire,ecrire', 'https://tacheflux.exemple.test', $this->php()], [$env['TASKFLOW_DOSSIER'], $env['TASKFLOW_COMPTE_ID'], $env['TASKFLOW_DROITS'], $env['TASKFLOW_ADRESSE'], $env['TASKFLOW_PHP']]);
         // Le reste du fichier n'a pas bougé, ni ses droits, et aucune copie ne traîne.
         $this->assertSame(['base64:abc=', 'a b$c'], [$env['APP_KEY'], $env['MAIL_PASSWORD']]);
         $this->assertSame(0640, fileperms("{$this->serveur}/donalde/.env") & 0777);
@@ -70,19 +70,19 @@ class RelierTaskFlowTest extends TestCase
     public function test_sans_accord_ou_sans_reponse_rien_n_est_ecrit(): void
     {
         $avant = $this->contenu();
-        $this->artisan('donalde:taskflow', ['numero' => '318', '--dossier' => $this->serveur])->expectsOutputToContain('n’est pas celui de TASKFLOW')->assertFailed();
+        $this->artisan('donalde:taskflow', ['numero' => '25', '--dossier' => $this->serveur])->expectsOutputToContain('n’est pas celui de TASKFLOW')->assertFailed();
 
         $this->taskflow('www/taskflow', 'https://tacheflux.exemple.test');
-        $this->artisan('donalde:taskflow', ['numero' => '318'])->expectsConfirmation(self::QUESTION, 'no')->assertFailed();
+        $this->artisan('donalde:taskflow', ['numero' => '25'])->expectsConfirmation(self::QUESTION, 'no')->assertFailed();
         $this->artisan('donalde:taskflow', ['numero' => '403'])->expectsOutputToContain('Rien n’a été écrit. TASKFLOW refuse l’accès')->assertFailed();
         $this->artisan('donalde:taskflow', ['numero' => '3 18'])->assertFailed();
-        $this->artisan('donalde:taskflow', ['numero' => '318', '--adresse' => 'http://tacheflux.exemple.test'])->assertFailed();
+        $this->artisan('donalde:taskflow', ['numero' => '25', '--adresse' => 'http://tacheflux.exemple.test'])->assertFailed();
         // Une autre adresse que celle notée dans TASKFLOW : la question est posée.
-        $this->artisan('donalde:taskflow', ['numero' => '318', '--adresse' => 'https://autre.exemple.test'])
+        $this->artisan('donalde:taskflow', ['numero' => '25', '--adresse' => 'https://autre.exemple.test'])
             ->expectsConfirmation('Est-ce quand même le bon TASKFLOW ?', 'no')->assertFailed();
 
         $this->taskflow('www/taskflow2', 'https://tacheflux.exemple.test');
-        $this->artisan('donalde:taskflow', ['numero' => '318', '--adresse' => 'https://tacheflux.exemple.test'])->expectsOutputToContain('Plusieurs dossiers')->assertFailed();
+        $this->artisan('donalde:taskflow', ['numero' => '25', '--adresse' => 'https://tacheflux.exemple.test'])->expectsOutputToContain('Plusieurs dossiers')->assertFailed();
         $this->assertSame($avant, $this->contenu());
     }
 
@@ -117,13 +117,13 @@ class RelierTaskFlowTest extends TestCase
 
         $this->get($page)->assertOk()->assertSee('Configuration pas terminée')->assertSee('Rien à remplir ici')->assertSee('Réglage avancé : TaskFlow est sur un autre serveur');
 
-        config(['integrations.ponts.taskflow.dossier' => $this->taskflow('www/taskflow', null), 'integrations.ponts.taskflow.compte' => 318]);
+        config(['integrations.ponts.taskflow.dossier' => $this->taskflow('www/taskflow', null), 'integrations.ponts.taskflow.compte' => 25]);
         // Ouvrir la page ne démarre pas TASKFLOW.
         $this->get($page)->assertSee('À vérifier');
         $this->assertFileDoesNotExist("{$this->serveur}/appels");
 
-        $this->post(route('admin.connexions.taskflow'))->assertRedirect($page)->assertSessionHas('succes', 'TaskFlow est relié à Compte 318.');
-        $this->get($page)->assertSee('Relié')->assertSee('Compte 318')->assertDontSee('Configuration pas terminée');
+        $this->post(route('admin.connexions.taskflow'))->assertRedirect($page)->assertSessionHas('succes', 'TaskFlow est relié à Compte 25.');
+        $this->get($page)->assertSee('Relié')->assertSee('Compte 25')->assertDontSee('Configuration pas terminée');
 
         // D'autres réglages : l'ancien résultat ne vaut plus.
         config(['integrations.ponts.taskflow.compte' => 403]);
