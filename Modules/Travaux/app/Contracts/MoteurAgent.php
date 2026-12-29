@@ -44,6 +44,13 @@ interface MoteurAgent
     public function interrompre(string $session): void;
 
     /**
+     * Supprime chez Anthropic la session d'un travail et ses fichiers.
+     *
+     * @param  list<string>  $fichiers  fichiers déposés pour ce travail
+     */
+    public function oublier(string $session, array $fichiers): void;
+
+    /**
      * Fichiers écrits par l'agent dans son dossier de sortie.
      *
      * @return list<array{id: string, nom: string, mime: string, taille: int}>

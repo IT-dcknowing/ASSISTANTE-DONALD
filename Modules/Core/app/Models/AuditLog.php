@@ -3,6 +3,8 @@
 namespace Modules\Core\Models;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Cache;
@@ -16,6 +18,9 @@ use LogicException;
 class AuditLog extends Model
 {
     protected $table = 'journal_audit';
+
+    /** Remise à neuf de l'application : ce qui précède vient d'essais effacés. */
+    public const REMISE_A_NEUF = 'administration.application_videe';
 
     protected $fillable = ['user_id', 'acteur', 'action', 'cible_type', 'cible_id', 'details', 'ip', 'agent', 'empreinte_precedente', 'empreinte', 'created_at', 'updated_at'];
 
@@ -47,6 +52,7 @@ class AuditLog extends Model
         'administration.utilisateur_cree' => 'Utilisateur créé',
         'administration.utilisateur_modifie' => 'Utilisateur modifié',
         'administration.double_auth_reinitialisee' => 'Double authentification réinitialisée',
+        self::REMISE_A_NEUF => 'Application remise à neuf',
         'administration.journal_verifie' => 'Journal vérifié',
         'mobile.version_publiee' => 'Version de l’application publiée',
         'mobile.version_retiree' => 'Version de l’application retirée',
@@ -157,6 +163,18 @@ class AuditLog extends Model
     public function utilisateur(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /**
+     * Seulement ce qui suit la dernière remise à neuf : partout où le journal
+     * nourrit Donalde ou les écrans du propriétaire. Le journal lui-même garde tout.
+     *
+     * @param  Builder<AuditLog>  $query
+     */
+    #[Scope]
+    protected function depuisRemiseANeuf(Builder $query): void
+    {
+        $query->where('id', '>', (int) static::query()->where('action', self::REMISE_A_NEUF)->max('id'));
     }
 
     protected static function booted(): void

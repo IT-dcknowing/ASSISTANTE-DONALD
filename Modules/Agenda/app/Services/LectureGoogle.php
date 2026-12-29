@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Modules\Agenda\Models\Evenement;
 use Modules\Core\Enums\Pole;
+use Modules\Core\Models\Setting;
 use Throwable;
 
 /**
@@ -23,6 +24,9 @@ class LectureGoogle
 {
     /** Heure de la première panne d'une série, effacée dès qu'une lecture aboutit. */
     public const PANNE = 'agenda.google.panne';
+
+    /** Réglage : heure de la dernière remise à neuf de l'application. */
+    public const NEUVE_DEPUIS = 'agenda.google.neuve_depuis';
 
     private const JOURS = 45;
 
@@ -140,6 +144,10 @@ class LectureGoogle
             return $evenement !== null && $evenement->deleteQuietly() ? 'retires' : null;
         }
 
+        if ($evenement === null && $this->vientDesEssais($element)) {
+            return null;
+        }
+
         $valeurs = $this->valeurs($element);
         if ($valeurs === null || ($evenement === null && ! $this->estAuProprietaire($element))) {
             return null;
@@ -183,6 +191,19 @@ class LectureGoogle
         return $compte === 1 && is_string($id) && ctype_digit($id)
             ? Evenement::query()->whereKey((int) $id)->whereNull('google_event_id')->first()
             : null;
+    }
+
+    /**
+     * Écrit par Donalde dans Google avant la dernière remise à neuf : il ne revient pas.
+     *
+     * @param  array<string, mixed>  $element
+     */
+    private function vientDesEssais(array $element): bool
+    {
+        $depuis = Setting::lire(self::NEUVE_DEPUIS);
+
+        return is_int($depuis) && isset($element['extendedProperties']['private']['donald'])
+            && Carbon::parse((string) ($element['created'] ?? 'now'))->timestamp <= $depuis;
     }
 
     /**

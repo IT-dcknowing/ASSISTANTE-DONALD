@@ -44,7 +44,7 @@ class EnvoisController extends Controller
             'envois' => $envois,
             'aValider' => Envoi::query()->where('statut', StatutEnvoi::AValider->value)->count(),
             'configuree' => $expedition->estConfiguree(),
-            'activite' => AuditLog::query()->where('acteur', 'donalde')->latest('id')->limit(30)->get(),
+            'activite' => AuditLog::query()->depuisRemiseANeuf()->where('acteur', 'donalde')->latest('id')->limit(30)->get(),
         ]);
     }
 

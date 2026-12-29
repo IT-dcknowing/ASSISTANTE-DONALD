@@ -195,6 +195,8 @@ class AgentsSimultanes implements MoteurAgent
 
     public function refuserOutil(string $session, string $evenement, string $motif): void {}
 
+    public function oublier(string $session, array $fichiers): void {}
+
     public function interrompre(string $session): void {}
 
     public function fichiersProduits(string $session): array

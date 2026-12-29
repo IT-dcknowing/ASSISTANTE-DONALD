@@ -350,6 +350,8 @@ class MoteurFactice implements MoteurAgent
         $this->refus[] = compact('evenement', 'motif');
     }
 
+    public function oublier(string $session, array $fichiers): void {}
+
     public function interrompre(string $session): void
     {
         $this->interrompues[] = $session;

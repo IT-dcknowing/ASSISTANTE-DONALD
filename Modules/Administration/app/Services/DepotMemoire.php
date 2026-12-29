@@ -2,6 +2,7 @@
 
 namespace Modules\Administration\Services;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -103,15 +104,49 @@ class DepotMemoire
             $q->where('source', 'like', "%{$source}%");
         }
 
-        if ($requete) {
-            $q->where(function ($sub) use ($requete): void {
-                $sub->where('identifiant', 'like', "%{$requete}%")
-                    ->orWhere('source', 'like', "%{$requete}%")
-                    ->orWhere('titre', 'like', "%{$requete}%")
-                    ->orWhere('contenu', 'like', "%{$requete}%");
-            });
+        $limite = max(1, min($limite, 25));
+        if (! $requete) {
+            return $q->latest('updated_at')->limit($limite)->get();
         }
 
-        return $q->latest('updated_at')->limit(max(1, min($limite, 25)))->get();
+        $trouvees = (clone $q)->where(fn (Builder $sub) => $this->contient($sub, $requete))->latest('updated_at')->limit($limite)->get();
+
+        return $trouvees->isNotEmpty() ? $trouvees : $this->parMots($q, $requete)->take($limite)->values();
+    }
+
+    /**
+     * Rien ne contient la demande telle quelle : les entrées qui citent le plus de ses mots, le titre d'abord.
+     *
+     * @param  Builder<MemoireEntree>  $q
+     * @return Collection<int, MemoireEntree>
+     */
+    private function parMots(Builder $q, string $requete): Collection
+    {
+        $mots = collect(preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($requete)) ?: [])
+            ->filter(fn (string $mot): bool => mb_strlen($mot) > 3)
+            ->map(fn (string $mot): string => mb_strlen($mot) > 4 ? rtrim($mot, 'sx') : $mot)
+            ->unique()->take(8)->values();
+        if ($mots->count() < 2) {
+            return $mots->isEmpty() ? collect() : $q->where(fn (Builder $sub) => $this->contient($sub, $mots[0]))->latest('updated_at')->limit(25)->get();
+        }
+
+        return $q->where(fn (Builder $sub) => $mots->each(fn (string $mot) => $sub->orWhere(fn (Builder $un) => $this->contient($un, $mot))))
+            ->latest('updated_at')->limit(200)->get()
+            ->sortByDesc(function (MemoireEntree $e) use ($mots): int {
+                $titre = Str::lower(Str::ascii("{$e->titre} {$e->source}"));
+                $contenu = Str::lower(Str::ascii($e->contenu));
+
+                return $mots->sum(fn (string $mot): int => (str_contains($contenu, Str::ascii($mot)) ? 2 : 0) + (str_contains($titre, Str::ascii($mot)) ? 3 : 0));
+            });
+    }
+
+    /**
+     * @param  Builder<MemoireEntree>  $q
+     */
+    private function contient(Builder $q, string $texte): void
+    {
+        foreach (['identifiant', 'source', 'titre', 'contenu'] as $colonne) {
+            $q->orWhere($colonne, 'like', "%{$texte}%");
+        }
     }
 }

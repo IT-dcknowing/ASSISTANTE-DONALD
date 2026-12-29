@@ -27,6 +27,8 @@ class AnalyseProactive
         $entrees = MemoireEntree::query()
             ->with('categorie')
             ->where('actif', true)
+            // La mémoire de base dit des règles, pas des urgences.
+            ->whereNull('cle_base')
             ->orderByDesc('updated_at')
             ->limit(25)
             ->get();
