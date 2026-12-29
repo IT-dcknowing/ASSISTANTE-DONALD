@@ -2,11 +2,15 @@
 
 namespace Modules\Taches\Outils;
 
-use Modules\Core\Contracts\OutilDonalde;
-use Modules\Core\Models\AuditLog;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Modules\Core\Support\OutilControle;
 use Modules\Taches\Models\Tache;
 
-class SupprimerTache implements OutilDonalde
+/**
+ * @extends OutilControle<Tache>
+ */
+class SupprimerTache extends OutilControle
 {
     public function nom(): string
     {
@@ -15,28 +19,41 @@ class SupprimerTache implements OutilDonalde
 
     public function description(): string
     {
-        return "Supprime définitivement une tâche (identifiant obtenu via lister_taches) quand l'utilisateur le demande. Pour une tâche simplement terminée ou abandonnée, préfère mettre_a_jour_tache.";
+        return 'Supprime une ou plusieurs tâches (identifiants obtenus via lister_taches). Appelle dès que la suppression est demandée : l’outil agit aussitôt si l’ordre désigne clairement la tâche, sinon il renvoie ce qu’il faut faire confirmer. Une tâche supprimée par erreur se récupère avec restaurer_tache. Pour une tâche simplement terminée ou abandonnée, préfère mettre_a_jour_tache.';
     }
 
-    public function schema(): array
+    protected function noms(): array
     {
-        return [
-            'type' => 'object',
-            'properties' => ['id' => ['type' => 'integer']],
-            'required' => ['id'],
-        ];
+        return ['tâche', 'tâches'];
     }
 
-    public function executer(array $parametres): array
+    protected function requete(): Builder
     {
-        $tache = Tache::query()->find($parametres['id']);
-        if (! $tache) {
-            return ['ok' => false, 'erreur' => 'Tâche introuvable.'];
-        }
+        return Tache::query();
+    }
 
-        AuditLog::noter('tache.supprimee', $tache, ['titre' => $tache->titre], 'donalde');
-        $tache->delete();
+    protected function titre(Model $element): string
+    {
+        return $element->titre;
+    }
 
-        return ['ok' => true, 'resume' => "Tâche « {$tache->titre} » supprimée."];
+    protected function reperes(Model $element): string
+    {
+        return "{$element->titre} {$element->interlocuteur}";
+    }
+
+    protected function decrire(Model $element): string
+    {
+        return parent::decrire($element).($element->echeance_at ? ' ('.$element->echeance_at->translatedFormat('j F').')' : '');
+    }
+
+    protected function journal(): string
+    {
+        return 'tache.supprimee';
+    }
+
+    protected function agir(Model $element): void
+    {
+        $element->delete();
     }
 }

@@ -59,8 +59,10 @@ class PaiementRecurrent extends Model
 
     /**
      * Enregistre le paiement de l'échéance et avance à la suivante.
+     *
+     * @param  bool  $valide  Faux quand Donalde l'enregistre : le mouvement reste à valider
      */
-    public function marquerPaye(): ?Mouvement
+    public function marquerPaye(bool $valide = true): ?Mouvement
     {
         $mouvement = null;
         if ($this->compte_id) {
@@ -71,6 +73,7 @@ class PaiementRecurrent extends Model
                 'montant' => $this->montant,
                 'poste' => $this->poste,
                 'tiers' => $this->libelle,
+                'valide' => $valide,
             ]);
         }
 

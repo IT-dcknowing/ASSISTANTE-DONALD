@@ -8,6 +8,7 @@ use Modules\Core\Enums\Role;
 use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
 use Modules\Core\Support\Veilles;
+use Modules\Messages\Outils\AnnulerEnvoi;
 use Modules\Messages\Outils\EnvoyerApresValidation;
 use Modules\Messages\Outils\ListerEnvois;
 use Modules\Messages\Outils\PreparerEnvoi;
@@ -40,6 +41,6 @@ class MessagesServiceProvider extends ModuleServiceProvider
         $outils = $this->app->make(Outils::class);
         $outils->enregistrer(PreparerEnvoi::class);
         $outils->enregistrer(EnvoyerApresValidation::class);
-        $outils->enregistrer(ListerEnvois::class);
+        $outils->enregistrer(ListerEnvois::class, AnnulerEnvoi::class);
     }
 }

@@ -6,7 +6,10 @@ use Illuminate\Console\Scheduling\Schedule;
 use Modules\Core\Http\Controllers\ReglagesController;
 use Modules\Core\Models\Setting;
 use Modules\Core\Support\Navigation;
+use Modules\Core\Support\Outils;
 use Modules\Rituels\Console\LancerRituel;
+use Modules\Rituels\Outils\LireRapports;
+use Modules\Rituels\Outils\SupprimerRapport;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class RituelsServiceProvider extends ModuleServiceProvider
@@ -31,6 +34,7 @@ class RituelsServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         $this->app->make(Navigation::class)->ajouter('rapports', 'Rapports & rappels', 'rituels.index', 'rapports', 18, groupe: 'pilotage');
+        $this->app->make(Outils::class)->enregistrer(LireRapports::class, SupprimerRapport::class);
     }
 
     /**

@@ -100,4 +100,14 @@ class ContexteOutils
 
         return new OrdreProprietaire($this->ordre);
     }
+
+    /**
+     * Ordre écrit par la personne qui parle à Donalde, quel que soit son rôle, ou
+     * null hors d'une discussion. Sert aux actions que cette personne peut déjà
+     * faire elle-même à l'écran.
+     */
+    public function ordreDeLAuteur(): ?OrdreProprietaire
+    {
+        return $this->messageUtilisateurId === null || ! $this->auteur?->actif ? null : new OrdreProprietaire($this->ordre);
+    }
 }

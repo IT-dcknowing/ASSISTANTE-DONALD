@@ -68,14 +68,14 @@ class Tresorerie
      *
      * @return array{0: Mouvement, 1: Mouvement}
      */
-    public function transfert(Compte $source, Compte $destination, int $montant, Carbon $date, ?string $note = null): array
+    public function transfert(Compte $source, Compte $destination, int $montant, Carbon $date, ?string $note = null, bool $valide = true): array
     {
         if ($source->is($destination) || $montant <= 0) {
             throw new InvalidArgumentException('Transfert invalide.');
         }
 
         $reference = (string) Str::uuid();
-        $commun = ['date' => $date->toDateString(), 'montant' => $montant, 'nature' => Nature::FinancementInterne, 'transfert' => $reference, 'note' => $note];
+        $commun = ['date' => $date->toDateString(), 'montant' => $montant, 'nature' => Nature::FinancementInterne, 'transfert' => $reference, 'note' => $note, 'valide' => $valide];
 
         return DB::transaction(fn (): array => [
             Mouvement::query()->create($commun + ['compte_id' => $source->id, 'sens' => Sens::Decaissement, 'tiers' => $destination->libelle]),

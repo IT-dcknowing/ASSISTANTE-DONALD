@@ -2,11 +2,15 @@
 
 namespace Modules\Agenda\Outils;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Modules\Agenda\Models\Evenement;
-use Modules\Core\Contracts\OutilDonalde;
-use Modules\Core\Models\AuditLog;
+use Modules\Core\Support\OutilControle;
 
-class SupprimerEvenement implements OutilDonalde
+/**
+ * @extends OutilControle<Evenement>
+ */
+class SupprimerEvenement extends OutilControle
 {
     public function nom(): string
     {
@@ -15,28 +19,57 @@ class SupprimerEvenement implements OutilDonalde
 
     public function description(): string
     {
-        return "Supprime (annule) un rendez-vous de l'agenda (identifiant obtenu via lister_agenda) quand l'utilisateur le demande.";
+        return 'Supprime (annule) un ou plusieurs rendez-vous de l’agenda (identifiants obtenus via lister_agenda). Appelle dès que la suppression est demandée : l’outil agit aussitôt si l’ordre désigne clairement le rendez-vous, sinon il renvoie ce qu’il faut faire confirmer.';
     }
 
-    public function schema(): array
+    protected function noms(): array
     {
-        return [
-            'type' => 'object',
-            'properties' => ['id' => ['type' => 'integer']],
-            'required' => ['id'],
-        ];
+        return ['rendez-vous', 'rdv', 'événement', 'créneau', 'réunion', 'agenda'];
     }
 
-    public function executer(array $parametres): array
+    protected function requete(): Builder
     {
-        $evenement = Evenement::query()->find($parametres['id']);
-        if (! $evenement) {
-            return ['ok' => false, 'erreur' => 'Rendez-vous introuvable.'];
-        }
+        return Evenement::query();
+    }
 
-        AuditLog::noter('evenement.supprime', $evenement, ['titre' => $evenement->titre], 'donalde');
-        $evenement->delete();
+    /**
+     * Un rendez-vous passé ne gêne pas la désignation de celui qui vient.
+     */
+    protected function candidatsParmi(): Builder
+    {
+        return $this->requete()->where('debut_at', '>=', today());
+    }
 
-        return ['ok' => true, 'resume' => "Rendez-vous « {$evenement->titre} » supprimé."];
+    protected function titre(Model $element): string
+    {
+        return $element->titre;
+    }
+
+    protected function reperes(Model $element): string
+    {
+        $debut = $element->debut_at;
+        $jour = match (true) {
+            $debut->isToday() => ' aujourd’hui',
+            $debut->isTomorrow() => ' demain',
+            default => '',
+        };
+
+        return "{$element->titre} {$element->lieu} ".$debut->translatedFormat('l j F').$jour
+            .($element->toute_journee ? '' : ' '.$debut->format('G\h').((int) $debut->format('i') === 0 ? ' '.$debut->format('H\h').' '.$debut->format('G\h00').' heures '.$debut->format('G') : $debut->format('i').' '.$debut->format('H\hi')));
+    }
+
+    protected function decrire(Model $element): string
+    {
+        return "rendez-vous « {$element->titre} » du ".$element->debut_at->translatedFormat($element->toute_journee ? 'l j F' : 'l j F à H\hi');
+    }
+
+    protected function journal(): string
+    {
+        return 'evenement.supprime';
+    }
+
+    protected function agir(Model $element): void
+    {
+        $element->delete();
     }
 }

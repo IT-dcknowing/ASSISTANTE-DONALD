@@ -34,6 +34,7 @@ class MettreAJourTache implements OutilDonalde
                 'interlocuteur' => ['type' => 'string'],
                 'statut' => ['type' => 'string', 'enum' => array_column(StatutTache::cases(), 'value')],
                 'reporter_a' => ['type' => 'string', 'description' => 'Nouvelle échéance ISO 8601'],
+                'sans_echeance' => ['type' => 'boolean', 'description' => 'Vrai pour retirer l’échéance'],
                 'priorite' => ['type' => 'integer', 'enum' => [1, 2, 3, 4]],
             ],
             'required' => ['id'],
@@ -51,6 +52,9 @@ class MettreAJourTache implements OutilDonalde
         if (isset($parametres['pole'])) {
             $tache->pole = Pole::from($parametres['pole']);
         }
+        if ($parametres['sans_echeance'] ?? false) {
+            $tache->echeance_at = null;
+        }
         $tache->save();
 
         if (isset($parametres['reporter_a'])) {
@@ -58,7 +62,7 @@ class MettreAJourTache implements OutilDonalde
         }
         if (isset($parametres['statut'])) {
             $statut = StatutTache::from($parametres['statut']);
-            $statut === StatutTache::Faite ? $tache->marquerFaite() : $tache->update(['statut' => $statut]);
+            $statut === StatutTache::Faite ? $tache->marquerFaite() : $tache->update(['statut' => $statut, 'terminee_at' => null]);
         }
         if (isset($parametres['priorite'])) {
             $tache->update(['priorite' => Priorite::from((int) $parametres['priorite'])]);

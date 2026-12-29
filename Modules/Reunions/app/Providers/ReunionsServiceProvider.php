@@ -11,7 +11,9 @@ use Modules\Reunions\Console\FinaliserReunions;
 use Modules\Reunions\Contracts\RedacteurRapport;
 use Modules\Reunions\Enums\StatutReunion;
 use Modules\Reunions\Models\Reunion;
+use Modules\Reunions\Outils\GererReunion;
 use Modules\Reunions\Outils\LireReunions;
+use Modules\Reunions\Outils\SupprimerReunion;
 use Modules\Reunions\Services\RapportReunion;
 use Modules\Reunions\Services\RedacteurClaude;
 use Modules\Reunions\Veille\ReunionsASuivre;
@@ -54,7 +56,7 @@ class ReunionsServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         $this->app->make(Navigation::class)->ajouter('reunions', 'Réunions', 'reunions.index', 'micro', 17, groupe: 'pilotage');
-        $this->app->make(Outils::class)->enregistrer(LireReunions::class);
+        $this->app->make(Outils::class)->enregistrer(LireReunions::class, GererReunion::class, SupprimerReunion::class);
 
         $this->app->make(Veilles::class)->ajouter('reunions', 'Réunions', ReunionsASuivre::class, 35, externe: true);
 
