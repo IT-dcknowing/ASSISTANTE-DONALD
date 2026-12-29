@@ -42,6 +42,12 @@ class Setting extends Model
     public static function ecrire(string $cle, mixed $valeur): void
     {
         static::query()->updateOrCreate(['cle' => $cle], ['valeur' => $valeur]);
+        self::oublierCache();
+    }
+
+    /** Après un changement fait sans passer par ecrire(). */
+    public static function oublierCache(): void
+    {
         Cache::forget('donalde.reglages');
     }
 }

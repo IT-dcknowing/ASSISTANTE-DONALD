@@ -4,6 +4,7 @@ namespace Modules\Administration\Outils;
 
 use Illuminate\Support\Str;
 use Modules\Administration\Models\MemoireCategorie;
+use Modules\Administration\Models\MemoireEntree;
 use Modules\Administration\Services\DepotMemoire;
 use Modules\Core\Contracts\OutilDonalde;
 
@@ -16,6 +17,9 @@ class ConsulterMemoire implements OutilDonalde
     /** Caractères renvoyés par entrée ; au-delà, l'entrée n'a pas été lue en entier. */
     public const EXTRAIT = 3500;
 
+    /** Jointe aux entrées de la mémoire de base : elles disent des attentes, pas des faits du jour. */
+    private const ORIGINE = 'Extrait du cahier des charges de Donalde, adressé au propriétaire (« tu », c’est lui). Il dit ses règles et ce qu’il attend, pas ce qui est déjà en place ni une donnée du jour. Ce qu’il a dit depuis passe avant.';
+
     public function __construct(private DepotMemoire $depot) {}
 
     public function nom(): string
@@ -25,7 +29,7 @@ class ConsulterMemoire implements OutilDonalde
 
     public function description(): string
     {
-        return 'Recherche dans la base de mémoire injectée (WhatsApp par compte, fiches clients, église, sorties, etc.). Utilise cet outil dès que l’utilisateur évoque un client, un compte WhatsApp, une conversation passée ou une information personnalisée enregistrée en mémoire.';
+        return 'Recherche dans la base de mémoire injectée (WhatsApp par compte, fiches clients, église, sorties, etc.) et la mémoire de base du propriétaire (plan et habitudes, règles du cabinet, finances, classement des documents). Utilise cet outil dès que l’utilisateur évoque un client, un compte WhatsApp, une conversation passée une règle du cabinet, une habitude ou une information personnalisée enregistrée en mémoire. Cherche avec un ou deux mots clés.';
     }
 
     public function schema(): array
@@ -55,6 +59,7 @@ class ConsulterMemoire implements OutilDonalde
                 'ok' => true,
                 'resume' => 'Aucune entrée trouvée en mémoire pour cette recherche.',
                 'categories_disponibles' => $categories,
+                'titres_disponibles' => MemoireEntree::query()->where('actif', true)->latest('updated_at')->limit(80)->pluck('titre')->all(),
                 'resultats' => [],
             ];
         }
@@ -62,14 +67,14 @@ class ConsulterMemoire implements OutilDonalde
         return [
             'ok' => true,
             'resume' => $entrees->count().' entrée(s) trouvée(s) en mémoire.',
-            'resultats' => $entrees->map(fn ($e): array => [
+            'resultats' => $entrees->map(fn (MemoireEntree $e): array => [
                 'id' => $e->id,
                 'identifiant' => $e->identifiant,
                 'categorie' => $e->categorie?->nom,
                 'source' => $e->source ?? 'Générale',
                 'titre' => $e->titre,
                 'contenu' => Str::limit($e->contenu, self::EXTRAIT),
-            ])->all(),
+            ] + ($e->estDeBase() ? ['origine' => self::ORIGINE] : []))->all(),
         ];
     }
 }

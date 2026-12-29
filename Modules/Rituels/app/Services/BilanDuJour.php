@@ -146,7 +146,7 @@ class BilanDuJour
      */
     private function reportees(Carbon $jour): Collection
     {
-        $ids = AuditLog::query()->whereIn('action', ['tache.reportee', 'tache.modifiee'])
+        $ids = AuditLog::query()->depuisRemiseANeuf()->whereIn('action', ['tache.reportee', 'tache.modifiee'])
             ->whereBetween('created_at', $this->periode($jour))->get()
             ->filter(fn (AuditLog $a): bool => $a->action === 'tache.reportee' || filled($a->details['reporter_a'] ?? null))
             ->pluck('cible_id')->unique();
@@ -159,7 +159,7 @@ class BilanDuJour
      */
     private function missionsTraitees(Carbon $jour): Collection
     {
-        $ids = AuditLog::query()->where('action', 'mission.echeance_traitee')->whereBetween('created_at', $this->periode($jour))->pluck('cible_id')->unique();
+        $ids = AuditLog::query()->depuisRemiseANeuf()->where('action', 'mission.echeance_traitee')->whereBetween('created_at', $this->periode($jour))->pluck('cible_id')->unique();
 
         return Mission::query()->with('tiers:id,raison_sociale,sigle')->whereKey($ids->all())->get();
     }
@@ -176,7 +176,7 @@ class BilanDuJour
 
     private function gestes(Carbon $jour): ?string
     {
-        $entrees = AuditLog::query()->whereIn('action', array_keys(self::GESTES))->whereBetween('created_at', $this->periode($jour))->get(['id', 'action', 'acteur']);
+        $entrees = AuditLog::query()->depuisRemiseANeuf()->whereIn('action', array_keys(self::GESTES))->whereBetween('created_at', $this->periode($jour))->get(['id', 'action', 'acteur']);
         if ($entrees->isEmpty()) {
             return null;
         }

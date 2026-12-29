@@ -43,7 +43,7 @@ class BilanAgenda implements OutilDonalde
 
         $evenements = Evenement::query()->entre($du, $au)->get();
         [$passes, $aVenir] = $evenements->partition(fn (Evenement $e): bool => $e->finEffective()->isPast());
-        $actions = AuditLog::query()->where('acteur', 'donalde')->whereIn('action', array_keys(self::ACTIONS))
+        $actions = AuditLog::query()->depuisRemiseANeuf()->where('acteur', 'donalde')->whereIn('action', array_keys(self::ACTIONS))
             ->whereBetween('created_at', [$du, $au])->latest('id')->limit(100)->get();
 
         return [

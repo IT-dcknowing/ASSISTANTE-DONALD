@@ -50,6 +50,7 @@
                                 <span class="badge b-noir font-mono">{{ $entree->identifiant }}</span>
                                 @if($entree->source)<span class="badge b-or">{{ $entree->source }}</span>@endif
                                 <span class="badge {{ $entree->actif ? 'b-ok' : 'b-neutre' }}">{{ $entree->actif ? 'Active pour Donalde' : 'En pause' }}</span>
+                                @if($entree->estDeBase())<span class="badge b-neutre">{{ $entree->estCorrigee() ? 'Mémoire de base, corrigée par vous' : 'Mémoire de base' }}</span>@endif
                             </div>
                             <h3 class="text-base font-bold m-0 mt-1">{{ $entree->titre }}</h3>
                         </div>
