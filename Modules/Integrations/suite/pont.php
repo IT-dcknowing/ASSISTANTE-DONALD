@@ -81,6 +81,7 @@ try {
     require "{$dossier}/vendor/autoload.php";
     require_once __DIR__.'/acces/Refus.php';
     require_once __DIR__.'/acces/Acces.php';
+    require_once __DIR__.'/acces/PointagesDuSocle.php';
     require_once __DIR__.'/acces/AccesRh.php';
     require_once __DIR__."/acces/{$application['classe']}.php";
 
@@ -100,7 +101,7 @@ try {
 $ecrit = ! $listeComptes && $methode !== 'GET';
 try {
     /** @var Acces $acces */
-    $acces = new ('Donalde\\Suite\\'.$application['classe'])($application, (array) ($demande['droits'] ?? []), (int) ($demande['entreprise'] ?? 0));
+    $acces = new ('Donalde\\Suite\\'.$application['classe'])($application, (array) ($demande['droits'] ?? []), (int) ($demande['entreprise'] ?? 0), (bool) ($demande['vue_ensemble'] ?? false));
 
     DB::beginTransaction();
     try {

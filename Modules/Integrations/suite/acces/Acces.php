@@ -28,8 +28,9 @@ abstract class Acces
     /**
      * @param  array<string, mixed>  $application  Entrée du catalogue
      * @param  list<string>  $droits
+     * @param  bool  $vueEnsemble  Compter et nommer toutes les entreprises de l'application, sans rien y ouvrir
      */
-    public function __construct(protected array $application, protected array $droits, protected int $entrepriseParDefaut = 0) {}
+    public function __construct(protected array $application, protected array $droits, protected int $entrepriseParDefaut = 0, protected bool $vueEnsemble = false) {}
 
     /**
      * Comptes proposés au moment de relier.
@@ -88,6 +89,7 @@ abstract class Acces
             'company' => $id ? $this->libelleEntreprise($id) : null,
             'companies' => $this->visibles()->count(),
             'all_companies' => $perimetre === null,
+            'app_companies' => $this->vueEnsemble ? $this->requeteEntreprises()->count() : null,
             'droits' => array_values($this->droits),
         ];
     }
@@ -111,6 +113,30 @@ abstract class Acces
     }
 
     /**
+     * Pour compter et suivre les abonnements seulement : toute l'application quand le
+     * propriétaire a la vue d'ensemble. Factures, clients et actions restent sur {@see visibles()}.
+     */
+    protected function suivies(): Builder
+    {
+        return $this->vueEnsemble ? $this->requeteEntreprises() : $this->visibles();
+    }
+
+    /**
+     * Comptes dont le nom, ou celui de leur entreprise, contient tous les mots.
+     *
+     * @param  list<string>  $colonnes
+     * @param  list<string>  $mots
+     */
+    protected function chercherComptes(Builder $requete, array $colonnes, string $cleEntreprise, array $mots): Builder
+    {
+        // « DC KNOWING » doit trouver « DC-KNOWING ».
+        $texte = implode(' ', preg_split('/[\s\-_.,]+/u', implode(' ', $mots), -1, PREG_SPLIT_NO_EMPTY) ?: []);
+        $entreprises = $this->rechercher($this->requeteEntreprises(), [$this->nomEntreprise()], $texte)->limit(200)->pluck($this->requeteEntreprises()->getModel()->getQualifiedKeyName());
+
+        return $requete->where(fn (Builder $r) => $r->where(fn (Builder $compte) => $this->rechercher($compte, $colonnes, $texte))->orWhereIn($cleEntreprise, $entreprises));
+    }
+
+    /**
      * L'entreprise demandée, par numéro ou par nom ; sinon celle du propriétaire.
      *
      * @param  array<string, mixed>  $donnees
@@ -121,7 +147,7 @@ abstract class Acces
         if (filled($donnees['company_id'] ?? null)) {
             $id = filter_var($donnees['company_id'], FILTER_VALIDATE_INT) ?: 0;
             if (! $this->visibles()->where($cle, $id)->exists()) {
-                throw new Refus('Entreprise introuvable, ou hors de ce que voit le compte relié.', 404);
+                throw new Refus('Entreprise introuvable, ou hors de ce que voit le compte relié.'.$this->rappelVueEnsemble(), 404);
             }
 
             return $id;
@@ -136,7 +162,7 @@ abstract class Acces
             }
 
             throw new Refus($trouvees->isEmpty()
-                ? 'Aucune entreprise de ce nom.'
+                ? 'Aucune entreprise de ce nom parmi celles du compte relié.'.$this->rappelVueEnsemble()
                 : 'Plusieurs entreprises correspondent, précise company_id : '.$trouvees->map(fn ($e): string => $e->{$this->nomEntreprise()}.' ('.$e->getKey().')')->implode(', ').'.');
         }
 
@@ -146,6 +172,11 @@ abstract class Acces
         }
 
         return $id;
+    }
+
+    private function rappelVueEnsemble(): string
+    {
+        return $this->vueEnsemble && $this->perimetre() !== null ? ' Les autres entreprises se comptent et se suivent (overview, companies, subscriptions), mais leur activité ne s’ouvre pas.' : '';
     }
 
     protected function libelleEntreprise(int $id): ?string
@@ -219,6 +250,9 @@ abstract class Acces
      */
     protected function appeler(array $action, string $methode, array $parametres, mixed ...$suite): Response
     {
+        if (! method_exists($action[0], $action[1])) {
+            throw new Refus("La version de {$this->application['titre']} installée ici ne fait pas ce calcul.", 404);
+        }
         $requete = Request::create('/', $methode, array_filter($parametres, fn (mixed $v): bool => $v !== null), server: ['HTTP_ACCEPT' => 'application/json', 'REMOTE_ADDR' => '127.0.0.1']);
         $requete->setLaravelSession(session()->driver());
         $requete->setUserResolver(fn () => $this->compte);

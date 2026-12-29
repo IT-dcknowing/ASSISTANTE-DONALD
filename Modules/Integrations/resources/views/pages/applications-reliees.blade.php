@@ -1,6 +1,6 @@
 @php
     $ouverte = request('section');
-    $ouverte = is_string($ouverte) && (isset($sections[$ouverte]) || $ouverte === 'taxflow') ? $ouverte : 'taskflow';
+    $ouverte = is_string($ouverte) && isset($sections[$ouverte]) ? $ouverte : 'taskflow';
     $relies = collect($sections)->filter(fn ($s) => $s['liaison']['etat'] === 'relie')->count();
 @endphp
 <x-core::layouts.app titre="Applications reliées">
@@ -11,7 +11,6 @@
             @foreach($sections as $cle => $s)
                 <button type="button" class="seg" :class="section === '{{ $cle }}' && 'actif'" @click="section = '{{ $cle }}'">{{ $s['titre'] }}</button>
             @endforeach
-            <button type="button" class="seg" :class="section === 'taxflow' && 'actif'" @click="section = 'taxflow'">Tax Flow</button>
         </nav>
 
         @foreach($sections as $cle => $s)
@@ -48,6 +47,12 @@
                                 <div><dt class="aide inline">Il voit : </dt><dd class="inline m-0">{{ $controle['actifs'] }} employés actifs, {{ $controle['ouvertes'] }} tâches ouvertes</dd></div>
                             @else
                                 <div><dt class="aide inline">Il voit : </dt><dd class="inline m-0">{{ $controle['toutes'] ? 'toutes les entreprises ('.$controle['entreprises'].')' : $controle['entreprises'].' '.($controle['entreprises'] > 1 ? 'entreprises' : 'entreprise') }}</dd></div>
+                                @if($controle['application'] !== null)
+                                    <div><dt class="aide inline">Vue d’ensemble, en lecture seule : </dt><dd class="inline m-0">{{ $controle['application'] }} entreprises dans toute l’application</dd></div>
+                                @endif
+                                @if($controle['pointages'] !== null)
+                                    <div><dt class="aide inline">Pointages : </dt><dd class="inline m-0">{{ $controle['dernier_pointage'] === null ? 'aucun ici pour cette entreprise' : 'dernier le '.\Illuminate\Support\Carbon::parse($controle['dernier_pointage'])->translatedFormat('d M Y').', '.$controle['pointages'].' sur 30 jours' }}</dd></div>
+                                @endif
                                 <div><dt class="aide inline">Entreprise prise par défaut : </dt><dd class="inline m-0">{{ $controle['entreprise'] ?? 'aucune, Donalde demande laquelle' }}</dd></div>
                             @endif
                         </dl>
@@ -132,18 +137,5 @@
                 </section>
             </div>
         @endforeach
-
-        <section class="carte p-6 flex flex-col gap-4 max-w-3xl" x-show="section === 'taxflow'" @if($ouverte !== 'taxflow') x-cloak @endif>
-            <div class="flex items-start gap-3">
-                <span class="avatar-carre"><x-core::icone nom="applications" /></span>
-                <div class="min-w-0 flex-1 flex flex-wrap items-center gap-2">
-                    <h2 class="text-lg">Tax Flow</h2>
-                    @include('integrations::partials.badge-liaison', ['etat' => 'a_faire'])
-                </div>
-            </div>
-            <p class="text-sm m-0">Rien n’a été fait : son dossier et son code n’ont pas encore été situés. Cette commande montre toutes les applications visibles sur le serveur, avec leur dossier :</p>
-            <pre class="text-xs rounded-xl border border-trait p-3 overflow-x-auto m-0">php artisan donalde:relier</pre>
-            <p class="aide m-0">Une fois le dossier connu, son code doit être lu avant de décider ce que Donalde peut y faire.</p>
-        </section>
     </div>
 </x-core::layouts.app>

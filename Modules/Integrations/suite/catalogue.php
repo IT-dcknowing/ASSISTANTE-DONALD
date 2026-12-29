@@ -11,6 +11,7 @@
 
 $entreprise = 'company_id, ou company (son nom) ; sans précision : l’entreprise du propriétaire';
 $rh = [
+    ['GET', 'attendance', 'lire', 'pointages', 'Pointages de la semaine qui contient date (AAAA-MM-JJ) : présences, retards, absences, heures d’arrivée et de départ'],
     ['GET', 'overview', 'lire', 'ensemble', 'Vue d’ensemble : nombre d’entreprises, abonnements, employés actifs, demandes de congé en attente'],
     ['GET', 'companies', 'lire', 'entreprises', 'Entreprises : q, page'],
     ['GET', 'companies/{id}', 'lire', 'entreprise', 'Une entreprise : responsable, employés, abonnement'],
@@ -34,10 +35,10 @@ return [
         'reperes' => ['app/Modules/Admin/Modeles/Entreprise.php', 'app/Modules/Admin/Modeles/Vente.php', 'app/Modules/Authentification/Modeles/Utilisateur.php'],
         'entreprise' => $entreprise,
         'routes' => [
-            ['GET', 'overview', 'lire', 'ensemble', 'Vue d’ensemble : nombre d’entreprises, abonnements par offre et par état, échéances, paiements à vérifier'],
-            ['GET', 'companies', 'lire', 'entreprises', 'Entreprises : q, page'],
+            ['GET', 'overview', 'lire', 'ensemble', 'Toute l’application : nombre d’entreprises, abonnements par offre et par état, échéances, paiements à vérifier, factures et total facturé du mois'],
+            ['GET', 'companies', 'lire', 'entreprises', 'Entreprises de toute l’application : q, page'],
             ['GET', 'companies/{id}', 'lire', 'entreprise', 'Une entreprise : offre, échéance, points de vente, utilisateurs'],
-            ['GET', 'subscriptions', 'lire', 'abonnements', 'Abonnements : state = expired, soon (30 jours), active ou to_pay'],
+            ['GET', 'subscriptions', 'lire', 'abonnements', 'Abonnements de toute l’application : state = expired, soon (30 jours), active ou to_pay'],
             ['GET', 'stats', 'lire', 'chiffres', 'Tableau de bord d’une entreprise : year, month (1 à 12) ; ventes, achats, TVA, trésorerie, impayés, stock'],
             ['GET', 'reports', 'lire', 'rapport', 'Rapport : report = analyse-activite, factures-vente, factures-achat ou resultat-par-site ; year, month'],
             ['GET', 'invoices', 'lire', 'factures', 'Factures de vente : q (numéro ou client), state = unpaid, from, to (AAAA-MM-JJ), page'],
@@ -53,12 +54,13 @@ return [
             ['DELETE', 'drafts/{id}', 'supprimer', 'supprimerBrouillon', 'Supprimer un brouillon'],
         ],
         'resume' => [
-            'lire' => ['Le nombre d’entreprises, les offres, les échéances et les paiements à vérifier', 'Le tableau de bord et les rapports d’une entreprise : ventes, achats, TVA, trésorerie, impayés, stock', 'Les factures, les clients et les brouillons'],
+            'lire' => ['Pour toute l’application : le nombre d’entreprises et leur nom, les offres, les échéances, les paiements à vérifier, le total facturé du mois', 'Pour les entreprises du compte relié seulement : le tableau de bord, les rapports, les factures, les clients et les brouillons'],
             'ecrire' => ['Créer ou modifier un client', 'Préparer une facture en brouillon'],
             'supprimer' => ['Un brouillon', 'Un client sans aucune vente'],
         ],
         'jamais' => [
             'Transformer un brouillon en facture, ni envoyer une facture à la DGI (FNE) : une facture normalisée ne se reprend pas. Cela se fait dans SelFlow.',
+            'Ouvrir les ventes ou les clients d’une entreprise que le compte relié ne gère pas.',
             'Activer, bloquer ou encaisser un abonnement.',
             'Toucher à la liaison CGA, aux clés, aux mots de passe et aux droits des utilisateurs.',
         ],
@@ -118,13 +120,13 @@ return [
         'titre' => 'RH Flow',
         'commande' => 'rhflow',
         'env' => 'RHFLOW',
-        'role' => 'Employés, contrats et congés',
+        'role' => 'Employés, contrats, congés et pointages',
         'classe' => 'Rhflow',
         'reperes' => ['Modules/Employees/Models/Employee.php', 'Modules/Leaves/Models/Leave.php', 'app/Models/PaiePeriode.php'],
         'entreprise' => $entreprise,
         'routes' => $rh,
         'resume' => [
-            'lire' => ['Les entreprises, les employés actifs et les contrats qui se terminent', 'Les demandes de congé et les personnes absentes', 'Le tableau de bord : effectif et masse salariale totale de l’entreprise'],
+            'lire' => ['Les entreprises, les employés actifs et les contrats qui se terminent', 'Les demandes de congé et les personnes absentes', 'Les pointages tenus dans RH Flow', 'Le tableau de bord : effectif et masse salariale totale de l’entreprise'],
             'ecrire' => ['Accorder ou refuser un congé en attente'],
             'supprimer' => [],
         ],
@@ -136,6 +138,7 @@ return [
         'ressources' => [
             'Chiffres : les calculs que RH Flow fait déjà pour le Hub (DashboardApiController).',
             'Employés, contrats, congés : ses modèles Employee, Contract et Leave.',
+            'Pointages : sa table des pointeuses, avec les règles de son écran Rapports (heure limite du lieu de travail, permissions accordées).',
             'Décision sur un congé : le même code que son écran Congés (LeavesController). Comme à l’écran, un congé accordé peut ajouter l’allocation congé à la paie du mois.',
         ],
     ],
@@ -147,10 +150,9 @@ return [
         'env' => 'GPFLOW',
         'role' => 'Pointages et présences',
         'classe' => 'Gpflow',
-        'reperes' => ['Modules/Employees/Models/Employee.php', 'Modules/Time/Models/Pointeuse.php', 'app/Services/WeeklyAttendanceReportService.php'],
+        'reperes' => ['Modules/Employees/Models/Employee.php', 'Modules/Time/Models/Pointeuse.php'],
         'entreprise' => $entreprise,
         'routes' => [
-            ['GET', 'attendance', 'lire', 'pointages', 'Pointages de la semaine qui contient date (AAAA-MM-JJ) : présences, retards, absences, heures d’arrivée et de départ'],
             ['GET', 'offsite', 'lire', 'horsSite', 'Pointages faits hors site : state = pending, approved ou refused'],
             ['GET', 'offsite/{id}', 'lire', 'unHorsSite', 'Un pointage hors site'],
             ['PUT', 'offsite/{id}', 'ecrire', 'deciderHorsSite', 'Valider ou refuser un pointage hors site en attente : decision = approve ou refuse, comment (obligatoire pour un refus)'],
@@ -167,7 +169,7 @@ return [
             'Toucher aux abonnements, aux mots de passe et aux droits des utilisateurs.',
         ],
         'ressources' => [
-            'Pointages : le service qui fabrique déjà le rapport hebdomadaire de GP Flow (WeeklyAttendanceReportService). L’écran Équipe et le rapport du vendredi les reprennent.',
+            'Pointages : le service qui fabrique déjà le rapport hebdomadaire de GP Flow (WeeklyAttendanceReportService) ; si la version installée ne l’a pas, les règles de son écran Rapports. L’écran Équipe et le rapport du vendredi les reprennent.',
             'Pointages hors site : PointageHorsSiteService, qui prévient l’employé de la décision.',
             'Employés, contrats, congés : ses modèles Employee, Contract et Leave ; décision sur un congé par le code de son écran Congés (LeavesController).',
         ],

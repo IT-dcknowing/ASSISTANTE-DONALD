@@ -2,60 +2,15 @@
 
 namespace Donalde\Suite;
 
-use App\Models\Company;
 use App\Services\PointageHorsSiteService;
-use App\Services\WeeklyAttendanceReportService;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Time\Models\PointageHorsSite;
 use RuntimeException;
 
-/** GP Flow : les pointages, en plus de la partie commune. Aucune position GPS ne sort. */
+/** GP Flow : les pointages hors site, en plus de la partie commune. Aucune position GPS ne sort. */
 class Gpflow extends AccesRh
 {
     private const ETATS = ['pending' => 'en_attente', 'approved' => 'valide', 'refused' => 'refuse'];
-
-    /** Même calcul que le rapport hebdomadaire de GP Flow. */
-    public function pointages(array $donnees): array
-    {
-        $entreprise = $this->entrepriseVisee($donnees);
-        $d = $this->valider($donnees, $this->ciblage() + ['date' => ['nullable', 'date_format:Y-m-d']]);
-        $rapport = app(WeeklyAttendanceReportService::class)->buildReportData(Company::query()->findOrFail($entreprise), $d['date'] ?? today()->toDateString());
-        $aujourdhui = today()->toDateString();
-
-        return [
-            'data' => array_map(function (array $e) use ($aujourdhui): array {
-                // Le service compte absent un jour qui n'est pas encore venu, ou pas fini.
-                $jours = array_filter($e['days'], fn (array $j): bool => $j['date'] < $aujourdhui || ($j['date'] === $aujourdhui && $j['status_type'] === 'present'));
-                $nombre = fn (string $type): int => count(array_filter($jours, fn (array $j): bool => $j['status_type'] === $type));
-
-                return [
-                    'name' => $e['name'],
-                    'email' => $e['employee']->email,
-                    'present_days' => $e['present_days'],
-                    'late_days' => $e['late_days'],
-                    'late_minutes' => $e['late_minutes'],
-                    'justified_absences' => $nombre('justified_absence'),
-                    'unjustified_absences' => $nombre('unjustified_absence'),
-                    'incomplete_days' => count(array_filter($jours, fn (array $j): bool => $j['is_incomplete'] && $j['date'] < $aujourdhui)),
-                    'days' => array_values(array_map(fn (array $j): array => [
-                        'date' => $j['date'],
-                        'status' => match ($j['status_type']) {
-                            'present' => 'présent',
-                            'justified_absence' => 'absence justifiée',
-                            'unjustified_absence' => 'absent',
-                            'holiday' => 'férié',
-                            default => 'repos',
-                        },
-                        'arrival' => $j['arrival_time'] === '--:--' ? null : $j['arrival_time'],
-                        'departure' => $j['departure_time'] === '--:--' ? null : $j['departure_time'],
-                        'late_minutes' => $j['retard_minutes'],
-                    ], $jours)),
-                ];
-            }, $rapport['employees']),
-            'meta' => ['from' => $rapport['period']['start_date'], 'to' => $rapport['period']['end_date']],
-            'company' => $this->libelleEntreprise($entreprise),
-        ];
-    }
 
     public function horsSite(array $donnees): array
     {

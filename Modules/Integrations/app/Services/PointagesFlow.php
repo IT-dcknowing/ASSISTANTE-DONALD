@@ -4,7 +4,7 @@ namespace Modules\Integrations\Services;
 
 /**
  * Pointages de la semaine (arrivées, retards, absences), en lecture seule. GP-FLOW
- * fait foi ; l'application se change par INTEGRATIONS_POINTAGES (gpflow | rhflow).
+ * fait foi, sinon RH-FLOW s'il est le seul relié ; se fixe par INTEGRATIONS_POINTAGES (gpflow | rhflow).
  */
 class PointagesFlow
 {
@@ -12,7 +12,12 @@ class PointagesFlow
 
     public function application(): string
     {
-        return (string) config('integrations.equipe.pointages', 'gpflow');
+        $choisie = config('integrations.equipe.pointages');
+        if (is_string($choisie) && $choisie !== '') {
+            return $choisie;
+        }
+
+        return ! $this->flow->estConfiguree('gpflow') && $this->flow->estConfiguree('rhflow') ? 'rhflow' : 'gpflow';
     }
 
     public function estConfigure(): bool

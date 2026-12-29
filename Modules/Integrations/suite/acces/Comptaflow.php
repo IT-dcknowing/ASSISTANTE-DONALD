@@ -29,7 +29,7 @@ class Comptaflow extends Acces
 {
     public function comptes(array $mots): array
     {
-        $trouves = $mots === [] ? collect() : $this->rechercher(User::query()->with('company'), ['name', 'last_name', 'email_adresse'], implode(' ', $mots))->limit(20)->get();
+        $trouves = $mots === [] ? collect() : $this->chercherComptes(User::query()->with('company'), ['name', 'last_name', 'email_adresse'], 'company_id', $mots)->limit(50)->get();
         if ($trouves->isEmpty()) {
             $trouves = User::query()->with('company')->where('role', 'super_admin')->limit(20)->get();
         }

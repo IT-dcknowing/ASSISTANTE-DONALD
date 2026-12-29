@@ -51,13 +51,19 @@ class CatalogueSuite
      */
     public static function estSonDossier(array $application, string $dossier): bool
     {
-        foreach (['artisan', 'vendor/autoload.php', 'bootstrap/app.php', ...$application['reperes']] as $fichier) {
-            if (! @is_file("{$dossier}/{$fichier}")) {
-                return false;
-            }
-        }
+        return self::fichiersManquants($application, $dossier) === [];
+    }
 
-        return true;
+    /**
+     * @param  array<string, mixed>  $application
+     * @return list<string>
+     */
+    public static function fichiersManquants(array $application, string $dossier): array
+    {
+        return array_values(array_filter(
+            ['artisan', 'vendor/autoload.php', 'bootstrap/app.php', ...$application['reperes']],
+            fn (string $fichier): bool => ! @is_file("{$dossier}/{$fichier}"),
+        ));
     }
 
     /**
