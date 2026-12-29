@@ -308,6 +308,30 @@
     .volet.volet-fichier { width: 50%; max-width: 1000px; }
     @media (min-width: 1024px) { .volet.volet-fichier { position: static; padding: 0; box-shadow: none; } }
     @media (max-width: 1023px) { .volet.volet-fichier { width: 100%; max-width: none; } }
+    /* Mémoire : ce que Donalde sait, et la gestion des documents */
+    .onglets-memoire { display: flex; gap: 4px; margin-bottom: 22px; border-bottom: 1px solid #E0E0E0; overflow-x: auto; scrollbar-width: none; }
+    .onglets-memoire a { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 14px; font: 700 14.5px var(--font-sans); color: #525252; text-decoration: none; white-space: nowrap; border-bottom: 3px solid transparent; }
+    .onglets-memoire a:hover { color: #000000; } .onglets-memoire a.actif { color: #000000; border-bottom-color: #FFD700; }
+    .memoire { container-type: inline-size; }
+    .memoire-rayons { display: flex; gap: 8px; margin-bottom: 14px; overflow-x: auto; scrollbar-width: none; }
+    .rayon { flex: none; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid #E0E0E0; background: #FFFFFF; font: 600 14px/1.3 var(--font-sans); color: #000000; text-decoration: none; text-align: left; cursor: pointer; white-space: nowrap; }
+    .rayon b { font: 500 12px var(--font-mono); color: #525252; } .rayon:hover { background: #FEF9E7; } .rayon.actif { background: #000000; color: #FFFFFF; border-color: #000000; } .rayon.actif b { color: #FFD700; }
+    .rayon-nouveau { color: #525252; border-style: dashed; }
+    @media (min-width: 1024px) {
+        html:not(.lecteur-ouvert) .memoire { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 28px; align-items: start; }
+        html:not(.lecteur-ouvert) .memoire-rayons { position: sticky; top: 88px; flex-direction: column; gap: 2px; margin: 0; max-height: calc(100vh - 110px); overflow-y: auto; }
+        html:not(.lecteur-ouvert) .rayon { border-color: transparent; background: transparent; white-space: normal; padding: 8px 12px; } html:not(.lecteur-ouvert) .rayon > span { flex: 1; min-width: 0; }
+        html:not(.lecteur-ouvert) .rayon:hover { background: #FEF9E7; } html:not(.lecteur-ouvert) .rayon.actif { background: #000000; }
+    }
+    .recherche { position: relative; flex: 1 1 220px; min-width: 0; } .recherche .ic { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #525252; pointer-events: none; } .recherche .saisie { padding-left: 42px; }
+    .entree + .entree { border-top: 1px solid #EDEDED; }
+    .entree-tete { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 16px; text-align: left; cursor: pointer; } .entree-tete:hover { background: #FFFDF3; } .entree-tete:focus-visible { box-shadow: inset 0 0 0 2px #000000; }
+    .entree-titre { display: block; font: 700 15px/1.35 var(--font-sans); } .entree-extrait { display: block; margin-top: 2px; font-size: 13.5px; color: #525252; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .entree-chevron { flex: none; color: #525252; transition: transform .2s; } .entree-chevron.ouvert { transform: rotate(180deg); }
+    .entree-corps { padding: 2px 16px 18px; }
+    .boite { margin: auto; width: min(560px, calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; padding: 24px; border: 1px solid #E0E0E0; border-radius: 24px; box-shadow: 0 12px 28px rgba(0,0,0,.18); color: #000000; }
+    .boite::backdrop { background: rgba(0,0,0,.5); }
+
     /* Document ouvert à droite, sur les autres pages */
     .lecteur { position: fixed; z-index: 60; top: 0; right: 0; bottom: 0; width: min(760px, 52vw); display: flex; flex-direction: column; background: #FFFFFF; border-left: 1px solid #E0E0E0; box-shadow: 0 12px 28px rgba(0,0,0,.18); padding-top: env(safe-area-inset-top); }
     @media (max-width: 1023px) { .lecteur { width: 100%; border-left: 0; padding-bottom: env(safe-area-inset-bottom); } .lecteur-ouvert { overflow: hidden; } }

@@ -38,9 +38,11 @@ Route::middleware(['reserve-admin', 'confirmation:30'])
 
         Route::get('/memoire', [MemoireController::class, 'index'])->name('memoire.index');
         Route::post('/memoire', [MemoireController::class, 'storeCategorie'])->name('memoire.categories.store');
+        Route::post('/memoire/charger-base', [MemoireController::class, 'chargerBase'])->middleware('throttle:6,1')->name('memoire.charger-base');
         Route::get('/memoire/{categorie}', [MemoireController::class, 'show'])->name('memoire.show');
         Route::delete('/memoire/{categorie}', [MemoireController::class, 'destroyCategorie'])->name('memoire.categories.destroy');
         Route::post('/memoire/{categorie}/entrees', [MemoireController::class, 'storeEntree'])->name('memoire.entrees.store');
+        Route::get('/memoire/{categorie}/entrees/{entree}', [MemoireController::class, 'entree'])->name('memoire.entrees.show');
         Route::put('/memoire/{categorie}/entrees/{entree}', [MemoireController::class, 'updateEntree'])->name('memoire.entrees.update');
         Route::get('/memoire/{categorie}/entrees/{entree}/telecharger', [MemoireController::class, 'telechargerEntree'])->name('memoire.entrees.telecharger');
         Route::delete('/memoire/{categorie}/entrees/{entree}', [MemoireController::class, 'destroyEntree'])->name('memoire.entrees.destroy');
@@ -71,9 +73,11 @@ Route::middleware(['auth', 'can:gerer-memoire'])
     ->prefix('memoire')->name('memoire.')->group(function () {
         Route::get('/', [MemoireController::class, 'index'])->name('index');
         Route::post('/', [MemoireController::class, 'storeCategorie'])->name('categories.store');
+        Route::post('/charger-base', [MemoireController::class, 'chargerBase'])->middleware('throttle:6,1')->name('charger-base');
         Route::get('/{categorie}', [MemoireController::class, 'show'])->name('show');
         Route::delete('/{categorie}', [MemoireController::class, 'destroyCategorie'])->name('categories.destroy');
         Route::post('/{categorie}/entrees', [MemoireController::class, 'storeEntree'])->name('entrees.store');
+        Route::get('/{categorie}/entrees/{entree}', [MemoireController::class, 'entree'])->name('entrees.show');
         Route::put('/{categorie}/entrees/{entree}', [MemoireController::class, 'updateEntree'])->name('entrees.update');
         Route::get('/{categorie}/entrees/{entree}/telecharger', [MemoireController::class, 'telechargerEntree'])->name('entrees.telecharger');
         Route::delete('/{categorie}/entrees/{entree}', [MemoireController::class, 'destroyEntree'])->name('entrees.destroy');

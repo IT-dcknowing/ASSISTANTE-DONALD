@@ -4,6 +4,7 @@ namespace Modules\Administration\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 
 /**
  * @property ?string $cle_base
@@ -27,6 +28,14 @@ class MemoireEntree extends Model
     public function categorie(): BelongsTo
     {
         return $this->belongsTo(MemoireCategorie::class, 'categorie_id');
+    }
+
+    /**
+     * Début du texte, sur une ligne, pour la liste.
+     */
+    public function extrait(): string
+    {
+        return Str::limit((string) preg_replace('/\s+/u', ' ', mb_substr($this->contenu, 0, 400)), 150);
     }
 
     /**

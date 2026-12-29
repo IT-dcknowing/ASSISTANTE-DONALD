@@ -8,6 +8,7 @@ use DOMNode;
 use DOMXPath;
 use Modules\Assistant\Support\ArchiveXml;
 use Modules\Assistant\Support\TypeFichier;
+use WeakMap;
 
 /**
  * Diapositives d'une présentation PowerPoint, dessinées à leur place : textes,
@@ -45,12 +46,15 @@ class ApercuPresentation
     /** @var list<DOMElement> Zones réservées du modèle, de la plus proche à la plus générale */
     private array $modele = [];
 
-    private ?DOMXPath $maitre = null;
+    private ?DOMDocument $maitre = null;
 
-    /** @var array<int, DOMXPath> */
-    private array $chemins = [];
+    /** @var WeakMap<DOMDocument, DOMXPath> */
+    private WeakMap $chemins;
 
-    public function __construct(private ArchiveXml $archive) {}
+    public function __construct(private ArchiveXml $archive)
+    {
+        $this->chemins = new WeakMap;
+    }
 
     /**
      * @return ?string null quand la présentation ne se lit pas ainsi
@@ -92,7 +96,7 @@ class ApercuPresentation
         $partieMaitre = $this->reliee($liensDisposition, 'slideMaster');
         $maitre = $partieMaitre ? $this->archive->xml($partieMaitre) : null;
         $liensMaitre = $partieMaitre ? $this->archive->relations($partieMaitre) : [];
-        $this->maitre = $maitre ? $this->chemin($maitre) : null;
+        $this->maitre = $maitre;
         $this->lireTheme($maitre, $this->reliee($liensMaitre, 'theme'));
 
         $couches = array_values(array_filter([
@@ -308,7 +312,7 @@ class ApercuPresentation
             in_array($type, ['title', 'ctrTitle'], true) => 'titleStyle',
             $type !== '' && ! in_array($type, ['dt', 'ftr', 'sldNum'], true) => 'bodyStyle',
             default => 'otherStyle',
-        }, $this->maitre->document);
+        }, $this->maitre);
         $niveaux = array_values(array_filter($niveaux));
 
         $html = '';
@@ -634,17 +638,15 @@ class ApercuPresentation
 
     private function chemin(DOMDocument $document): DOMXPath
     {
-        $cle = spl_object_id($document);
-        if (! isset($this->chemins[$cle]) || $this->chemins[$cle]->document !== $document) {
+        if (! isset($this->chemins[$document])) {
             $chemin = new DOMXPath($document);
             foreach (self::ESPACES as $prefixe => $adresse) {
                 $chemin->registerNamespace($prefixe, $adresse);
             }
-            // Quelques documents suffisent : diapositive, disposition, modèle, thème.
-            $this->chemins = array_slice($this->chemins, -8, preserve_keys: true) + [$cle => $chemin];
+            $this->chemins[$document] = $chemin;
         }
 
-        return $this->chemins[$cle];
+        return $this->chemins[$document];
     }
 
     /** Longueur du fichier (EMU) en part de la largeur affichée. */
