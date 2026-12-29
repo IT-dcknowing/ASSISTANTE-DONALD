@@ -64,11 +64,12 @@ class Courriel extends Model
         'boite_mail_id', 'dossier', 'uid', 'message_id', 'expediteur_nom', 'expediteur_email', 'destinataires',
         'sujet', 'recu_le', 'extrait', 'corps', 'resume', 'explication', 'documents', 'documents_lus', 'pieces_jointes',
         'repondre_a', 'automatique', 'categorie', 'categorie_corrigee', 'urgence', 'attendu', 'action', 'echeance_le', 'signal',
-        'signal_extrait', 'suspect', 'suivi', 'analyse_le', 'analyse_essais', 'repondu_le', 'traite_le',
+        'signal_extrait', 'suspect', 'suivi', 'analyse_le', 'analyse_essais', 'repondu_le', 'traite_le', 'ancien',
     ];
 
     protected $attributes = [
         'automatique' => false,
+        'ancien' => false,
         'categorie_corrigee' => false,
         'suspect' => false,
         'suivi' => 'aucun',
@@ -87,6 +88,7 @@ class Courriel extends Model
             'documents_lus' => 'integer',
             'pieces_jointes' => 'array',
             'automatique' => 'boolean',
+            'ancien' => 'boolean',
             'categorie' => CategorieCourriel::class,
             'categorie_corrigee' => 'boolean',
             'urgence' => UrgenceCourriel::class,
@@ -226,6 +228,19 @@ class Courriel extends Model
     public function recuEnClair(): string
     {
         return (string) $this->recu_le?->translatedFormat('l j F Y à H\hi');
+    }
+
+    /**
+     * « Aujourd’hui », « Hier » ou « Lundi 28 décembre » : titre du groupe dans la liste.
+     */
+    public function jourEnClair(): string
+    {
+        return match (true) {
+            $this->recu_le === null => 'Sans date',
+            $this->recu_le->isToday() => 'Aujourd’hui',
+            $this->recu_le->isYesterday() => 'Hier',
+            default => ucfirst($this->recu_le->translatedFormat($this->recu_le->isCurrentYear() ? 'l j F' : 'l j F Y')),
+        };
     }
 
     public function echeanceEnClair(): ?string

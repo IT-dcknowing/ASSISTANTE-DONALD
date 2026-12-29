@@ -1,125 +1,186 @@
+@php
+    use Modules\Courriels\Enums\CategorieCourriel;
+    use Modules\Courriels\Services\Classement;
+
+    $garder = array_filter(\Illuminate\Support\Arr::except($filtres, ['categorie', 'a_traiter', 'tous', 'expediteur']), fn ($v) => $v !== null && $v !== 'mois');
+    $vers = fn (array $plus = []): string => route('courriels.index', [...$garder, ...$plus]);
+    $principal = ! $aTraiter && $categorie === null && $filtres['tous'] === null && $filtres['expediteur'] === null && $filtres['q'] === null;
+    $rubriques = [
+        ['libelle' => 'À traiter', 'icone' => 'eclair', 'nombre' => $nombreATraiter, 'lien' => $vers(['a_traiter' => 1]), 'actif' => $aTraiter, 'fort' => $nombreATraiter > 0],
+        ['libelle' => 'Écrits par des personnes', 'icone' => 'contacts', 'nombre' => $nombrePrincipal, 'lien' => $vers(), 'actif' => $principal],
+        ['libelle' => 'Tous les messages', 'icone' => 'mail', 'nombre' => $nombreTotal, 'lien' => $vers(['tous' => 1]), 'actif' => $filtres['tous'] !== null || $filtres['q'] !== null && $categorie === null && ! $aTraiter],
+    ];
+    $dossiers = collect(CategorieCourriel::cases())->filter(fn ($c) => $parCategorie->has($c->value) || $categorie === $c)->map(fn ($c) => [
+        'libelle' => $c->libelle(), 'nombre' => $parCategorie->get($c->value, 0), 'lien' => $vers(['categorie' => $c->value]), 'actif' => $categorie === $c, 'cle' => $c,
+    ]);
+    $periodes = ['jour' => "Aujourd'hui", 'semaine' => '7 derniers jours', 'mois' => '30 derniers jours'] + $mois + ['toutes' => 'Tout ce qui est gardé', 'dates' => 'Dates précises…'];
+    $titreListe = match (true) {
+        $expediteur !== null => $expediteur->expediteur(),
+        $aTraiter => 'À traiter',
+        $categorie !== null => $categorie->libelle(),
+        $filtres['q'] !== null => 'Résultats pour « '.$filtres['q'].' »',
+        $filtres['tous'] !== null => 'Tous les messages',
+        default => 'Écrits par des personnes',
+    };
+    $total = $courriels->total();
+    $enCours = $reprise['commencee'] && (! $reprise['terminee'] || $reprise['a_expliquer'] > 0);
+@endphp
 <x-core::layouts.app titre="Mail">
-    <x-core::titre surtitre="Boîte mail" titre="Vos courriels" sous="Donalde lit vos boîtes mail toutes les 10 minutes, sans rien y envoyer, déplacer ni supprimer. Elle lit chaque message et ses documents, les explique, les classe, repère ce qu’on attend de vous et propose la suite.">
-        <x-slot:actions>
+    <div x-data="{ fiche: null, categorie: '', domaine: false, classer(fiche) { this.fiche = fiche; this.categorie = fiche.categorie; this.domaine = fiche.large; }, choisir(valeur) { this.categorie = valeur; if (this.fiche.domaine) this.domaine = this.fiche.robot || (valeur === 'client' && this.fiche.client_large); } }" @keydown.escape.window="fiche = null">
+
+    <div class="flex flex-wrap items-end justify-between gap-3 mb-5">
+        <div class="min-w-0">
+            <h1 class="text-3xl">Vos mails</h1>
+            <p class="aide mt-1.5">Lus toutes les 10 minutes, jamais modifiés dans votre vraie boîte.@if($derniere) Dernière lecture {{ \Illuminate\Support\Carbon::parse($derniere)->diffForHumans() }}.@endif</p>
+        </div>
+        <div class="flex gap-2">
+            @if(Route::has('bilans.index'))<a href="{{ route('bilans.index') }}" class="btn btn-blanc btn-sm"><x-core::icone nom="rapports" taille="15" /> Bilan du mois</a>@endif
             @if($configuree)
-                <form method="POST" action="{{ route('courriels.relever') }}">@csrf<button class="btn btn-or btn-sm"><x-core::icone nom="report" taille="15" /> Relever maintenant</button></form>
+                <form method="POST" action="{{ route('courriels.relever') }}">@csrf<button class="btn btn-or btn-sm"><x-core::icone nom="report" taille="15" /> Lire maintenant</button></form>
             @endif
-        </x-slot:actions>
-    </x-core::titre>
+        </div>
+    </div>
 
     @unless($configuree)
-        <div class="carte p-5 mb-6 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-start gap-3">
-                <span class="badge b-attention">À brancher</span>
-                <p class="text-sm m-0">Aucune boîte mail n’est encore reliée. Demandez au Super Admin d’ajouter vos boîtes (Mail DCK ou Mail Google) ou connectez votre Gmail dans <strong>Connexions</strong>.</p>
-            </div>
+        <div class="carte p-5 mb-5 flex flex-wrap items-center gap-3">
+            <span class="badge b-attention">Configuration pas terminée</span>
+            <p class="text-sm m-0 flex-1 min-w-[220px]">Aucune boîte n’est encore reliée. <a href="{{ route('core.mes-connexions') }}" class="font-bold text-black">Ouvrir Connexions</a></p>
         </div>
     @endunless
-
     @if($configuree && ! $moteur)
-        <p class="aide mb-4">Le cerveau Claude n’est pas branché : les courriels sont rangés, mais pas encore résumés.</p>
+        <p class="aide mb-4">Configuration pas terminée : sans la clé Claude, les mails sont rangés mais pas encore expliqués.</p>
     @endif
 
-    {{-- Sections par boîte mail (Tous + chaque boîte configurée) --}}
-    @if($boites->isNotEmpty())
-        <div class="flex flex-wrap items-center gap-2 mb-3">
-            <a href="{{ route('courriels.index', array_filter(['periode' => $periode, 'date_debut' => $dateDebut, 'date_fin' => $dateFin])) }}"
-               class="seg {{ $boiteActive === null ? 'actif' : '' }}">Toutes les boîtes</a>
+    @if($enCours)
+        <section class="carte p-4 md:p-5 mb-5" aria-label="Relecture en cours">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <p class="font-bold m-0">{{ $reprise['terminee'] ? 'J’explique vos anciens mails' : 'Je relis vos mails depuis le '.$reprise['depuis']->translatedFormat('j F') }}</p>
+                <p class="aide m-0">{{ $reprise['lus'] }} relus sur {{ $reprise['total'] }}@if($reprise['a_expliquer']) · {{ $reprise['a_expliquer'] }} à expliquer @endif</p>
+            </div>
+            <div class="barre or mt-2.5"><i style="width: {{ $reprise['total'] > 0 ? round($reprise['lus'] * 100 / $reprise['total']) : 0 }}%"></i></div>
+            @if($reprise['boites']->count() > 1)
+                <details class="mt-2"><summary class="aide cursor-pointer">Par boîte</summary>
+                    <ul class="mt-2 grid gap-1 text-sm">
+                        @foreach($reprise['boites'] as $b)
+                            <li class="flex justify-between gap-3"><span class="truncate">{{ $b['nom'] }}</span><span class="aide flex-none">{{ $b['terminee'] ? 'relue, '.$b['total'].' messages' : ($b['total'] ? $b['lus'].' sur '.$b['total'] : 'en attente') }}</span></li>
+                        @endforeach
+                    </ul>
+                </details>
+            @endif
+        </section>
+    @endif
+
+    {{-- Une seule ligne d'outils : chercher, choisir la boîte, choisir la période. --}}
+    <form method="GET" action="{{ route('courriels.index') }}" class="carte !rounded-2xl p-2 mb-5 flex flex-wrap items-center gap-2" x-data="{ dates: @js($filtres['periode'] === 'dates') }">
+        @foreach(['categorie', 'a_traiter', 'tous'] as $cle)@if($filtres[$cle] !== null)<input type="hidden" name="{{ $cle }}" value="{{ $filtres[$cle] }}">@endif @endforeach
+        <label class="relative flex-1 min-w-[200px]">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-gris"><x-core::icone nom="recherche" /></span>
+            <input type="search" name="q" value="{{ $filtres['q'] }}" class="saisie !pl-11 !border-transparent" placeholder="Nom, objet, mot du message" aria-label="Chercher dans les mails">
+        </label>
+        <select name="boite" class="saisie !w-full sm:!w-auto sm:max-w-[230px]" aria-label="Boîte" data-soumission-auto>
+            <option value="">Toutes les boîtes</option>
             @foreach($boites as $b)
-                <a href="{{ route('courriels.index', array_filter(['boite' => $b->id, 'periode' => $periode, 'date_debut' => $dateDebut, 'date_fin' => $dateFin])) }}"
-                   class="seg {{ $boiteActive === $b->id ? 'actif' : '' }}">{{ $b->libelle }}</a>
+                <option value="{{ $b->id }}" @selected($filtres['boite'] === $b->id)>{{ $b->identifiant }}{{ $b->etat()->attendLEquipeTechnique() ? ' (configuration pas terminée)' : '' }}</option>
             @endforeach
-        </div>
-    @endif
+        </select>
+        <select name="periode" class="saisie !w-full sm:!w-auto" aria-label="Période" @change="dates = $event.target.value === 'dates'; if (! dates) $el.form.requestSubmit()">
+            @foreach($periodes as $cle => $libelle)<option value="{{ $cle }}" @selected($filtres['periode'] === $cle)>{{ $libelle }}</option>@endforeach
+        </select>
+        <template x-if="dates">
+            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                <input type="date" name="date_debut" value="{{ $filtres['date_debut'] }}" class="saisie !w-auto flex-1" aria-label="Du">
+                <input type="date" name="date_fin" value="{{ $filtres['date_fin'] }}" class="saisie !w-auto flex-1" aria-label="Au">
+                <button class="btn btn-noir btn-sm">Voir</button>
+            </div>
+        </template>
+    </form>
 
-    {{-- Classement de Donalde : ce qui attend un retour, puis les catégories présentes --}}
-    <div class="flex flex-wrap items-center gap-2 mb-3">
-        <a href="{{ route('courriels.index', array_filter(['boite' => $boiteActive, 'a_traiter' => $aTraiter ? null : 1, 'periode' => $periode])) }}" class="seg {{ $aTraiter ? 'actif' : '' }}">À traiter @if($nombreATraiter)<span class="badge b-or">{{ $nombreATraiter }}</span>@endif</a>
-        @foreach(\Modules\Courriels\Enums\CategorieCourriel::cases() as $c)
-            @if($parCategorie->has($c->value) || $categorie === $c)
-                <a href="{{ route('courriels.index', array_filter(['boite' => $boiteActive, 'periode' => $periode, 'date_debut' => $dateDebut, 'date_fin' => $dateFin, 'a_traiter' => $aTraiter ? 1 : null, 'categorie' => $categorie === $c ? null : $c->value])) }}"
-                   class="seg {{ $categorie === $c ? 'actif' : '' }}">{{ $c->libelle() }} <span class="aide">{{ $parCategorie->get($c->value, 0) }}</span></a>
-            @endif
-        @endforeach
-    </div>
+    <div class="grid lg:grid-cols-[230px_minmax(0,1fr)] gap-5 items-start">
+        {{-- Rubriques : colonne sur ordinateur, liste déroulante sur téléphone. --}}
+        <nav aria-label="Rubriques" class="min-w-0">
+            <details class="carte !rounded-2xl lg:hidden">
+                <summary class="flex items-center justify-between gap-3 px-4 min-h-[48px] cursor-pointer font-bold"><span class="truncate">{{ $titreListe }} <span class="aide">{{ $total }}</span></span><span class="aide flex items-center gap-1 flex-none">Changer <x-core::icone nom="chevron" taille="16" /></span></summary>
+                <div class="p-2 pt-0">@include('courriels::partials.rubriques')</div>
+            </details>
+            <div class="hidden lg:block carte !rounded-2xl p-2 sticky top-[80px]">@include('courriels::partials.rubriques')</div>
+        </nav>
 
-    {{-- Filtres de date simples --}}
-    <div class="flex flex-wrap items-center gap-2 mb-6">
-        @foreach(['jour' => "Aujourd'hui", 'semaine' => '7 jours', 'mois' => '30 jours', 'toutes' => 'Tous'] as $cle => $libelle)
-            <a href="{{ route('courriels.index', array_filter(['boite' => $boiteActive, 'periode' => $cle])) }}"
-               class="seg {{ $dateDebut === '' && $dateFin === '' && $periode === $cle ? 'actif' : '' }}">{{ $libelle }}</a>
-        @endforeach
+        <section class="min-w-0">
+            <header class="hidden lg:flex items-baseline gap-3 mb-3 px-1">
+                <h2 class="text-xl truncate">{{ $titreListe }}</h2>
+                <span class="aide">{{ $total }} message{{ $total > 1 ? 's' : '' }}@if($categorie === CategorieCourriel::Client && $total), de {{ $nombreClients }} client{{ $nombreClients > 1 ? 's' : '' }}@endif</span>
+            </header>
 
-        <form method="GET" action="{{ route('courriels.index') }}" class="flex flex-wrap items-center gap-2">
-            @if($boiteActive !== null)
-                <input type="hidden" name="boite" value="{{ $boiteActive }}">
-            @endif
-            <input type="date" name="date_debut" value="{{ $dateDebut }}" class="saisie !w-auto !py-1.5 text-xs" aria-label="Date de début">
-            <span class="aide">→</span>
-            <input type="date" name="date_fin" value="{{ $dateFin }}" class="saisie !w-auto !py-1.5 text-xs" aria-label="Date de fin">
-            <button class="btn btn-blanc btn-sm">Filtrer</button>
-        </form>
-
-        <span class="aide ml-auto">{{ $total }} courriel(s) @unless($aTraiter)· {{ $expediteurs->count() }} expéditeur(s)@endunless @if($derniere) · dernier relevé {{ \Illuminate\Support\Carbon::parse($derniere)->diffForHumans() }}@endif</span>
-    </div>
-
-    <div class="grid gap-4">
-        @forelse($expediteurs as $email => $messages)
-            @php($premier = $messages->first())
-            <section class="carte">
-                @if($aTraiter)
-                <header class="p-5 border-b border-trait flex items-center justify-between gap-3">
-                    <h2 class="text-lg">{{ $email }}</h2>
-                    <span class="badge {{ $email === 'Échéance dépassée' ? 'b-alerte' : '' }}">{{ $messages->count() }}</span>
-                </header>
-                @else
-                <header class="p-5 border-b border-trait flex flex-wrap items-center gap-3">
-                    <span class="grid place-items-center w-10 h-10 rounded-xl bg-or border border-black font-bold">{{ mb_strtoupper(mb_substr($premier->expediteur(), 0, 1)) }}</span>
-                    <div class="flex-1 min-w-0">
-                        <h2 class="text-lg truncate">{{ $premier->expediteur() }}</h2>
-                        <p class="aide truncate">{{ $email }} · {{ $messages->count() }} message(s) · dernier {{ $premier->recu_le?->format('d/m H\hi') }}</p>
-                    </div>
-                    <form method="POST" action="{{ route('courriels.synthese') }}">
-                        @csrf
-                        <input type="hidden" name="expediteur" value="{{ $email }}">
-                        <input type="hidden" name="periode" value="{{ $periode === 'toutes' ? 'mois' : $periode }}">
-                        <button class="btn btn-blanc btn-sm"><x-core::icone nom="donalde" taille="15" /> Synthétiser</button>
-                    </form>
-                </header>
-                @endif
-
-                @if(session('synthese.expediteur') === $email)
-                    <div class="p-5 border-b border-trait bg-or-pale">
-                        <p class="micro mb-2">Synthèse de Donalde</p>
-                        <p class="text-sm whitespace-pre-line">{{ session('synthese.texte') }}</p>
-                    </div>
-                @endif
-
-                @foreach($messages as $courriel)
-                    <article class="ligne items-start">
-                        <span class="aide w-16 flex-none pt-0.5">{{ $courriel->recu_le?->format('d/m H\hi') }}</span>
-                        <div class="flex-1 min-w-0">
-                            <a href="{{ route('courriels.show', $courriel) }}" class="block truncate font-bold text-black no-underline hover:underline">{{ $courriel->sujet ?: '(sans objet)' }}</a>
-                            @if($aTraiter)<p class="aide mt-1">{{ $courriel->expediteur() }} · reçu le {{ $courriel->recuEnClair() }}@if($courriel->echeance_le) · <b>échéance : {{ $courriel->echeanceEnClair() }}</b>@endif</p>@endif
-                            <p class="text-sm mt-1 {{ $courriel->resume ? '' : 'muted' }}">{{ $courriel->apercu() }}</p>
-                            @if($courriel->analyse_le)
-                                <div class="flex flex-wrap items-center gap-1.5 mt-2">@include('courriels::partials.etiquettes')</div>
-                            @endif
-                            @if(! empty($courriel->pieces_jointes))
-                                <div class="flex flex-wrap gap-1.5 mt-2">
-                                    @foreach($courriel->pieces_jointes as $idx => $piece)
-                                        <a href="{{ route('courriels.piece', [$courriel, $idx]) }}" class="badge b-neutre no-underline hover:border-black">
-                                            📎 {{ $piece['nom'] ?? 'Pièce' }} ({{ max(1, (int) round(($piece['taille'] ?? 0) / 1024)) }} Ko)
-                                        </a>
-                                    @endforeach
-                                </div>
-                            @endif
+            @if($expediteur)
+                <div class="carte !rounded-2xl p-4 mb-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <p class="aide m-0 break-all">{{ $expediteur->expediteur_email }}</p>
+                        <div class="flex gap-2">
+                            <form method="POST" action="{{ route('courriels.synthese') }}">@csrf<input type="hidden" name="expediteur" value="{{ $expediteur->expediteur_email }}"><input type="hidden" name="periode" value="{{ array_key_exists($filtres['periode'], \Modules\Courriels\Models\Courriel::PERIODES) ? $filtres['periode'] : 'mois' }}"><button class="btn btn-blanc btn-sm"><x-core::icone nom="donalde" taille="15" /> Résumer ces échanges</button></form>
+                            <a href="{{ $vers() }}" class="btn btn-texte btn-sm">Retour à la liste</a>
                         </div>
-                    </article>
-                @endforeach
-            </section>
-        @empty
-            <div class="carte"><x-core::vide icone="mail" texte="Aucun courriel sur cette période." /></div>
-        @endforelse
+                    </div>
+                    @if(session('synthese.expediteur') === $expediteur->expediteur_email)
+                        <p class="text-sm whitespace-pre-line mt-3 p-3 rounded-xl bg-or-pale">{{ session('synthese.texte') }}</p>
+                    @endif
+                </div>
+            @endif
+
+            @if($categorie === CategorieCourriel::AConfirmer && $total)
+                <p class="aide mb-3 px-1">Ces personnes écrivent comme des clients, mais aucune fiche ne le confirme. Dites-le une fois par expéditeur, je m’en souviendrai.</p>
+            @endif
+
+            @forelse($groupes as $titre => $messages)
+                <h3 class="micro text-gris mb-2 px-1 {{ $loop->first ? '' : 'mt-5' }}">{{ $titre }}</h3>
+                <div class="carte !rounded-2xl">
+                    @foreach($messages as $courriel)
+                        @include('courriels::partials.ligne')
+                    @endforeach
+                </div>
+            @empty
+                <div class="carte !rounded-2xl"><x-core::vide icone="mail" :texte="$aTraiter ? 'Aucun mail n’attend votre retour.' : 'Aucun mail ici pour cette période.'" /></div>
+            @endforelse
+
+            @if($principal && $nombreTotal > $nombrePrincipal)
+                <p class="aide mt-4 px-1">{{ $nombreTotal - $nombrePrincipal }} message{{ $nombreTotal - $nombrePrincipal > 1 ? 's' : '' }} automatique{{ $nombreTotal - $nombrePrincipal > 1 ? 's' : '' }} ou publicitaire{{ $nombreTotal - $nombrePrincipal > 1 ? 's' : '' }} rangé{{ $nombreTotal - $nombrePrincipal > 1 ? 's' : '' }} à part. <a href="{{ $vers(['tous' => 1]) }}" class="font-bold text-black">Tout voir</a></p>
+            @endif
+            @if($courriels->hasPages())
+                <nav class="flex items-center justify-between gap-3 mt-5" aria-label="Pages">
+                    <a @if($courriels->previousPageUrl()) href="{{ $courriels->previousPageUrl() }}" @endif class="btn btn-blanc btn-sm {{ $courriels->onFirstPage() ? 'invisible' : '' }}">Plus récents</a>
+                    <span class="aide">Page {{ $courriels->currentPage() }} sur {{ $courriels->lastPage() }}</span>
+                    <a @if($courriels->nextPageUrl()) href="{{ $courriels->nextPageUrl() }}" @endif class="btn btn-blanc btn-sm {{ $courriels->hasMorePages() ? '' : 'invisible' }}">Plus anciens</a>
+                </nav>
+            @endif
+            @if($reprise['commencee'] && $reprise['depuis']?->gt(\Modules\Courriels\Services\Reprise::debutMaximal()))
+                <form method="POST" action="{{ route('courriels.remonter') }}" class="mt-5 px-1">@csrf
+                    <p class="aide m-0">Vos boîtes de réception sont relues depuis le {{ $reprise['depuis']->translatedFormat('j F') }}. <button class="font-bold text-black underline cursor-pointer">Remonter jusqu’à deux mois</button></p>
+                </form>
+            @endif
+        </section>
+    </div>
+
+    {{-- Corriger un classement --}}
+    <div x-cloak x-show="fiche" x-transition.opacity class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center sm:p-4" @click.self="fiche = null">
+        <div class="carte w-full max-w-md p-5 max-h-[90vh] overflow-y-auto max-sm:!rounded-b-none" role="dialog" aria-modal="true" aria-labelledby="titre-classer">
+            <div class="flex items-start justify-between gap-3 mb-4">
+                <div class="min-w-0"><h3 id="titre-classer" class="text-lg m-0">Où ranger cet expéditeur ?</h3><p class="aide m-0 mt-1 break-all" x-text="fiche?.adresse"></p></div>
+                <button type="button" class="btn btn-texte btn-sm btn-icone" @click="fiche = null" aria-label="Fermer"><x-core::icone nom="fermer" /></button>
+            </div>
+            <form method="POST" :action="fiche?.action">
+                @csrf<input type="hidden" name="action" value="classer"><input type="hidden" name="categorie" :value="categorie">
+                <div class="grid grid-cols-2 gap-2">
+                    @foreach(CategorieCourriel::auChoix() as $c)
+                        <button type="button" class="seg !whitespace-normal !text-center !py-2" :class="categorie === '{{ $c->value }}' && 'actif'" @click="choisir('{{ $c->value }}')">{{ $c->libelle() }}</button>
+                    @endforeach
+                </div>
+                <template x-if="fiche?.domaine">
+                    <label class="flex items-center gap-2.5 mt-4 text-sm cursor-pointer"><input type="checkbox" class="w-5 h-5 accent-black" x-model="domaine"> <span>Pour toutes les adresses <b x-text="'@' + fiche.domaine"></b></span></label>
+                </template>
+                <input type="hidden" name="domaine" :value="domaine ? 1 : 0">
+                <p class="aide mt-3">Ses messages déjà reçus et les prochains iront au même endroit. Votre vraie boîte n’est pas modifiée.</p>
+                <button class="btn btn-noir w-full mt-4" :disabled="! categorie || categorie === 'a_confirmer'">Ranger</button>
+            </form>
+        </div>
+    </div>
     </div>
 </x-core::layouts.app>

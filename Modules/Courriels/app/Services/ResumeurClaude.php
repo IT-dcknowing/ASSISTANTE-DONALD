@@ -218,7 +218,7 @@ TXT;
 
     private function consigneAnalyse(): string
     {
-        $categories = collect(CategorieCourriel::cases())->map(fn (CategorieCourriel $c): string => "- {$c->value} : {$c->definition()}")->join("\n");
+        $categories = collect(CategorieCourriel::auChoix())->map(fn (CategorieCourriel $c): string => "- {$c->value} : {$c->definition()}")->join("\n");
         $signaux = collect(SignalCourriel::cases())->map(fn (SignalCourriel $s): string => "- {$s->value} : {$s->definition()}")->join("\n");
         $poles = collect(Pole::cases())->map(fn (Pole $p): string => "{$p->value} ({$p->libelle()})")->join(', ');
 
@@ -263,7 +263,7 @@ TXT;
             'resume' => ['type' => 'string'],
             'explication' => ['type' => 'string'],
             'documents' => ['type' => 'array', 'items' => $objet(['numero' => ['type' => 'integer'], 'contenu' => ['type' => 'string']])],
-            'categorie' => ['type' => 'string', 'enum' => array_column(CategorieCourriel::cases(), 'value')],
+            'categorie' => ['type' => 'string', 'enum' => array_column(CategorieCourriel::auChoix(), 'value')],
             'urgence' => ['type' => 'string', 'enum' => array_column(UrgenceCourriel::cases(), 'value')],
             'attendu' => ['type' => 'string', 'enum' => array_column(AttenduCourriel::cases(), 'value')],
             'action' => $texteOuNul,

@@ -89,6 +89,16 @@ class BoiteMailConfig extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        // Un autre serveur numérote ses messages autrement : la relecture en arrière repart du début.
+        static::updated(function (self $boite): void {
+            if ($boite->wasChanged('serveur')) {
+                RepriseCourriels::query()->where('boite_mail_id', $boite->id)->delete();
+            }
+        });
+    }
+
     public function dossierCle(): string
     {
         return 'b'.$this->id.':'.($this->dossier ?: 'INBOX');

@@ -24,7 +24,7 @@ use Throwable;
  */
 class Decisions
 {
-    public function __construct(private Outils $outils, private Suivi $suivi) {}
+    public function __construct(private Outils $outils, private Suivi $suivi, private Classement $classement) {}
 
     /**
      * @param  array{titre?: ?string, date?: ?string, pole?: ?string, lieu?: ?string, texte?: ?string}  $ajustements
@@ -120,17 +120,15 @@ class Decisions
     }
 
     /**
-     * Correction du classement : servira aussi de repère pour les prochains
-     * messages du même expéditeur.
+     * Correction du classement : vaut aussi pour les autres messages du même
+     * expéditeur, passés et à venir.
+     *
+     * @param  ?bool  $toutLeDomaine  null : selon l'expéditeur (robot ou client : tout le domaine)
+     * @return int Nombre de messages reclassés
      */
-    public function reclasser(Courriel $courriel, CategorieCourriel $categorie): void
+    public function reclasser(Courriel $courriel, CategorieCourriel $categorie, ?bool $toutLeDomaine = null): int
     {
-        $courriel->update([
-            'categorie' => $categorie,
-            'categorie_corrigee' => true,
-            ...($categorie->estSansSuite() ? ['suivi' => SuiviCourriel::Aucun] : []),
-        ]);
-        AuditLog::noter('courriel.reclasse', $courriel, ['categorie' => $categorie->value]);
+        return $this->classement->corriger($courriel, $categorie, $toutLeDomaine);
     }
 
     /**
