@@ -90,7 +90,7 @@
                         <p class="aide p-5">Aucune tâche dans TASKFLOW cette semaine.</p>
                     @endif
 
-                    @if($configure && $enCours && $employe['actif'] && $employe['en_retard'])
+                    @if($configure && $enCours && $employe['actif'] && ! ($employe['soi'] ?? false) && $employe['en_retard'])
                         <div class="p-5">
                             <details class="mb-3"><summary class="aide cursor-pointer">Voir le message de relance</summary><p class="text-sm whitespace-pre-line mt-2 p-3 rounded-xl bg-or-pale">{{ $suivi->texteRelance($employe) }}</p></details>
                             <form method="POST" action="{{ route('integrations.equipe.relancer', $employe['id']) }}" data-confirmer="Envoyer ce message à {{ $employe['nom'] }} dans TASKFLOW ?">@csrf<button class="btn btn-or btn-sm"><x-core::icone nom="envoyer" taille="15" /> Relancer dans TASKFLOW</button></form>
