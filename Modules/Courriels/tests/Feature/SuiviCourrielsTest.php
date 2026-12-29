@@ -380,9 +380,12 @@ class SuiviCourrielsTest extends TestCase
 
     public function test_une_boite_qui_ne_se_releve_plus_est_signalee(): void
     {
-        BoiteMailConfig::query()->create(['fournisseur' => 'google', 'libelle' => 'Gmail', 'serveur' => 'imap.gmail.com', 'port' => 993, 'identifiant' => 'a@b.test', 'actif' => true, 'derniere_releve_at' => now()->subHours(8)]);
+        BoiteMailConfig::query()->create(['fournisseur' => 'google', 'libelle' => 'Gmail', 'serveur' => 'imap.gmail.com', 'port' => 993, 'identifiant' => 'a@b.test', 'oauth_refresh_token' => 'x', 'actif' => true, 'derniere_releve_at' => now()->subHours(8)])
+            ->forceFill(['created_at' => now()->subDay()])->save();
+        // Préparée, pas encore connectée : rien à signaler.
+        BoiteMailConfig::query()->create(['fournisseur' => 'dck', 'libelle' => 'c@b.test', 'serveur' => 'mail.b.test', 'port' => 993, 'identifiant' => 'c@b.test', 'actif' => false]);
 
-        $this->assertStringContainsString('Je ne lis plus la boîte « Gmail »', $this->app->make(Suivi::class)->points()->sole()->titre);
+        $this->assertStringContainsString('Je ne lis plus la boîte « a@b.test »', $this->app->make(Suivi::class)->points()->sole()->titre);
     }
 
     public function test_accepter_une_tache_a_l_ecran_la_cree_et_clot_le_courriel(): void

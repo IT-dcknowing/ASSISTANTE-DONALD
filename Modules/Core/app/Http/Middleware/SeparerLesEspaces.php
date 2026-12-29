@@ -27,6 +27,7 @@ class SeparerLesEspaces
         'integrations.connexions',
         'courriels.boites.*',
         'google.oauth.*',
+        'microsoft.oauth.*',
         'core.profil*',
         'core.securite*',
         'core.confirmation*',
@@ -35,6 +36,8 @@ class SeparerLesEspaces
         'core.connexion',
         'core.mot-de-passe.*',
         'core.hors-ligne',
+        'core.presentation',
+        'core.confidentialite',
         'login',
         'password.reset',
     ];

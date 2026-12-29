@@ -19,6 +19,17 @@ return [
     ],
 
     /*
+    | Comptes Hotmail, Outlook.com et Live : Microsoft n'accepte plus de mot de
+    | passe pour lire une boîte, il faut une application déclarée dans Microsoft
+    | Entra. Identifiants réglables dans la console (Connexions › Microsoft).
+    */
+    'microsoft' => [
+        'client_id' => env('MICROSOFT_CLIENT_ID'),
+        'client_secret' => env('MICROSOFT_CLIENT_SECRET'),
+        'acces' => 'openid email profile offline_access https://outlook.office.com/IMAP.AccessAsUser.All',
+    ],
+
+    /*
     | Relève : premier passage limité aux N derniers jours, nombre maximal de
     | messages par relève et taille maximale lue par message, documents joints
     | compris (octets) : au-delà, le dernier document est reçu en partie et

@@ -125,7 +125,7 @@ Utilisation réelle, réglage des heures et des consignes, relecture du journal 
 | Lot | Contenu |
 | --- | --- |
 | WhatsApp coexistence | Numéro WhatsApp Business relié à l'API (cahier §12), modèles de messages approuvés pour les relances hors 24h |
-| Mails | ✅ Lecture IMAP toutes les 10 min, documents joints compris, tri par échéance, explication, annonce de chaque message, rappels et propositions |
+| Mails | ✅ Comptes Google, Microsoft et à mot de passe reliés depuis Connexions ; lecture IMAP toutes les 10 min, documents joints compris, tri par échéance, explication, annonce de chaque message, rappels et propositions |
 | Pièces jointes et archives | Classement Drive (cahier §11, §13), pièces à joindre et à envoyer |
 | TaskFlow | Bulle Donalde dans TaskFlow, écriture après une semaine de lecture seule |
 | Mémoire | Base de connaissances (procédures, contacts clés, préférences) |

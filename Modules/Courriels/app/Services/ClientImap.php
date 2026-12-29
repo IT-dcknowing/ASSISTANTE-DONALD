@@ -2,16 +2,18 @@
 
 namespace Modules\Courriels\Services;
 
+use Closure;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Http;
 use Modules\Courriels\Contracts\BoiteAvecEnvoyes;
 use Modules\Courriels\Contracts\BoiteMail;
+use Modules\Courriels\Exceptions\AccesRefuse;
+use Modules\Courriels\Exceptions\ServeurInjoignable;
 use RuntimeException;
 
 /**
  * Client IMAP minimal, en TLS implicite (port 993), sans extension PHP :
- * LOGIN, SELECT, UID SEARCH, UID FETCH BODY.PEEK[] (le message reste non lu),
- * LOGOUT. Aucune commande d'écriture (STORE, COPY, EXPUNGE…) n'est émise.
+ * LOGIN ou XOAUTH2, EXAMINE, UID SEARCH, UID FETCH BODY.PEEK[] (le message reste
+ * non lu), LOGOUT. Aucune commande d'écriture (STORE, COPY, EXPUNGE…) n'est émise.
  */
 class ClientImap implements BoiteAvecEnvoyes, BoiteMail
 {
@@ -23,7 +25,7 @@ class ClientImap implements BoiteAvecEnvoyes, BoiteMail
     private int $compteur = 0;
 
     /**
-     * @param  array{serveur: ?string, port: int|string|null, identifiant: ?string, mot_de_passe: ?string, dossier: ?string, delai: int}  $config
+     * @param  array{serveur: ?string, port: int|string|null, identifiant: ?string, mot_de_passe: ?string, jeton?: (Closure(): string)|null, dossier: ?string, delai: int}  $config
      */
     public function __construct(private array $config, private int $tailleMax = 15_000_000) {}
 
@@ -31,12 +33,31 @@ class ClientImap implements BoiteAvecEnvoyes, BoiteMail
     {
         return filled($this->config['serveur'])
             && filled($this->config['identifiant'])
-            && (filled($this->config['mot_de_passe'] ?? null) || filled($this->config['oauth_refresh_token'] ?? null));
+            && (filled($this->config['mot_de_passe'] ?? null) || ($this->config['jeton'] ?? null) !== null);
     }
 
     public function dossier(): string
     {
         return (string) ($this->config['dossier'] ?: 'INBOX');
+    }
+
+    /**
+     * Vérifie que la boîte s'ouvre vraiment : connexion, identification et accès au dossier.
+     */
+    public function verifier(): void
+    {
+        if (! $this->estConfiguree()) {
+            throw new RuntimeException('Boîte mail non configurée.');
+        }
+
+        $this->ouvrir();
+
+        try {
+            $this->authentifier();
+            $this->commande('EXAMINE '.$this->chaine($this->dossier()));
+        } finally {
+            $this->fermer();
+        }
     }
 
     /**
@@ -188,22 +209,9 @@ class ClientImap implements BoiteAvecEnvoyes, BoiteMail
 
     private function authentifier(): void
     {
-        $refresh = (string) ($this->config['oauth_refresh_token'] ?? '');
-        if ($refresh !== '') {
-            $reponse = Http::asForm()->timeout(20)->post('https://oauth2.googleapis.com/token', [
-                'client_id' => config('agenda.google.client_id'),
-                'client_secret' => config('agenda.google.client_secret'),
-                'refresh_token' => $refresh,
-                'grant_type' => 'refresh_token',
-            ]);
-
-            $jeton = (string) ($reponse->json('access_token') ?? '');
-            if ($reponse->failed() || $jeton === '') {
-                throw new RuntimeException('Impossible d’actualiser le jeton OAuth Google Mail.');
-            }
-
-            $xoauth2 = base64_encode("user={$this->config['identifiant']}\x01auth=Bearer {$jeton}\x01\x01");
-            $this->commande("AUTHENTICATE XOAUTH2 {$xoauth2}");
+        $jeton = $this->config['jeton'] ?? null;
+        if ($jeton instanceof Closure) {
+            $this->commande('AUTHENTICATE XOAUTH2 '.base64_encode("user={$this->config['identifiant']}\x01auth=Bearer {$jeton()}\x01\x01"));
 
             return;
         }
@@ -213,22 +221,49 @@ class ClientImap implements BoiteAvecEnvoyes, BoiteMail
 
     private function ouvrir(): void
     {
-        $contexte = stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true, 'SNI_enabled' => true]]);
-        $adresse = 'ssl://'.$this->config['serveur'].':'.((int) ($this->config['port'] ?: 993));
         $delai = max(5, (int) $this->config['delai']);
-
-        $flux = @stream_socket_client($adresse, $code, $message, $delai, STREAM_CLIENT_CONNECT, $contexte);
-        if ($flux === false) {
-            throw new RuntimeException("Connexion IMAP impossible ({$code}) : {$message}");
-        }
-
-        stream_set_timeout($flux, $delai);
-        $this->flux = $flux;
+        $this->flux = $this->connecter((string) $this->config['serveur'], (int) ($this->config['port'] ?: 993), $delai);
+        stream_set_timeout($this->flux, $delai);
 
         $accueil = $this->lireLigne();
         if (! str_starts_with($accueil, '* OK') && ! str_starts_with($accueil, '* PREAUTH')) {
-            throw new RuntimeException('Serveur IMAP inattendu.');
+            throw new ServeurInjoignable("{$this->config['serveur']} répond, mais ce n’est pas un serveur de messagerie IMAP.");
         }
+    }
+
+    /**
+     * @return resource
+     */
+    protected function connecter(string $serveur, int $port, int $delai)
+    {
+        $contexte = stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true, 'SNI_enabled' => true]]);
+
+        // Le détail d'un certificat refusé n'est donné que dans les avertissements de PHP.
+        $avertissements = '';
+        set_error_handler(function (int $niveau, string $message) use (&$avertissements): bool {
+            $avertissements .= $message.' ';
+
+            return true;
+        });
+        try {
+            $flux = stream_socket_client("ssl://{$serveur}:{$port}", $code, $message, $delai, STREAM_CLIENT_CONNECT, $contexte);
+        } finally {
+            restore_error_handler();
+        }
+
+        if ($flux === false) {
+            $detail = mb_strtolower($avertissements.$message);
+            throw new ServeurInjoignable(match (true) {
+                str_contains($detail, 'did not match') => "{$serveur} répond, mais son certificat est au nom d’un autre serveur.",
+                str_contains($detail, 'certificate') => "{$serveur} répond, mais son certificat de sécurité n’est pas valable.",
+                str_contains($detail, 'getaddrinfo') || str_contains($detail, 'name or service') => "Le serveur {$serveur} n’existe pas.",
+                str_contains($detail, 'timed out') => "{$serveur} ne répond pas sur le port {$port}.",
+                str_contains($detail, 'refused') => "{$serveur} refuse la connexion sur le port {$port}.",
+                default => "Connexion impossible à {$serveur} sur le port {$port}.",
+            });
+        }
+
+        return $flux;
     }
 
     private function fermer(): void
@@ -295,11 +330,16 @@ class ClientImap implements BoiteAvecEnvoyes, BoiteMail
                 $ligne .= ' '.$this->lireLigne();
             }
 
+            // Autorisation refusée : le serveur explique pourquoi et attend une ligne vide avant de conclure.
+            if (str_starts_with($ligne, '+') && str_starts_with($commande, 'AUTHENTICATE ')) {
+                $this->envoyer("\r\n");
+
+                continue;
+            }
+
             if (str_starts_with($ligne, $etiquette.' ')) {
-                $statut = strtoupper(substr($ligne, strlen($etiquette) + 1, 2));
-                if ($statut !== 'OK') {
-                    $verbe = strtok($commande, ' ');
-                    throw new RuntimeException("Le serveur IMAP a refusé la commande {$verbe}.");
+                if (strtoupper(substr($ligne, strlen($etiquette) + 1, 2)) !== 'OK') {
+                    throw $this->refus((string) strtok($commande, ' '), $ligne);
                 }
 
                 return ['lignes' => $lignes, 'litteraux' => $litteraux];
@@ -307,6 +347,26 @@ class ClientImap implements BoiteAvecEnvoyes, BoiteMail
 
             $lignes[] = $ligne;
         }
+    }
+
+    /**
+     * Dit si le serveur refuse l'accès, ou s'il a seulement un problème passager.
+     */
+    private function refus(string $verbe, string $ligne): RuntimeException
+    {
+        if (stripos($ligne, 'authenticated but not connected') !== false) {
+            return new RuntimeException('Le compte est accepté, mais la lecture par IMAP est coupée dans la boîte. Dans Outlook.com : Paramètres, Courrier, Transfert et IMAP, puis autorisez IMAP.');
+        }
+
+        $passager = preg_match('/\[(UNAVAILABLE|INUSE|LIMIT|SERVERBUG|CONTACTADMIN)\]|too many|temporar|try again/i', $ligne) === 1;
+        if ($verbe === 'LOGIN' && stripos($ligne, 'application-specific password') !== false) {
+            return new AccesRefuse('Google demande un mot de passe d’application, pas le mot de passe habituel du compte.');
+        }
+        if (in_array($verbe, ['LOGIN', 'AUTHENTICATE'], true) && ! $passager) {
+            return new AccesRefuse($verbe === 'LOGIN' ? 'Adresse ou mot de passe refusé par le serveur.' : 'Le serveur a refusé l’autorisation de ce compte.');
+        }
+
+        return new RuntimeException($passager ? 'Le serveur de messagerie est momentanément occupé.' : "Le serveur IMAP a refusé la commande {$verbe}.");
     }
 
     /**

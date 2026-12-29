@@ -66,6 +66,7 @@ class LectureGoogle
             }
         }
 
+        app(PlacesAgenda::class)->identifier();
         $panne === null ? Cache::forget(self::PANNE) : Cache::add(self::PANNE, now()->timestamp, now()->addDays(30));
 
         return $bilan;

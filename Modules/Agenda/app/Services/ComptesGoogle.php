@@ -34,14 +34,16 @@ class ComptesGoogle
     {
         $rafraichissement = $this->rafraichissement($compte);
 
-        // La clé suit le jeton : un compte reconnecté n'utilise pas l'accès du précédent.
-        return Cache::remember('agenda.google.jeton.'.sha1((string) $rafraichissement), now()->addMinutes(50), function () use ($rafraichissement): string {
-            $jeton = Http::asForm()->timeout(20)->post('https://oauth2.googleapis.com/token', [
+        return Cache::remember($this->cle($compte), now()->addMinutes(50), function () use ($rafraichissement, $compte): string {
+            $reponse = Http::asForm()->timeout(20)->post('https://oauth2.googleapis.com/token', [
                 'client_id' => $this->config['client_id'],
                 'client_secret' => $this->config['client_secret'],
                 'refresh_token' => $rafraichissement,
                 'grant_type' => 'refresh_token',
-            ])->throw()->json('access_token');
+            ]);
+            // Autorisation expirée ou retirée : la page Connexions le dit et propose de reconnecter.
+            app(PlacesAgenda::class)->noterRefus($compte, $reponse->json('error') === 'invalid_grant');
+            $jeton = $reponse->throw()->json('access_token');
 
             if (! is_string($jeton)) {
                 throw new RuntimeException('Google n\'a pas renvoyé de jeton d\'accès.');
@@ -49,6 +51,19 @@ class ComptesGoogle
 
             return $jeton;
         });
+    }
+
+    public function oublier(int $compte): void
+    {
+        Cache::forget($this->cle($compte));
+    }
+
+    /**
+     * La clé suit le jeton : un compte reconnecté n'utilise pas l'accès du précédent.
+     */
+    private function cle(int $compte): string
+    {
+        return 'agenda.google.jeton.'.sha1((string) $this->rafraichissement($compte));
     }
 
     private function rafraichissement(int $compte): ?string

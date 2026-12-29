@@ -26,14 +26,21 @@ Route::middleware('guest')->group(function () {
     Route::post('/reinitialiser', [MotDePasseController::class, 'reinitialiser'])->middleware('throttle:5,10')->name('core.mot-de-passe.reinitialiser');
 });
 
+// Pages publiques demandées par Google et Microsoft pour l'application qui relie les comptes.
+Route::view('/presentation', 'core::pages.presentation')->name('core.presentation');
+Route::view('/confidentialite', 'core::pages.confidentialite')->name('core.confidentialite');
 Route::view('/hors-ligne', 'core::pages.hors-ligne')->name('core.hors-ligne');
 
 Route::middleware('auth')->group(function () {
     Route::get('/google/oauth/rediriger/{cible}', [GoogleOAuthController::class, 'rediriger'])->name('google.oauth.rediriger');
     Route::get('/google/oauth/callback', [GoogleOAuthController::class, 'callback'])->name('google.oauth.callback');
-    Route::get('/mes-connexions', [MesConnexionsController::class, 'index'])->middleware('can:lire-courriels')->name('core.mes-connexions');
-    Route::post('/mes-connexions/boite-dck/{boite}/mot-de-passe', [MesConnexionsController::class, 'sauverMotDePasseDck'])->middleware('can:lire-courriels')->name('core.mes-connexions.dck.mot-de-passe');
-    Route::post('/mes-connexions/delier/{type}/{id}', [MesConnexionsController::class, 'delier'])->middleware('can:lire-courriels')->name('core.mes-connexions.delier');
+    Route::middleware('can:lire-courriels')->prefix('mes-connexions')->name('core.mes-connexions')->group(function () {
+        Route::get('/', [MesConnexionsController::class, 'index']);
+        Route::post('/verifier', [MesConnexionsController::class, 'verifier'])->middleware('throttle:6,1')->name('.verifier');
+        // Peu d'essais : le serveur de messagerie bloquerait l'adresse de Donalde.
+        Route::post('/{boite}/mot-de-passe', [MesConnexionsController::class, 'motDePasse'])->whereNumber('boite')->middleware('throttle:6,1')->name('.mot-de-passe');
+        Route::post('/delier/{type}/{id}', [MesConnexionsController::class, 'delier'])->whereNumber('id')->name('.delier');
+    });
     Route::get('/', fn () => redirect()->route('taches.index'))->name('core.accueil');
     Route::get('/aujourd-hui', AujourdhuiController::class)->name('core.aujourdhui');
     Route::middleware('can:suivre')->prefix('a-suivre')->name('core.suivi')->group(function () {

@@ -11,6 +11,9 @@ use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
 use Modules\Core\Support\Rubriques;
 use Modules\Core\Support\Veilles;
+use Modules\Courriels\Console\ControlerConnexions;
+use Modules\Courriels\Console\EffacerBoite;
+use Modules\Courriels\Console\PreparerBoites;
 use Modules\Courriels\Console\ReleverCourriels;
 use Modules\Courriels\Contracts\BoiteMail;
 use Modules\Courriels\Contracts\Resumeur;
@@ -23,6 +26,7 @@ use Modules\Courriels\Outils\TraiterCourriel;
 use Modules\Courriels\Outils\TraiterPropositionCourriel;
 use Modules\Courriels\Services\ClientImap;
 use Modules\Courriels\Services\ResumeurClaude;
+use Modules\Courriels\Veille\ComptesAReconnecter;
 use Modules\Courriels\Veille\CourrielsASuivre;
 use Modules\Courriels\Veille\CourrielsRecus;
 use Modules\Courriels\Veille\EnvoisASuivre;
@@ -37,6 +41,9 @@ class CourrielsServiceProvider extends ModuleServiceProvider
     /** @var string[] */
     protected array $commands = [
         ReleverCourriels::class,
+        PreparerBoites::class,
+        EffacerBoite::class,
+        ControlerConnexions::class,
     ];
 
     /** @var string[] */
@@ -69,12 +76,15 @@ class CourrielsServiceProvider extends ModuleServiceProvider
         Gate::define('lire-courriels', fn (User $utilisateur): bool => $utilisateur->role === Role::Proprietaire && $utilisateur->actif);
         Gate::define('gerer-boites-mail', fn (User $utilisateur): bool => $utilisateur->role === Role::SuperAdmin && $utilisateur->actif);
 
+        Gate::define('effacer-boite-mail', fn (User $utilisateur): bool => in_array($utilisateur->role, [Role::Proprietaire, Role::SuperAdmin], true) && $utilisateur->actif);
+
         $this->app->make(Navigation::class)->ajouter('courriels', 'Mail', 'courriels.index', 'mail', 19, groupe: 'pilotage', autorisation: 'lire-courriels');
         $this->app->make(Outils::class)->enregistrer(LireCourriels::class, LireContenuCourriel::class, TraiterCourriel::class, TraiterPropositionCourriel::class);
 
         $veilles = $this->app->make(Veilles::class);
         $veilles->ajouter('courriels', 'Courriels', CourrielsASuivre::class, 20, externe: true);
         $veilles->ajouter('courriels-recus', 'Courriels reçus, pour information', CourrielsRecus::class, 22, dansRituels: true, externe: true);
+        $veilles->ajouter('connexions', 'Comptes à reconnecter', ComptesAReconnecter::class, 19);
         $veilles->ajouter('envois', 'E-mails à envoyer', EnvoisASuivre::class, 21);
 
         $this->app->make(Rubriques::class)->ajouter('courriels', ['briefing'], function (string $rituel, Carbon $jour): ?array {
@@ -114,5 +124,11 @@ class CourrielsServiceProvider extends ModuleServiceProvider
             ->withoutOverlapping()
             ->runInBackground()
             ->name('donald-courriels');
+
+        // Un Drive ne sert que de temps en temps : sans ce contrôle, un accès expiré passerait inaperçu.
+        $schedule->command(ControlerConnexions::class)
+            ->dailyAt('06:40')
+            ->withoutOverlapping()
+            ->name('donalde-connexions');
     }
 }

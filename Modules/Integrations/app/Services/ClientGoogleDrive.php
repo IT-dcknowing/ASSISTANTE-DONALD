@@ -14,7 +14,7 @@ class ClientGoogleDrive
 {
     public function obtenirJeton(DriveGoogle $drive): string
     {
-        return Cache::remember("google_drive_token_{$drive->id}", now()->addMinutes(50), function () use ($drive): string {
+        return Cache::remember($this->cle($drive), now()->addMinutes(50), function () use ($drive): string {
             $reponse = Http::asForm()->timeout(20)->post('https://oauth2.googleapis.com/token', [
                 'client_id' => $drive->client_id,
                 'client_secret' => $drive->client_secret,
@@ -22,12 +22,32 @@ class ClientGoogleDrive
                 'grant_type' => 'refresh_token',
             ]);
 
+            $refuse = $reponse->json('error') === 'invalid_grant';
+            if ($drive->acces_refuse !== $refuse) {
+                $drive->forceFill(['acces_refuse' => $refuse])->saveQuietly();
+            }
+            if ($refuse) {
+                throw new RuntimeException("Google n’accepte plus l’autorisation du Drive « {$drive->libelle} » : reconnectez ce compte depuis Connexions.");
+            }
             if ($reponse->failed() || ! $reponse->json('access_token')) {
-                throw new RuntimeException("Impossible d'actualiser le jeton Google Drive « {$drive->libelle} » : ".$reponse->body());
+                throw new RuntimeException("Google Drive « {$drive->libelle} » ne donne pas d’accès pour le moment (réponse {$reponse->status()}).");
             }
 
             return (string) $reponse->json('access_token');
         });
+    }
+
+    public function oublierJeton(DriveGoogle $drive): void
+    {
+        Cache::forget($this->cle($drive));
+    }
+
+    /**
+     * La clé suit l'autorisation : un compte reconnecté n'utilise pas l'accès du précédent.
+     */
+    private function cle(DriveGoogle $drive): string
+    {
+        return "google_drive_token_{$drive->id}_".sha1((string) $drive->refresh_token);
     }
 
     /**

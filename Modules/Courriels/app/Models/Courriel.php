@@ -19,6 +19,7 @@ use Modules\Courriels\Enums\UrgenceCourriel;
  * Message reçu dans la boîte mail du propriétaire (copie en lecture seule).
  *
  * @property int $id
+ * @property ?int $boite_mail_id
  * @property string $dossier
  * @property int $uid
  * @property ?string $message_id
@@ -196,6 +197,14 @@ class Courriel extends Model
     public function clePoint(): string
     {
         return 'courriel:'.$this->id;
+    }
+
+    /**
+     * Dossier privé où sont rangés ses documents joints.
+     */
+    public function dossierPieces(): string
+    {
+        return 'courriels-pieces/'.$this->id;
     }
 
     public function expediteur(): string

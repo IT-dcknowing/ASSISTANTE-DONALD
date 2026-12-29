@@ -26,9 +26,9 @@ class MessageMime
         [, $repondreA] = self::adresse(self::decoder($entetes['reply-to'] ?? ''));
 
         return [
-            'message_id' => isset($entetes['message-id']) ? mb_substr(trim($entetes['message-id']), 0, 255) : null,
-            'expediteur_nom' => $nom,
-            'expediteur_email' => $email,
+            'message_id' => isset($entetes['message-id']) ? mb_substr(self::versUtf8(trim($entetes['message-id']), null), 0, 255) : null,
+            'expediteur_nom' => $nom !== null ? mb_substr($nom, 0, 255) : null,
+            'expediteur_email' => mb_substr($email, 0, 255),
             'repondre_a' => $repondreA !== 'inconnu' && $repondreA !== $email ? mb_substr($repondreA, 0, 255) : null,
             'destinataires' => isset($entetes['to']) ? mb_substr(self::decoder($entetes['to']), 0, 2000) : null,
             'sujet' => isset($entetes['subject']) ? mb_substr(self::decoder($entetes['subject']), 0, 500) : null,
@@ -50,7 +50,7 @@ class MessageMime
         $destinataires = trim(self::decoder($entetes['to'] ?? '').', '.self::decoder($entetes['cc'] ?? ''), ', ');
 
         return [
-            'en_reponse_a' => $references !== '' ? mb_substr($references, 0, 10000) : null,
+            'en_reponse_a' => $references !== '' ? mb_substr(self::versUtf8($references, null), 0, 10000) : null,
             'destinataires' => $destinataires !== '' ? mb_substr($destinataires, 0, 2000) : null,
             'sujet' => isset($entetes['subject']) ? mb_substr(self::decoder($entetes['subject']), 0, 500) : null,
             'envoye_le' => self::date($entetes['date'] ?? null),
@@ -161,7 +161,7 @@ class MessageMime
 
         $decode = @iconv_mime_decode($valeur, ICONV_MIME_DECODE_CONTINUE_ON_ERROR, 'UTF-8');
 
-        return $decode !== false ? $decode : mb_decode_mimeheader($valeur);
+        return self::versUtf8($decode !== false ? $decode : mb_decode_mimeheader($valeur), null);
     }
 
     /**
@@ -189,7 +189,10 @@ class MessageMime
         }
 
         try {
-            return Carbon::parse((string) preg_replace('/\s*\([^)]*\)\s*$/', '', $valeur))->setTimezone(config('app.timezone'));
+            $date = Carbon::parse((string) preg_replace('/\s*\([^)]*\)\s*$/', '', $valeur))->setTimezone(config('app.timezone'));
+
+            // Une date fantaisiste (1970, 2099) sort des limites de la base et fausserait le classement.
+            return $date->year >= 1990 && $date->lte(now()->addDays(2)) ? $date : null;
         } catch (Throwable) {
             return null;
         }
@@ -293,7 +296,7 @@ class MessageMime
 
         if ($jeu !== '' && ! in_array($jeu, ['UTF-8', 'UTF8', 'US-ASCII'], true)) {
             try {
-                return mb_convert_encoding($texte, 'UTF-8', $jeu === 'ISO-8859-1' ? 'Windows-1252' : $jeu);
+                return mb_scrub(mb_convert_encoding($texte, 'UTF-8', $jeu === 'ISO-8859-1' ? 'Windows-1252' : $jeu), 'UTF-8');
             } catch (ValueError) {
                 // Jeu inconnu : on tente ci-dessous.
             }

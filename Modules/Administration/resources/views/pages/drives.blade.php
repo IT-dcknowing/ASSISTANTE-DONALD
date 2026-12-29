@@ -11,7 +11,7 @@
             <div>
                 <h2 class="text-lg m-0 mb-1">Connecter un Google Drive</h2>
                 <p class="aide m-0 mb-3">Choisissez votre compte Google (Cabinet ou Personnel) en un clic : aucun ID ou jeton à copier.</p>
-                <a href="{{ route('google.oauth.rediriger', 'drive') }}" class="btn btn-or w-full">
+                <a href="{{ route('google.oauth.rediriger', 'drive') }}" class="btn btn-or w-full" data-navigation="complete" data-sans-prechargement>
                     <x-core::icone nom="dossier" /> Connecter avec Google (1 clic)
                 </a>
             </div>

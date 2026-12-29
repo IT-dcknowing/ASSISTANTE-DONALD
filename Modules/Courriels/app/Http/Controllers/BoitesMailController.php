@@ -10,10 +10,12 @@ use Illuminate\View\View;
 use Modules\Core\Models\AuditLog;
 use Modules\Courriels\Models\BoiteMailConfig;
 use Modules\Courriels\Services\ClientImap;
+use Modules\Courriels\Support\Fournisseur;
 use Throwable;
 
 /**
- * Gestion des boîtes mail IMAP (jusqu'à 4 boîtes : Mail DCK et Mail Google).
+ * Gestion des boîtes mail par le super administrateur. Une boîte enregistrée sans
+ * mot de passe est seulement préparée : le propriétaire la connecte lui-même.
  */
 class BoitesMailController extends Controller
 {
@@ -32,24 +34,30 @@ class BoitesMailController extends Controller
         }
 
         $donnees = $request->validate([
-            'fournisseur' => ['required', 'in:dck,google'],
+            'fournisseur' => ['required', 'in:dck,google,microsoft'],
             'libelle' => ['required', 'string', 'max:100'],
             'serveur' => ['required', 'string', 'max:150'],
             'port' => ['required', 'integer', 'min:1', 'max:65535'],
             'identifiant' => ['required', 'email', 'max:180'],
-            'mot_de_passe' => ['required', 'string', 'max:500'],
+            'mot_de_passe' => ['nullable', 'string', 'max:500'],
             'dossier' => ['nullable', 'string', 'max:80'],
         ]);
+
+        $adresse = trim($donnees['identifiant']);
+        if (BoiteMailConfig::query()->get()->contains(fn (BoiteMailConfig $b): bool => Fournisseur::memeAdresse($b->identifiant, $adresse))) {
+            return back()->withInput($request->except('mot_de_passe'))->with('alerte', "« {$adresse} » est déjà dans la liste.");
+        }
+        $motDePasse = $donnees['fournisseur'] === Fournisseur::MICROSOFT ? null : ($donnees['mot_de_passe'] ?? null);
 
         $boite = BoiteMailConfig::query()->create([
             'fournisseur' => $donnees['fournisseur'],
             'libelle' => trim($donnees['libelle']),
             'serveur' => trim($donnees['serveur']),
             'port' => (int) $donnees['port'],
-            'identifiant' => trim($donnees['identifiant']),
-            'mot_de_passe' => $donnees['mot_de_passe'],
+            'identifiant' => $adresse,
+            'mot_de_passe' => $motDePasse,
             'dossier' => trim((string) ($donnees['dossier'] ?? '')) ?: 'INBOX',
-            'actif' => true,
+            'actif' => filled($motDePasse),
         ]);
 
         AuditLog::noter('courriels.boite_ajoutee', $boite, ['fournisseur' => $boite->fournisseur, 'identifiant' => $boite->identifiant]);
@@ -63,22 +71,12 @@ class BoitesMailController extends Controller
 
     public function basculer(BoiteMailConfig $boite): RedirectResponse
     {
+        if (! $boite->actif && ! $boite->aUnAcces()) {
+            return back()->with('alerte', "« {$boite->libelle} » n’est pas encore connectée : le propriétaire le fait depuis sa page Connexions.");
+        }
         $boite->update(['actif' => ! $boite->actif]);
 
         return back()->with('succes', $boite->actif ? "Boîte « {$boite->libelle} » activée." : "Boîte « {$boite->libelle} » mise en pause.");
-    }
-
-    public function destroy(Request $request, BoiteMailConfig $boite): RedirectResponse
-    {
-        $nom = $boite->libelle;
-        AuditLog::noter('courriels.boite_supprimee', $boite, ['identifiant' => $boite->identifiant]);
-        $boite->delete();
-
-        if ($request->input('_retour') === 'connexions') {
-            return redirect()->route('admin.connexions.index', ['section' => 'mail', 'sous' => 'boites'])->with('succes', "Boîte « {$nom} » supprimée.");
-        }
-
-        return redirect()->route('courriels.boites.index')->with('succes', "Boîte « {$nom} » supprimée.");
     }
 
     public function dossiers(Request $request): JsonResponse
@@ -98,7 +96,6 @@ class BoitesMailController extends Controller
                 'port' => (int) $donnees['port'],
                 'identifiant' => trim($donnees['identifiant']),
                 'mot_de_passe' => $donnees['mot_de_passe'],
-                'oauth_refresh_token' => null,
                 'dossier' => 'INBOX',
                 'delai' => 15,
             ];
