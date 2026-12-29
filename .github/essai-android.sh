@@ -8,15 +8,19 @@ export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules >/dev/null
 sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
 sdkmanager --install emulator platform-tools "$IMAGE" </dev/null >"$SORTIE/sdk.txt" 2>&1 || { tail -5 "$SORTIE/sdk.txt"; exit 1; }
+# avdmanager et emulator doivent chercher le téléphone simulé au même endroit.
+export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
 echo no | avdmanager create avd -n essai -k "$IMAGE" -d pixel_6 >/dev/null || exit 1
 emulator -avd essai -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >"$SORTIE/emulateur.txt" 2>&1 &
 # Chaque commande a une limite : un téléphone simulé qui se fige n'arrête pas tout.
 adb() { timeout 40 "$ANDROID_HOME/platform-tools/adb" "$@"; }
 etape() { echo "$(date +%T) $*" | tee -a "$SORTIE/etapes.txt"; }
 etape demarrage
-timeout 120 "$ANDROID_HOME/platform-tools/adb" wait-for-device
+echec() { etape "le telephone simule ne demarre pas"; tail -25 "$SORTIE/emulateur.txt"; exit 1; }
+timeout 90 "$ANDROID_HOME/platform-tools/adb" wait-for-device || echec
 for _ in $(seq 90); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
-etape "pret : $(adb shell getprop sys.boot_completed)"; adb root; sleep 3; adb wait-for-device; adb logcat -c
+[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] || echec
+etape pret; adb root; sleep 3; adb wait-for-device; adb logcat -c
 etape installation; timeout 120 "$ANDROID_HOME/platform-tools/adb" install "$APK" | tee "$SORTIE/installation.txt"
 adb shell pm grant $APP android.permission.POST_NOTIFICATIONS
 photo() { etape "$1"; adb exec-out screencap -p >"$SORTIE/$1.png"; adb shell uiautomator dump /sdcard/e.xml >/dev/null 2>&1; echo "== $1"; adb shell cat /sdcard/e.xml 2>/dev/null | grep -o ' text="[^"]\+"' | head -12; adb shell dumpsys activity activities | grep -m1 -i topResumedActivity; }

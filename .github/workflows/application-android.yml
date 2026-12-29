@@ -53,7 +53,7 @@ jobs:
           path: |
             sortie
             ${{ runner.temp }}/compilation.txt
-          retention-days: 1
+          retention-days: 14
 
   essayer:
     needs: compiler
