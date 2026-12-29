@@ -94,9 +94,15 @@ Agents (module Travaux) : ils travaillent chez Anthropic ; la file ne fait que r
 
 ## 5. Mise à jour
 
+Sauvegardez la base, puis, dans le dossier de Donalde :
+
 ```bash
-git pull && composer install --no-dev --optimize-autoloader && npm ci && npm run build && php artisan migrate --force && php artisan optimize && php artisan queue:restart
+bash scripts/mettre-a-jour.sh
 ```
+
+Le script récupère `main` (interface déjà compilée comprise), installe les bibliothèques PHP, puis lance `php artisan donalde:mise-a-jour` : ancien cache vidé, base à jour, mémoire de base chargée, nouveau cache, tâches de fond relancées. À la main, terminez toujours par `php artisan donalde:mise-a-jour`.
+
+Un cache plus ancien que le code ou que le `.env` est retiré tout seul au démarrage (`bootstrap/cache_perime.php`) : une étape oubliée ne donne plus de page en erreur 500.
 
 ## 6. Sauvegardes
 
