@@ -36,10 +36,16 @@ class Releve
      */
     public function releverTout(): int
     {
+        // Un message de 15 Mo occupe plus de 100 Mo le temps d'être découpé.
+        $limite = ini_parse_quantity((string) ini_get('memory_limit'));
+        if ($limite > 0 && $limite < 512 * 1024 * 1024) {
+            ini_set('memory_limit', '512M');
+        }
+
         /** @var list<array{0: BoiteMail, 1: ?BoiteMailConfig}> $boites */
         $boites = $this->boite->estConfiguree() ? [[$this->boite, null]] : [];
         foreach (BoiteMailConfig::query()->where('actif', true)->get() as $boiteConfig) {
-            $boites[] = [new ClientImap($boiteConfig->versConfigImap(), (int) config('courriels.releve.taille_max', 2_000_000)), $boiteConfig];
+            $boites[] = [new ClientImap($boiteConfig->versConfigImap(), (int) config('courriels.releve.taille_max', 15_000_000)), $boiteConfig];
         }
 
         $total = 0;
@@ -152,6 +158,8 @@ class Releve
             ]);
 
             $pieces = [];
+            // Le message a atteint la taille maximale : son dernier document est coupé.
+            $incomplet = strlen($message['brut']) >= (int) config('courriels.releve.taille_max', 15_000_000);
             foreach (MessageMime::piecesJointes($message['brut']) as $index => $piece) {
                 $nomFichier = preg_replace('/[^A-Za-z0-9._-]/', '_', $piece['nom']) ?: "piece_{$index}";
                 $chemin = "courriels-pieces/{$courriel->id}/{$index}_{$nomFichier}";
@@ -164,6 +172,9 @@ class Releve
                 ];
             }
             if ($pieces !== []) {
+                if ($incomplet) {
+                    $pieces[array_key_last($pieces)]['incomplet'] = true;
+                }
                 $courriel->update(['pieces_jointes' => $pieces]);
             }
 
