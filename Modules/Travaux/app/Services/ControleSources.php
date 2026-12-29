@@ -3,10 +3,10 @@
 namespace Modules\Travaux\Services;
 
 use Illuminate\Support\Str;
+use Modules\Core\Support\FaitsCites;
 use Modules\Core\Support\OrdreProprietaire;
 use Modules\Travaux\Enums\NiveauPreuve;
 use Modules\Travaux\Enums\TypeRecherche;
-use Modules\Travaux\Support\FaitsCites;
 use Modules\Travaux\Support\TrouvaillesWeb;
 
 /**

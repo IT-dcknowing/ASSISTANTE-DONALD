@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\Travaux\Support;
+namespace Modules\Core\Support;
 
 use Illuminate\Support\Str;
 
