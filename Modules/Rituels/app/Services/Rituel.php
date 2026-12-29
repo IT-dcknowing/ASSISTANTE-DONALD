@@ -14,7 +14,7 @@ use Throwable;
 
 /**
  * Assemble un rituel (briefing, relance, rapport, préparation), le range,
- * puis l'envoie par mail et notification.
+ * puis l'envoie en notification (cloche, téléphone) et, si le canal est activé, par mail.
  */
 class Rituel
 {

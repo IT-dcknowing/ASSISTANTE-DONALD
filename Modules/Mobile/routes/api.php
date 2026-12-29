@@ -1,11 +1,13 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Mobile\Http\Controllers\Api\AlertesController;
 use Modules\Mobile\Http\Controllers\Api\AppareilsController;
 use Modules\Mobile\Http\Controllers\Api\AssistantController;
 use Modules\Mobile\Http\Controllers\Api\AuthentificationController;
 use Modules\Mobile\Http\Controllers\Api\DonneesController;
 use Modules\Mobile\Http\Controllers\Api\TachesController;
+use Modules\Mobile\Http\Middleware\AuthentifierAppareilAlerte;
 
 /*
 | API de l'application mobile, version 1 (préfixe core.chemins.api, nom api.v1.*).
@@ -18,6 +20,9 @@ Route::prefix('v1')->name('v1.')->group(function () {
     });
     Route::get('/version', [AppareilsController::class, 'version'])->middleware('throttle:30,1')->name('version');
     Route::get('/voix/bienvenue', [AssistantController::class, 'bienvenue'])->middleware('throttle:30,1')->name('voix.bienvenue');
+
+    // Relève des alertes : jeton d'appareil dédié, sans accès au reste du compte.
+    Route::get('/alertes', AlertesController::class)->middleware(['throttle:30,1', AuthentifierAppareilAlerte::class])->name('alertes');
 
     Route::middleware(['jeton-mobile', 'throttle:120,1'])->group(function () {
         Route::get('/moi', [AuthentificationController::class, 'moi'])->name('moi');

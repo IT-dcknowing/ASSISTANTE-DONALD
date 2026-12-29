@@ -6,16 +6,23 @@ use Illuminate\Notifications\Notification;
 
 /**
  * Alerte ou rappel que Donald adresse de lui-même au propriétaire : cloche de
- * l'application, et son WhatsApp si le canal est activé (core.rappels.canaux).
+ * l'application (d'où elle part sur ses appareils, voir le service Alertes), et
+ * son WhatsApp si le canal est activé (core.rappels.canaux).
  */
 class RappelAutonomeNotification extends Notification
 {
+    /**
+     * @param  ?string  $cle  identifiant du point signalé : l'appareil ne le montre qu'une fois
+     * @param  ?string  $discret  ce qui peut s'afficher sur un écran verrouillé
+     */
     public function __construct(
         public string $titre,
         public string $message,
         public string $categorie = 'rappel',
         public ?string $lien = null,
         public bool $alerte = false,
+        public ?string $cle = null,
+        public ?string $discret = null,
     ) {}
 
     /**
@@ -38,6 +45,8 @@ class RappelAutonomeNotification extends Notification
             'categorie' => $this->categorie,
             'lien' => $this->lien,
             'alerte' => $this->alerte,
+            'cle' => $this->cle,
+            'discret' => $this->discret,
         ];
     }
 

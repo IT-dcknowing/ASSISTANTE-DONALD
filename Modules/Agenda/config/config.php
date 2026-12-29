@@ -11,6 +11,7 @@ return [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
         'refresh_token' => env('GOOGLE_REFRESH_TOKEN'),
+        'refresh_token_2' => env('GOOGLE_REFRESH_TOKEN_2'),
         'calendriers' => [
             'cabinet' => env('GOOGLE_CALENDAR_CABINET'),
             'famille' => env('GOOGLE_CALENDAR_FAMILLE'),

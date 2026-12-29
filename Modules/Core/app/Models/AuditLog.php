@@ -94,6 +94,8 @@ class AuditLog extends Model
         'courriel.reclasse' => 'Courriel reclassé',
         'courriel.proposition_acceptee' => 'Proposition de Donald acceptée',
         'courriel.proposition_ecartee' => 'Proposition de Donald écartée',
+        'alertes.appareil_ajoute' => 'Alertes activées sur un appareil',
+        'alertes.appareil_retire' => 'Alertes retirées d’un appareil',
         'suivi.action' => 'Point à suivre réglé',
         'suivi.reporte' => 'Rappel reporté',
         'suivi.ecarte' => 'Point à suivre mis de côté',

@@ -3,7 +3,9 @@
 namespace Modules\Core\Support;
 
 use Illuminate\Contracts\Container\Container;
+use Illuminate\Support\Carbon;
 use Modules\Core\Contracts\SourceDePoints;
+use Modules\Core\Contracts\SourceDeRappels;
 use Throwable;
 
 /**
@@ -50,6 +52,31 @@ class Veilles
         }
 
         return $points;
+    }
+
+    /**
+     * Rappels à heure fixe d'ici la date donnée, tous modules confondus.
+     *
+     * @return list<RappelPrevu>
+     */
+    public function rappels(Carbon $jusqua): array
+    {
+        $rappels = [];
+        foreach ($this->sources as $source) {
+            if (! is_subclass_of($source['classe'], SourceDeRappels::class)) {
+                continue;
+            }
+            try {
+                foreach ($this->container->make($source['classe'])->rappels($jusqua) as $rappel) {
+                    $rappels[] = $rappel;
+                }
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
+        usort($rappels, fn (RappelPrevu $a, RappelPrevu $b): int => $a->quand <=> $b->quand);
+
+        return $rappels;
     }
 
     public function estDansRituels(string $source): bool

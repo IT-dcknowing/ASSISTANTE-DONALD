@@ -2,7 +2,9 @@
 
 namespace Modules\Agenda\Providers;
 
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Carbon;
+use Modules\Agenda\Console\LireGoogleAgenda;
 use Modules\Agenda\Contracts\SynchroCalendrier;
 use Modules\Agenda\Jobs\SynchroniserEvenement;
 use Modules\Agenda\Models\Evenement;
@@ -25,6 +27,11 @@ class AgendaServiceProvider extends ModuleServiceProvider
     protected string $name = 'Agenda';
 
     protected string $nameLower = 'agenda';
+
+    /** @var string[] */
+    protected array $commands = [
+        LireGoogleAgenda::class,
+    ];
 
     /** @var string[] */
     protected array $providers = [
@@ -63,17 +70,28 @@ class AgendaServiceProvider extends ModuleServiceProvider
         });
 
         Evenement::deleted(function (Evenement $evenement): void {
-            $this->app->make(SynchroCalendrier::class)->supprimer($evenement);
+            // Google injoignable ne doit pas empêcher la suppression ici.
+            rescue(fn () => $this->app->make(SynchroCalendrier::class)->supprimer($evenement));
         });
 
         $this->app->make(Rubriques::class)->ajouter('agenda', ['briefing', 'preparation'], function (string $rituel, Carbon $jour): ?array {
             $cible = $rituel === 'preparation' ? $jour->copy()->addDay() : $jour;
-            $evenements = Evenement::query()->entre($cible->copy()->startOfDay(), $cible->copy()->endOfDay())->get();
+            $evenements = Evenement::query()->rendezVous()->entre($cible->copy()->startOfDay(), $cible->copy()->endOfDay())->get();
 
             return $evenements->isEmpty() ? null : [
                 'titre' => $rituel === 'preparation' ? 'Rendez-vous de demain' : 'Rendez-vous du jour',
                 'lignes' => $evenements->map(fn (Evenement $e) => ($e->toute_journee ? 'Journée' : $e->debut_at->format('H\hi').'–'.$e->finEffective()->format('H\hi')).' · '.$e->titre.' ['.$e->pole->court().']'.($e->lieu ? ' — '.$e->lieu : ''))->all(),
+                'externe' => $evenements->contains(fn (Evenement $e): bool => $e->source === Evenement::SOURCE_INVITATION),
             ];
         }, 10);
+    }
+
+    protected function configureSchedules(Schedule $schedule): void
+    {
+        $schedule->command(LireGoogleAgenda::class)
+            ->everyTenMinutes()
+            ->withoutOverlapping()
+            ->runInBackground()
+            ->name('donald-agenda-google');
     }
 }

@@ -2,32 +2,108 @@
 
 namespace Modules\Agenda\Veille;
 
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Modules\Agenda\Models\Evenement;
+use Modules\Agenda\Services\LectureGoogle;
 use Modules\Core\Contracts\SourceDePoints;
+use Modules\Core\Contracts\SourceDeRappels;
+use Modules\Core\Models\Setting;
 use Modules\Core\Support\PointAttention;
+use Modules\Core\Support\RappelPrevu;
 
 /**
- * Rendez-vous dans la demi-heure, et rendez-vous qui se chevauchent dans la semaine.
+ * Rendez-vous proches (délai réglable, 30 minutes par défaut), rendez-vous qui
+ * se chevauchent dans la semaine, et Google Agenda qui ne répond plus.
  */
-class AgendaASuivre implements SourceDePoints
+class AgendaASuivre implements SourceDePoints, SourceDeRappels
 {
+    /**
+     * Délai de prévenance, commun à la cloche, au téléphone et à Google Agenda.
+     */
+    public static function minutesAvant(): int
+    {
+        return min(720, max(5, (int) Setting::lire('agenda.rappel_minutes', 30)));
+    }
+
     public function points(): iterable
     {
-        $imminents = Evenement::query()->where('toute_journee', false)
-            ->whereBetween('debut_at', [now(), now()->addMinutes(30)])->orderBy('debut_at')->get();
+        yield from $this->googleMuet();
+
+        $imminents = Evenement::query()->rendezVous()->where('toute_journee', false)
+            ->whereBetween('debut_at', [now(), now()->addMinutes(self::minutesAvant())])->orderBy('debut_at')->get();
 
         foreach ($imminents as $evenement) {
             yield new PointAttention(
-                cle: "evenement:{$evenement->id}:{$evenement->debut_at->format('YmdHi')}",
-                titre: 'Rendez-vous imminent : '.$evenement->titre,
+                cle: $this->cle($evenement),
+                titre: 'Rendez-vous : '.$evenement->titre,
                 lien: route('agenda.index'),
-                detail: 'Prévu à '.$evenement->debut_at->format('H\hi').($evenement->lieu ? ' · '.$evenement->lieu : ''),
+                detail: $this->detail($evenement),
                 haute: true,
                 immediat: true,
+                discret: $this->discret($evenement),
             );
         }
 
         yield from $this->chevauchements();
+    }
+
+    public function rappels(Carbon $jusqua): iterable
+    {
+        $minutes = self::minutesAvant();
+        $evenements = Evenement::query()->rendezVous()->where('toute_journee', false)
+            ->where('debut_at', '>', now()->addMinutes($minutes))
+            ->where('debut_at', '<=', $jusqua->copy()->addMinutes($minutes))
+            ->orderBy('debut_at')->limit(50)->get();
+
+        foreach ($evenements as $evenement) {
+            yield new RappelPrevu(
+                $this->cle($evenement),
+                $evenement->debut_at->copy()->subMinutes($minutes),
+                'Rendez-vous : '.$evenement->titre,
+                $this->detail($evenement),
+                $this->discret($evenement),
+                route('agenda.index'),
+            );
+        }
+    }
+
+    private function cle(Evenement $evenement): string
+    {
+        return "evenement:{$evenement->id}:{$evenement->debut_at->format('YmdHi')}";
+    }
+
+    private function detail(Evenement $evenement): string
+    {
+        return 'Prévu à '.$evenement->debut_at->format('H\hi').($evenement->lieu ? ' · '.$evenement->lieu : '');
+    }
+
+    private function discret(Evenement $evenement): string
+    {
+        return 'Rendez-vous à '.$evenement->debut_at->format('H\hi');
+    }
+
+    /**
+     * Sans cette alerte, un compte Google déconnecté ferait manquer des rendez-vous en silence.
+     *
+     * @return iterable<PointAttention>
+     */
+    private function googleMuet(): iterable
+    {
+        $depuis = Cache::get(LectureGoogle::PANNE);
+        if ($depuis === null || Carbon::createFromTimestamp((int) $depuis)->gt(now()->subHours(3))) {
+            return;
+        }
+
+        yield new PointAttention(
+            cle: 'agenda-google:'.$depuis,
+            titre: 'Je ne lis plus Google Agenda',
+            lien: route('core.mes-connexions'),
+            detail: 'Les rendez-vous ajoutés dans Google ne me parviennent plus. Reconnectez Google Agenda depuis Connexions.',
+            haute: true,
+            immediat: true,
+            discret: 'Google Agenda est à reconnecter',
+        );
     }
 
     /**
@@ -35,7 +111,7 @@ class AgendaASuivre implements SourceDePoints
      */
     private function chevauchements(): iterable
     {
-        $evenements = Evenement::query()->where('toute_journee', false)
+        $evenements = Evenement::query()->rendezVous()->where('toute_journee', false)
             ->whereBetween('debut_at', [now(), now()->addDays(7)])->orderBy('debut_at')->limit(100)->get()->values();
 
         foreach ($evenements as $rang => $premier) {

@@ -1,4 +1,4 @@
-/* Donald — service worker : pages en réseau d'abord, ressources compilées en cache. */
+/* Donald — service worker : pages en réseau d'abord, ressources compilées en cache, alertes application fermée. */
 const VERSION = 'donalde-v1';
 const HORS_LIGNE = '/hors-ligne';
 
@@ -30,4 +30,36 @@ self.addEventListener('fetch', (event) => {
             return reponse;
         })));
     }
+});
+
+/* Alerte poussée par Donald : contenu déjà chiffré pour cet appareil, affiché tel quel. */
+self.addEventListener('push', (event) => {
+    let alerte = {};
+    try {
+        alerte = event.data ? event.data.json() : {};
+    } catch {
+        alerte = {};
+    }
+    event.waitUntil(self.registration.showNotification(alerte.titre || 'Donalde', {
+        body: alerte.texte || 'Touchez pour ouvrir Donalde.',
+        icon: '/images/icone-192.png',
+        badge: '/images/icone-192.png',
+        tag: alerte.cle || undefined,
+        silent: alerte.silencieux === true,
+        requireInteraction: alerte.alerte === true && alerte.silencieux !== true,
+        lang: 'fr',
+        data: { lien: alerte.lien || '/' },
+    }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const url = new URL(event.notification.data?.lien || '/', self.location.origin);
+    const cible = url.origin === self.location.origin ? url.href : self.location.origin;
+    event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (fenetres) => {
+        const ouverte = fenetres.find((f) => new URL(f.url).origin === self.location.origin);
+        if (!ouverte) return self.clients.openWindow(cible);
+        await ouverte.focus();
+        return ouverte.navigate(cible).catch(() => self.clients.openWindow(cible));
+    }));
 });

@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
+use Modules\Core\Models\AppareilAlerte;
 use Modules\Core\Models\AuditLog;
 use Modules\Core\Support\Totp;
 
@@ -114,10 +115,11 @@ class SecuriteController extends Controller
                 ->delete();
         }
 
+        AppareilAlerte::query()->where('user_id', $utilisateur->id)->delete();
         $utilisateur->forceFill(['remember_token' => Str::random(60)])->save();
         AuditLog::noter('securite.autres_appareils_deconnectes', $utilisateur);
 
-        return back()->with('succes', 'Les autres appareils ont été déconnectés.');
+        return back()->with('succes', 'Les autres appareils ont été déconnectés. Réactivez les alertes sur ceux que vous gardez.');
     }
 
     private static function appareil(string $agent): string

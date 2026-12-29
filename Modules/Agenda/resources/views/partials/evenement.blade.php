@@ -14,6 +14,7 @@
             <x-core::pole :pole="$evenement->pole" />
             @if($evenement->lieu)<span>{{ $evenement->lieu }}</span>@endif
             @if($evenement->creneau_protege)<span class="badge b-noir"><x-core::icone nom="cadenas" taille="12" /> Protégé</span>@endif
+            @if($evenement->source === \Modules\Agenda\Models\Evenement::SOURCE_PLAN)<span class="badge b-or">Placé par Donalde</span>@endif
             @if($evenement->google_event_id)<span class="badge b-ok">Google</span>@endif
         </div>
     </div>

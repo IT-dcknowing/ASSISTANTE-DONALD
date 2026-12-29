@@ -6,7 +6,7 @@
             @foreach($reglages as $cle => $reglage)
                 <x-core::champ :nom="str_replace('.', '__', $cle)" :libelle="$reglage['libelle']" :type="$reglage['type']" :valeur="$reglage['valeur']" requis />
             @endforeach
-            <div class="sm:col-span-2 flex justify-end"><button class="btn btn-noir"><x-core::icone nom="check" /> Enregistrer</button></div>
+            <div class="sm:col-span-2 flex flex-wrap items-center justify-between gap-3">@can('suivre')<a href="{{ route('core.alertes') }}" class="btn btn-blanc"><x-core::icone nom="cloche" /> Alertes sur mes appareils</a>@endcan <button class="btn btn-noir"><x-core::icone nom="check" /> Enregistrer</button></div>
         </form>
         <section class="carte">
             <div class="p-5 border-b border-trait"><p class="micro">Journal d'audit</p><h2 class="text-lg mt-1">Dernières actions</h2></div>

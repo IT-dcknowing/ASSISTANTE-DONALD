@@ -1,6 +1,7 @@
 <x-core::layouts.app titre="Notifications">
     <x-core::titre surtitre="Notifications" titre="Ce que Donald vous a signalé">
         <x-slot:actions>
+            @can('suivre')<a href="{{ route('core.alertes') }}" class="btn btn-or btn-sm"><x-core::icone nom="telephone" /> Alertes sur mes appareils</a>@endcan
             <form method="POST" action="{{ route('core.notifications.lues') }}">@csrf<button class="btn btn-blanc btn-sm"><x-core::icone nom="check" /> Tout marquer comme lu</button></form>
         </x-slot:actions>
     </x-core::titre>
