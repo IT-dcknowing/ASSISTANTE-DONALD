@@ -73,6 +73,6 @@ class Donald
             $this->contexte->effacer();
         }
 
-        return $conversation->ajouter('assistant', $reponse->texte, $reponse->actions, $reponse->jetonsEntree, $reponse->jetonsSortie, $reponse->fichiers);
+        return $conversation->ajouter('assistant', $reponse->texte, $reponse->actions, $reponse->jetonsEntree, $reponse->jetonsSortie, $reponse->fichiers, $reponse->reflexion);
     }
 }
