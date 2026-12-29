@@ -3,13 +3,16 @@
 namespace Modules\Rituels\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Carbon;
 use Modules\Core\Http\Controllers\ReglagesController;
 use Modules\Core\Models\Setting;
 use Modules\Core\Support\Navigation;
 use Modules\Core\Support\Outils;
+use Modules\Core\Support\Rubriques;
 use Modules\Rituels\Console\LancerRituel;
 use Modules\Rituels\Outils\LireRapports;
 use Modules\Rituels\Outils\SupprimerRapport;
+use Modules\Rituels\Services\BilanDuJour;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class RituelsServiceProvider extends ModuleServiceProvider
@@ -35,6 +38,18 @@ class RituelsServiceProvider extends ModuleServiceProvider
 
         $this->app->make(Navigation::class)->ajouter('rapports', 'Rapports & rappels', 'rituels.index', 'rapports', 18, groupe: 'pilotage');
         $this->app->make(Outils::class)->enregistrer(LireRapports::class, SupprimerRapport::class);
+
+        $rubriques = $this->app->make(Rubriques::class);
+        $rubriques->ajouter('fait', ['briefing', 'rapport'], function (string $rituel, Carbon $jour): ?array {
+            $lignes = $this->app->make(BilanDuJour::class)->fait($rituel === 'briefing' ? $jour->subDay() : $jour);
+
+            return $lignes === [] ? null : ['titre' => $rituel === 'briefing' ? 'Fait hier' : 'Fait aujourd’hui', 'lignes' => $lignes];
+        }, 5);
+        $rubriques->ajouter('reporte', ['rapport'], function (string $rituel, Carbon $jour): ?array {
+            $lignes = $this->app->make(BilanDuJour::class)->reporte($jour);
+
+            return $lignes === [] ? null : ['titre' => 'Reporté', 'lignes' => $lignes];
+        }, 21);
     }
 
     /**

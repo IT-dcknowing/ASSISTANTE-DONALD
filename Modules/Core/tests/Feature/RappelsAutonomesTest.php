@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Agenda\Models\Evenement;
 use Modules\Core\Enums\Pole;
 use Modules\Core\Enums\Role;
+use Modules\Core\Services\AnalyseProactive;
 use Modules\Taches\Models\Tache;
 use Tests\TestCase;
 
@@ -42,5 +43,19 @@ class RappelsAutonomesTest extends TestCase
         // Nouveaux passages immédiats : aucun doublon créé.
         $this->artisan('donald:notifications:verifier', ['--rappels' => true])->assertSuccessful();
         $this->assertSame(2, $proprietaire->notifications()->count());
+    }
+
+    public function test_la_verification_chaque_minute_n_annonce_que_les_rendez_vous(): void
+    {
+        $proprietaire = User::factory()->create(['role' => Role::Proprietaire, 'actif' => true]);
+        Evenement::query()->create(['titre' => 'Visite', 'pole' => Pole::Cabinet, 'debut_at' => now()->addMinutes(8), 'fin_at' => now()->addHour()]);
+
+        $veille = $this->mock(AnalyseProactive::class);
+        $veille->shouldNotReceive('analyserMemoire');
+
+        $this->artisan('donald:notifications:verifier', ['--source' => 'agenda'])->assertSuccessful();
+        $this->artisan('donald:notifications:verifier', ['--source' => 'agenda'])->assertSuccessful();
+
+        $this->assertSame(['Rendez-vous : Visite'], $proprietaire->notifications()->get()->pluck('data.titre')->all());
     }
 }
