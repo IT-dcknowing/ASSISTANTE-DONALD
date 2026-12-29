@@ -72,6 +72,7 @@ class CourrielsASuivre implements SourceDePoints
                 return ['ok' => true, 'resume' => "Courriel de {$courriel->expediteur()} marqué comme traité."];
             },
             annonce: trim($suspect.$courriel->expliquer().$invisible),
+            echeance: $courriel->echeance_le,
         );
     }
 

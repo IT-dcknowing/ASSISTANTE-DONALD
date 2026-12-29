@@ -19,6 +19,8 @@ use Modules\Core\Support\RappelPrevu;
  */
 class AgendaASuivre implements SourceDePoints, SourceDeRappels
 {
+    private const JOURS_D_AVANCE = 10;
+
     /**
      * Délai de prévenance, commun à la cloche, au téléphone et à Google Agenda.
      */
@@ -38,15 +40,45 @@ class AgendaASuivre implements SourceDePoints, SourceDeRappels
             yield new PointAttention(
                 cle: $this->cle($evenement),
                 titre: 'Rendez-vous : '.$evenement->titre,
-                lien: route('agenda.index'),
+                lien: route('agenda.show', $evenement),
                 detail: $this->detail($evenement),
                 haute: true,
                 immediat: true,
                 discret: $this->discret($evenement),
+                echeance: $evenement->debut_at,
+                aUneHeure: true,
             );
         }
 
         yield from $this->chevauchements();
+        yield from $this->prochains();
+    }
+
+    /**
+     * Rendez-vous des dix jours à venir. Les habitudes protégées et les créneaux
+     * posés pour une tâche n'y sont pas : la tâche s'y trouve déjà.
+     *
+     * @return iterable<PointAttention>
+     */
+    private function prochains(): iterable
+    {
+        $evenements = Evenement::query()->rendezVous()->whereNull('tache_id')->where('creneau_protege', false)
+            ->where(fn ($q) => $q->where(fn ($q2) => $q2->where('toute_journee', false)->where('debut_at', '>', now()->addMinutes(self::minutesAvant())))
+                ->orWhere(fn ($q2) => $q2->where('toute_journee', true)->where('debut_at', '>=', today())))
+            ->where('debut_at', '<=', today()->addDays(self::JOURS_D_AVANCE)->endOfDay())
+            ->orderBy('debut_at')->limit(30)->get();
+
+        foreach ($evenements as $evenement) {
+            yield new PointAttention(
+                cle: 'evenement-proche:'.$evenement->id.':'.$evenement->debut_at->format('Ymd'),
+                titre: $evenement->titre,
+                lien: route('agenda.show', $evenement),
+                detail: ucfirst($evenement->quand()).($evenement->lieu ? ' · '.$evenement->lieu : ''),
+                echeance: $evenement->debut_at,
+                aUneHeure: ! $evenement->toute_journee,
+                aVenir: true,
+            );
+        }
     }
 
     public function rappels(Carbon $jusqua): iterable
@@ -64,7 +96,7 @@ class AgendaASuivre implements SourceDePoints, SourceDeRappels
                 'Rendez-vous : '.$evenement->titre,
                 $this->detail($evenement),
                 $this->discret($evenement),
-                route('agenda.index'),
+                route('agenda.show', $evenement),
             );
         }
     }
@@ -130,10 +162,12 @@ class AgendaASuivre implements SourceDePoints, SourceDeRappels
                 yield new PointAttention(
                     cle: "conflit:{$premier->id}:{$second->id}:{$second->debut_at->format('YmdHi')}",
                     titre: "Deux rendez-vous se chevauchent : « {$premier->titre} » et « {$second->titre} »",
-                    lien: route('agenda.index'),
+                    lien: route('agenda.jour', $second->debut_at->toDateString()),
                     detail: ucfirst($second->debut_at->translatedFormat('l j F')).', le second commence à '.$second->debut_at->format('H\hi').' avant la fin du premier',
                     haute: $premier->creneau_protege || $second->creneau_protege || $second->debut_at->lte(now()->addDay()->endOfDay()),
                     rappelDes: now(),
+                    echeance: $second->debut_at,
+                    aUneHeure: true,
                 );
             }
         }

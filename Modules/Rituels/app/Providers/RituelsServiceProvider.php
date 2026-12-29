@@ -97,7 +97,14 @@ class RituelsServiceProvider extends ModuleServiceProvider
                 ->map(fn (Carbon $quand): Carbon => $quand->isPast() ? $quand->addDay() : $quand)
                 ->min();
             if ($prochain !== null && $prochain->between($debut, $fin)) {
-                yield new Prevu(Rapport::TYPES[$type] ?? ucfirst($type), $prochain, route('rituels.index'), 'Chaque jour');
+                yield new Prevu(
+                    Rapport::TYPES[$type] ?? ucfirst($type),
+                    $prochain,
+                    route('core.reglages').'#rdv-'.$type,
+                    'Chaque jour',
+                    texte: ReglagesController::RENDEZ_VOUS[$type]['aide'].($type === 'relance' ? ' Aux heures suivantes : '.implode(', ', $heures).'.' : ''),
+                    bouton: 'Changer l’heure ou couper',
+                );
             }
         }
     }
@@ -108,6 +115,7 @@ class RituelsServiceProvider extends ModuleServiceProvider
     protected function configureSchedules(Schedule $schedule): void
     {
         $fuseau = config('app.timezone');
+        Setting::relire();
 
         // La commande décide elle-même s'il y a un bilan à faire : un 1er du mois manqué se rattrape.
         $schedule->command(FaireBilan::class)
@@ -130,25 +138,27 @@ class RituelsServiceProvider extends ModuleServiceProvider
     }
 
     /**
+     * Heures de passage de chaque rituel activé.
+     *
      * @return array<string, list<string>>
      */
     public static function horaires(): array
     {
-        $lire = fn (string $cle): string => (string) Setting::lire($cle, ReglagesController::definitions()[$cle]['defaut']);
+        $lire = ReglagesController::valeur(...);
+        $minutes = fn (string $heure): int => (int) substr($heure, 0, 2) * 60 + (int) substr($heure, 3, 2);
 
+        $debut = $minutes($lire('rituels.relance_debut'));
+        $pas = max(1, (int) $lire('rituels.relance_intervalle')) * 60;
         $relances = [];
-        $debut = (int) substr($lire('rituels.relance_debut'), 0, 2);
-        $fin = (int) substr($lire('rituels.relance_fin'), 0, 2);
-        $pas = max(1, (int) $lire('rituels.relance_intervalle'));
-        for ($h = $debut; $h <= $fin; $h += $pas) {
-            $relances[] = sprintf('%02d:%s', $h, substr($lire('rituels.relance_debut'), 3, 2));
+        for ($m = $debut; $m <= max($debut, $minutes($lire('rituels.relance_fin'))); $m += $pas) {
+            $relances[] = sprintf('%02d:%02d', intdiv($m, 60), $m % 60);
         }
 
-        return [
+        return array_filter([
             'briefing' => [$lire('rituels.briefing')],
             'relance' => $relances,
             'rapport' => [$lire('rituels.rapport')],
             'preparation' => [$lire('rituels.preparation')],
-        ];
+        ], fn (string $type): bool => Setting::actif("rituels.{$type}_actif"), ARRAY_FILTER_USE_KEY);
     }
 }
