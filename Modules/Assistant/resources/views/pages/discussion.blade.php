@@ -190,4 +190,5 @@
             </div>
         </section>
     </div>
+    @include('assistant::partials.apercu-page')
 </x-core::layouts.app>

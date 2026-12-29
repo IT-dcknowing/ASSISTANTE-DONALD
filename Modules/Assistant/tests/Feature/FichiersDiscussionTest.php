@@ -214,8 +214,23 @@ class FichiersDiscussionTest extends TestCase
         // Au message suivant, elle retrouve ce qu'elle a remis.
         $this->envoyer('Change le titre', conversation: $envoi['conversation']);
         $dernier = end($this->requetes[2]['messages'])['content'];
-        $this->assertSame(['container_upload', 'container_upload'], array_column(array_slice($dernier, 0, 2), 'type'));
-        $this->assertStringContainsString('Rapport.pdf', $dernier[2]['text']);
+        $this->assertSame(['container_upload', 'container_upload', 'container_upload'], array_column(array_slice($dernier, 0, 3), 'type'));
+        $this->assertStringContainsString('Rapport.pdf', $dernier[3]['text']);
+    }
+
+    public function test_l_atelier_de_mise_en_page_est_depose_une_fois_quand_on_parle_de_documents(): void
+    {
+        $envoi = $this->envoyer('Bonjour, quelle heure est-il ?');
+        $this->assertSame([], $this->fichiersApi);
+
+        $this->envoyer('Fais-moi un classeur Excel bien présenté', conversation: $envoi['conversation']);
+        $this->envoyer('Et un rapport Word dans une autre discussion');
+
+        $this->assertSame(['POST /v1/files'], $this->fichiersApi);
+        foreach ([1, 2] as $i) {
+            $this->assertSame(['type' => 'container_upload', 'file_id' => 'file_depot1'], end($this->requetes[$i]['messages'])['content'][0]);
+        }
+        $this->assertFileExists(module_path('Assistant', 'resources/atelier/donalde_atelier.py'));
     }
 
     public function test_un_espace_expire_est_remplace_puis_un_pdf_refuse_est_ecarte(): void
@@ -280,13 +295,36 @@ class FichiersDiscussionTest extends TestCase
         $this->get($url)->assertRedirect();
     }
 
-    public function test_un_programme_est_refuse_et_une_page_web_ne_s_ouvre_jamais_dans_l_application(): void
+    public function test_un_programme_est_refuse(): void
     {
         $this->post(route('assistant.envoyer'), ['message' => 'x', 'fichiers' => [UploadedFile::fake()->create('facture.pdf.exe', 10)]], ['Accept' => 'application/json'])
             ->assertStatus(422)->assertJsonValidationErrors('fichiers.0');
 
-        $envoi = $this->envoyer('', [UploadedFile::fake()->createWithContent('page.html', '<html><script>alert(1)</script></html>')]);
-        $this->get($envoi['message']['fichiers'][0]['url'].'?apercu=1')->assertDownload('page.html')->assertHeader('Content-Type', 'application/octet-stream');
+    }
+
+    public function test_une_page_web_ne_s_ouvre_que_coupee_de_l_application(): void
+    {
+        $envoi = $this->envoyer('', [UploadedFile::fake()->createWithContent('page.html', '<html><script>alert(1)</script></html>'), UploadedFile::fake()->createWithContent('dessin.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>')]);
+        [$page, $dessin] = $envoi['message']['fichiers'];
+
+        $this->get($page['url'])->assertDownload('page.html')->assertHeader('Content-Type', 'application/octet-stream');
+        $this->get($dessin['url'].'?apercu=1')->assertDownload('dessin.svg')->assertHeader('Content-Type', 'application/octet-stream');
+        $this->assertNull($dessin['page']);
+
+        $apercu = $this->get($page['page'])->assertOk()->assertHeader('X-Frame-Options', 'SAMEORIGIN')->assertHeader('X-Content-Type-Options', 'nosniff');
+        $politique = (string) $apercu->headers->get('Content-Security-Policy');
+        $this->assertStringStartsWith('sandbox ', $politique);
+        $this->assertStringContainsString("default-src 'none'", $politique);
+        $this->assertStringContainsString("frame-ancestors 'self'", $politique);
+        foreach (['allow-same-origin', 'allow-scripts', 'allow-forms', 'allow-top-navigation', 'script-src', 'connect-src'] as $ouverture) {
+            $this->assertStringNotContainsString($ouverture, $politique);
+        }
+
+        // Le reste de l'application garde ses protections, et la page reste privée.
+        $this->get(route('assistant.index'))->assertHeader('X-Frame-Options', 'DENY');
+        $this->actingAs(User::factory()->create(['role' => Role::Collaborateur, 'actif' => true]));
+        $this->get($page['page'])->assertNotFound();
+
         foreach (Storage::disk('local')->allFiles('pieces-jointes') as $chemin) {
             $this->assertDoesNotMatchRegularExpression('/\.(php|html?|svg)$/', $chemin);
         }

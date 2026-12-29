@@ -1,6 +1,6 @@
 {{-- Carte d'un fichier (variable Alpine « fichier ») : icône ou miniature, nom, type et taille. --}}
 @php($remis ??= false)
-<div class="contents">
+<div :class="fichier.page ? 'fichier-page' : 'contents'">
     @if($remis)
         <template x-if="fichier.apercu">
             <a class="fichier-visuel" :href="fichier.url" :download="fichier.nom" data-navigation="complete">
@@ -29,5 +29,8 @@
                 <x-core::icone nom="telecharger" taille="18" />
             @endif
         </a>
+    </template>
+    <template x-if="fichier.page">
+        <button type="button" class="btn btn-noir btn-sm" @click="$dispatch('apercu-page', fichier)"><x-core::icone nom="oeil" taille="16" /> Voir la page</button>
     </template>
 </div>
