@@ -329,6 +329,15 @@
     .entree-titre { display: block; font: 700 15px/1.35 var(--font-sans); } .entree-extrait { display: block; margin-top: 2px; font-size: 13.5px; color: #525252; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .entree-chevron { flex: none; color: #525252; transition: transform .2s; } .entree-chevron.ouvert { transform: rotate(180deg); }
     .entree-corps { padding: 2px 16px 18px; }
+    .dossiers { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+    .dossier { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 14px; background: #FFFFFF; border: 1px solid #E0E0E0; border-radius: 14px; color: #000000; text-decoration: none; font-weight: 600; font-size: 14px; line-height: 1.3; transition: border-color .15s, background .15s; }
+    .dossier > .ic { flex: none; color: #5C4300; fill: #FFE866; } .dossier span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .dossier b { font: 500 12px var(--font-mono); color: #525252; } .dossier:hover { border-color: #D4AF37; background: #FFFDF3; }
+    .rangement-en-cours [data-cible] { box-shadow: inset 0 0 0 1.5px #D4AF37; } [data-cible].cible { background: #FFD700 !important; color: #000000 !important; } [data-cible].cible b { color: #000000; }
+    .document { display: flex; align-items: center; gap: 14px; padding: 12px 16px; } .document + .document { border-top: 1px solid #EDEDED; } .document[draggable] { cursor: grab; }
+    .document-texte { flex: 1; min-width: 0; } .document-nom { font-weight: 700; font-size: 14.5px; line-height: 1.35; color: #000000; text-decoration: none; overflow-wrap: anywhere; } .document-nom:hover { text-decoration: underline; }
+    .document-details { font-size: 12.5px; color: #525252; line-height: 1.5; } .document-objet { font-size: 12.5px; color: #525252; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .document-gestes { flex: none; display: flex; align-items: center; gap: 6px; }
+    @container (max-width: 700px) { .document { flex-wrap: wrap; } .document-texte { flex-basis: calc(100% - 60px); } .document-gestes { width: 100%; padding-left: 56px; } }
     .boite { margin: auto; width: min(560px, calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; padding: 24px; border: 1px solid #E0E0E0; border-radius: 24px; box-shadow: 0 12px 28px rgba(0,0,0,.18); color: #000000; }
     .boite::backdrop { background: rgba(0,0,0,.5); }
 

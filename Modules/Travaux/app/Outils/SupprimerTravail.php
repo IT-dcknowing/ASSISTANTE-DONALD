@@ -5,6 +5,8 @@ namespace Modules\Travaux\Outils;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
+use Modules\Core\Events\FichiersBientotEffaces;
+use Modules\Core\Events\FichiersEffaces;
 use Modules\Core\Support\OutilControle;
 use Modules\Travaux\Models\Travail;
 
@@ -62,7 +64,9 @@ class SupprimerTravail extends OutilControle
 
     protected function agir(Model $element): void
     {
+        FichiersBientotEffaces::dispatch(FichiersBientotEffaces::TRAVAIL, $element->fichiers()->pluck('id')->all());
         Storage::disk('local')->deleteDirectory($element->dossier());
         $element->delete();
+        FichiersEffaces::dispatch();
     }
 }

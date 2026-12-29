@@ -95,6 +95,8 @@ final class Gestes
         'suivi_equipe' => 'Je regarde où en est l’équipe',
         'agir_application_flow' => 'Je passe par l’application du cabinet',
         'comptes_relies' => 'Je vérifie vos comptes reliés',
+        'chercher_documents' => 'Je cherche dans vos documents',
+        'ranger_document' => 'Je range le document',
         'google_drive' => 'Je cherche dans Google Drive',
         'lire_style_site' => 'Je regarde le style du site',
 

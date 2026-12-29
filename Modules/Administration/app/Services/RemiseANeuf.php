@@ -41,6 +41,7 @@ class RemiseANeuf
         'Discussions, réflexions et groupes' => ['conversations', 'messages_donalde', 'groupes_discussions'],
         'Tâches et rendez-vous' => ['taches', 'evenements'],
         'Courriels lus, résumés et propositions' => ['courriels', 'courriels_copies', 'courriel_propositions', 'courriels_envoyes'],
+        'Rangement des documents' => ['documents', 'dossiers_documents'],
         'Messages préparés ou envoyés' => ['envois', 'messages_whatsapp'],
         'Contacts, clients et missions' => ['contacts', 'tiers', 'tiers_interactions', 'missions'],
         'Plan de match et routines' => ['objectifs', 'projets', 'routines', 'routine_pointages', 'historique_changements'],
@@ -75,6 +76,8 @@ class RemiseANeuf
         'travaux' => 'Fichiers des agents',
         'whatsapp' => 'Vocaux WhatsApp',
         'voix-cache' => 'Phrases déjà lues à voix haute',
+        'documents' => 'Documents gardés d’une discussion supprimée',
+        'drive-lecture' => 'Documents Google Drive ouverts récemment',
         'memoire' => 'Fichiers texte de la mémoire',
     ];
 

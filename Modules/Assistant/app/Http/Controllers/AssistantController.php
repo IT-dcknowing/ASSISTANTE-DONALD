@@ -26,6 +26,8 @@ use Modules\Assistant\Support\ListeDiscussions;
 use Modules\Assistant\Support\Phrases;
 use Modules\Assistant\Support\Presentation;
 use Modules\Assistant\Support\TypeFichier;
+use Modules\Core\Events\FichiersBientotEffaces;
+use Modules\Core\Events\FichiersEffaces;
 use Modules\Core\Models\AuditLog;
 use Modules\Courriels\Models\Courriel;
 use Modules\Taches\Models\Tache;
@@ -187,8 +189,10 @@ class AssistantController extends Controller
 
         AuditLog::noter('conversation.supprimee', $cible, ['titre' => $cible->titre, 'messages' => $cible->messages()->count()]);
         $messages = $cible->messages()->whereNotNull('pieces')->get();
+        FichiersBientotEffaces::dispatch(FichiersBientotEffaces::DISCUSSION, $messages->modelKeys());
         $cible->delete();
         $piecesJointes->effacer($messages);
+        FichiersEffaces::dispatch();
 
         // Retour sur la discussion ouverte, sauf si c'est celle qui vient d'être supprimée.
         $ouverte = $request->integer('ouverte') ?: null;

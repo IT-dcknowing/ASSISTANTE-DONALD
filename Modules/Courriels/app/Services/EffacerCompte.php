@@ -11,6 +11,7 @@ use Modules\Administration\Models\DriveGoogle;
 use Modules\Administration\Services\Connexions;
 use Modules\Agenda\Models\Evenement;
 use Modules\Agenda\Services\PlacesAgenda;
+use Modules\Core\Events\FichiersEffaces;
 use Modules\Core\Models\AuditLog;
 use Modules\Core\Models\EtatPoint;
 use Modules\Core\Models\Setting;
@@ -180,6 +181,7 @@ class EffacerCompte
         foreach ($dossiers as $dossier) {
             Storage::disk('local')->deleteDirectory($dossier);
         }
+        FichiersEffaces::dispatch();
     }
 
     /**

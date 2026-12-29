@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Modules\Assistant\Services\VueFichier;
+use Modules\Core\Events\FichiersBientotEffaces;
+use Modules\Core\Events\FichiersEffaces;
 use Modules\Core\Models\AuditLog;
 use Modules\Travaux\Contracts\MoteurAgent;
 use Modules\Travaux\Jobs\ExecuterTravail;
@@ -146,9 +148,11 @@ class TravauxController extends Controller
         $this->verifierAcces($request, $travail);
         abort_unless($travail->statut->estFini(), 409);
 
+        FichiersBientotEffaces::dispatch(FichiersBientotEffaces::TRAVAIL, $travail->fichiers()->pluck('id')->all());
         Storage::disk('local')->deleteDirectory($travail->dossier());
         AuditLog::noter('travail.supprime', $travail, ['titre' => $travail->titre]);
         $travail->delete();
+        FichiersEffaces::dispatch();
 
         return redirect()->route('travaux.index')->with('succes', 'Travail supprimé.');
     }

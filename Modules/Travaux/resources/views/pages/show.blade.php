@@ -8,7 +8,7 @@
         <x-slot:actions>
             <a href="{{ route('travaux.index') }}" class="btn btn-blanc btn-sm"><x-core::icone nom="retour" taille="15" /> Travaux</a>
             @if($statut->estFini())
-                <form method="POST" action="{{ route('travaux.destroy', $travail) }}" data-confirmer="Supprimer ce travail et ses fichiers ?">
+                <form method="POST" action="{{ route('travaux.destroy', $travail) }}" data-confirmer="Supprimer ce travail et ses fichiers ? Ceux qui sont rangés dans un dossier de la gestion des documents y restent.">
                     @csrf @method('DELETE')
                     <button class="btn btn-blanc btn-sm"><x-core::icone nom="poubelle" taille="15" /> Supprimer</button>
                 </form>
