@@ -11,6 +11,7 @@ use Modules\Core\Http\Middleware\MesurerTempsDeReponse;
 use Modules\Core\Http\Middleware\SeparerLesEspaces;
 
 require __DIR__.'/modules.php';
+require __DIR__.'/cache_perime.php';
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
