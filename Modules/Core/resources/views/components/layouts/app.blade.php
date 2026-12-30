@@ -37,7 +37,7 @@
                 @if($utilisateur?->avatar_chemin)
                     <img src="{{ route('core.profil.photo', 'utilisateur') }}?v={{ $utilisateur->updated_at?->timestamp }}" alt="Profil" class="w-9 h-9 rounded-full object-cover border border-black flex-none">
                 @else
-                    <span class="avatar-carre rounded-full bg-or border border-black" aria-hidden="true">{{ str($utilisateur?->name ?? 'D')->substr(0, 1)->upper() }}</span>
+                    <img src="{{ asset('images/icone-192.png') }}" alt="Profil" class="w-9 h-9 rounded-full object-cover border border-black flex-none">
                 @endif
                 <div class="min-w-0 flex-1">
                     <p class="text-sm font-bold truncate m-0">{{ $utilisateur?->name }}</p>
@@ -75,7 +75,7 @@
                     @if($utilisateur?->avatar_chemin)
                         <img src="{{ route('core.profil.photo', 'utilisateur') }}?v={{ $utilisateur->updated_at?->timestamp }}" alt="Profil" class="w-full h-full object-cover">
                     @else
-                        {{ str($utilisateur?->name ?? 'D')->substr(0, 1)->upper() }}
+                        <img src="{{ asset('images/icone-192.png') }}" alt="Profil" class="w-full h-full object-cover">
                     @endif
                 </a>
             </div>
